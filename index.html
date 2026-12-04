@@ -32,6 +32,9 @@
   .btn.ghost{background:rgba(255,255,255,.12);box-shadow:none;font-size:15px;padding:11px 20px;font-weight:600}
   .best{color:#ffd54a;font-weight:700}
   .err{color:#ff7b8a;font-size:14px;min-height:20px}
+  #btnPause{position:fixed;top:calc(88px + env(safe-area-inset-top));right:14px;z-index:30;display:none}
+  #btnPause.show{display:grid}
+  #pauseScreen{z-index:20}
   .btn.small{font-size:12.5px;padding:7px 14px;font-weight:600;opacity:.75}
 
   /* ---------- 게임 중 표시 ---------- */
@@ -170,6 +173,15 @@
   <button class="btn ghost small resetbtn" style="display:none">기록 지우기</button>
 </div>
 
+<div class="screen" id="pauseScreen">
+  <h1>⏸ 일시정지</h1>
+  <p>잠깐 쉬어요. 준비되면 계속하기를 눌러 주세요.</p>
+  <button class="btn" id="btnResume">▶ 계속하기</button>
+  <button class="btn ghost" id="btnExit">게임 나가기</button>
+</div>
+
+<button class="iconbtn" id="btnPause" aria-label="일시정지"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+
 <div class="corner">
   <button class="iconbtn" id="btnSound" aria-label="효과음 켜기/끄기"></button>
   <button class="iconbtn" id="btnFull" aria-label="전체화면"></button>
@@ -188,9 +200,10 @@ const CFG = {
   RECV_Y: 0.74,        // 리시브 링 높이 (화면 높이 비율)
   RING_BASE: 1.9,      // 링 반지름 = 공 반지름 × 이 값 × 단계별 ring  (공 중심이 링 안 = 공 절반 이상이 링 안)
   HAND_R_RATIO: 0.28,  // 손 판정 원 반지름 = 어깨너비 × 이 값 (22~40px)
-  WINDUP: 0.25,        // 스파이크: 직전 0.7초 안에 손이 공보다 (어깨너비 × 이 값) 이상 위에 있었어야 함
-  SWING_DROP: 0.7,     // 스파이크: 최근 0.3초 안에 손이 (어깨너비 × 이 값) 이상 내려와야 '내려치기'로 인정
+  WINDUP: 0.2,         // 스파이크: 직전 0.7초 안에 손이 공보다 (어깨너비 × 이 값) 이상 위에 있었어야 함
+  SWING_DROP: 0.55,     // 스파이크: 최근 0.3초 안에 손이 (어깨너비 × 이 값) 이상 내려와야 '내려치기'로 인정
   SWING_MS: 300,
+  SV_SCALE: 0.85,      // 스파이크 속도 기준에 곱함 (작을수록 쉬움)
   JOIN_RATIO: 0.7,     // 리시브: 두 손 사이 거리 ≤ 어깨너비 × 이 값
   JOIN_HOLD: 0.12,     // 리시브: 두 손을 모아 낮게 유지해야 하는 시간(초)
   LOW_RATIO: 0.2,      // 리시브: 두 손 높이가 엉덩이보다 (몸통길이 × 이 값) 위보다 낮아야 함
@@ -541,6 +554,39 @@ $('btnMenu').addEventListener('click', () => {
   $('overScreen').classList.remove('show'); $('readyBar').classList.add('show'); state = 'ready'; bodyStable = 0;
 });
 
+/* ---------- 일시정지 / 게임 나가기 ---------- */
+let userPaused = false, pauseShown = false, exitArm = 0;
+function paintExit(t){ $('btnExit').textContent = t; }
+function setPause(on){
+  if (on === userPaused) return;
+  if (on && !['countdown', 'intro', 'play', 'clear'].includes(state)) return;
+  userPaused = on;
+  $('pauseScreen').classList.toggle('show', on);
+  $('btnPause').classList.toggle('show', !on && pauseShown);
+  clearTimeout(exitArm); exitArm = 0; paintExit('게임 나가기');
+  if (on) play('tick');
+  else { hist[15].length = 0; hist[16].length = 0; downV[15] = downV[16] = 0; joinedT = 0; lastFrameT = performance.now(); }
+}
+function exitToMenu(){
+  setPause(false);
+  players = []; balls = []; fx = []; lostT = 0; heartFlash = 0;
+  $('hud').classList.remove('show');
+  ['turnScreen', 'overScreen'].forEach(id => $(id).classList.remove('show'));
+  $('readyBar').classList.add('show');
+  state = 'ready'; bodyStable = 0; refreshBest();
+}
+$('btnPause').addEventListener('click', () => setPause(true));
+$('btnResume').addEventListener('click', () => setPause(false));
+$('btnExit').addEventListener('click', () => {
+  if (!exitArm){                                       // 첫 번째 누름: 확인 (3초 안에 한 번 더)
+    paintExit('나가면 이번 기록은 저장 안 돼요 · 한 번 더 누르세요');
+    exitArm = setTimeout(() => { exitArm = 0; paintExit('게임 나가기'); }, 3000);
+    return;
+  }
+  exitToMenu();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });   // 다른 앱으로 나가면 자동 정지
+
 /* ---------- 공 만들기 ---------- */
 function pushBall(type, zx, o = {}){
   const st = STAGES[stageIdx];
@@ -674,7 +720,7 @@ function tryHit(b, pos){
       const top = hist[i].length ? Math.min(...hist[i].map(p => p.y)) : Infinity;
       const wound = top <= pos.y - g.sw * CFG.WINDUP;      // 손을 공보다 위로 올렸었는가
       const sw2 = swingOf(i);
-      const swing = sw2.drop >= g.sw * CFG.SWING_DROP && sw2.speed >= st.sv;   // 실제로 빠르게 내려왔는가
+      const swing = sw2.drop >= g.sw * CFG.SWING_DROP && sw2.speed >= st.sv * CFG.SV_SCALE;   // 실제로 빠르게 내려왔는가
       if (wound && swing){ hit(b, pos, '스파이크'); return; }
       flagWrong(b, pos, wound ? '더 빠르게 내려쳐요!' : '손을 위로 올렸다가 내려쳐요!');
     }
@@ -907,6 +953,11 @@ function loop(now){
   const inGame = state === 'play' || state === 'intro' || state === 'countdown' || state === 'clear';
   if (inGame) drawZones();
   drawSkeleton();
+
+  // 정지 버튼 표시 (게임 진행 중에만)
+  const showP = !userPaused && ['countdown', 'intro', 'play', 'clear'].includes(state);
+  if (showP !== pauseShown){ pauseShown = showP; $('btnPause').classList.toggle('show', showP); }
+  if (userPaused){ requestAnimationFrame(loop); return; }   // 일시정지: 공·시간·판정 모두 멈춤
 
   // 몸이 화면에서 사라지면 잠시 멈춤 (억울하게 하트가 깎이지 않도록)
   if (state === 'play' || state === 'intro') lostT = bodyOK() ? 0 : lostT + fdt; else lostT = 0;
