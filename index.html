@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>배구 모션 게임</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#05060f;overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;touch-action:none}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block}
+  video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
+
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:24px;text-align:center;background:rgba(5,6,15,.78);z-index:10}
+  .screen.show{display:flex}
+  h1{margin:0;font-size:34px;letter-spacing:-.5px}
+  h1 span{color:#c78bff}
+  p{margin:0;line-height:1.5;color:#c9cbe0;font-size:15px}
+  .btn{border:0;border-radius:18px;padding:16px 34px;font-size:19px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 0 24px rgba(168,85,247,.55);cursor:pointer}
+  .btn:disabled{opacity:.4;box-shadow:none}
+  .btn.ghost{background:rgba(255,255,255,.12);box-shadow:none;font-size:15px;padding:11px 20px;font-weight:600}
+  .best{color:#ffd54a;font-weight:700}
+  .err{color:#ff7b8a;font-size:14px;min-height:20px}
+
+  #hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}
+  #hud.show{display:block}
+  .box{position:absolute;top:calc(14px + env(safe-area-inset-top));min-width:92px;padding:8px 14px;border-radius:16px;
+    background:rgba(8,14,34,.72);border:1.5px solid rgba(80,200,255,.45);text-align:center}
+  .box b{display:block;font-size:34px;line-height:1.1}
+  .box small{font-size:11px;letter-spacing:3px;color:#7fd8ff;font-weight:700}
+  #bScore{left:14px}
+  #bTime{right:14px;border-color:rgba(255,213,74,.55)}
+  #bTime b{color:#ffd54a}
+  #combo{position:absolute;top:calc(22px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    font-size:20px;font-weight:900;color:#ff9ad5;text-shadow:0 0 12px rgba(255,100,200,.8);opacity:0;transition:opacity .15s}
+  #combo.show{opacity:1}
+
+  #readyBar{position:fixed;left:0;right:0;bottom:0;padding:18px 20px calc(22px + env(safe-area-inset-bottom));
+    display:none;flex-direction:column;align-items:center;gap:10px;z-index:8;
+    background:linear-gradient(transparent,rgba(5,6,15,.92) 40%)}
+  #readyBar.show{display:flex}
+  #readyMsg{font-size:16px;font-weight:700}
+  .privacy{position:fixed;bottom:calc(4px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;
+    font-size:11px;color:#8a8ca8;z-index:9;pointer-events:none}
+  .stat{display:flex;gap:26px;justify-content:center;font-size:15px;color:#c9cbe0}
+  .stat b{display:block;font-size:26px;color:#fff}
+  #finalScore{font-size:64px;font-weight:900;color:#c78bff;line-height:1}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<video id="cam" playsinline muted autoplay></video>
+
+<div id="hud">
+  <div class="box" id="bScore"><b id="score">0</b><small>SCORE</small></div>
+  <div id="combo"></div>
+  <div class="box" id="bTime"><b id="time">45</b><small>SEC</small></div>
+</div>
+
+<div class="screen show" id="startScreen">
+  <h1>🏐 <span>배구</span> 모션 게임</h1>
+  <p>위에서 오는 공은 <b>스파이크</b>로 내려치고,<br>아래로 오는 공은 <b>두 손을 모아 리시브</b>하세요!</p>
+  <p>폰을 세워 두고 <b>2~3걸음 뒤로</b> 물러나<br>머리부터 무릎까지 보이게 서 주세요.</p>
+  <p class="best" id="bestStart"></p>
+  <button class="btn" id="btnCam">📷 카메라 켜기</button>
+  <div class="err" id="err"></div>
+</div>
+
+<div id="readyBar">
+  <div id="readyMsg">몸을 인식하는 중…</div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <button class="btn ghost" id="btnFlip">카메라 전환</button>
+    <button class="btn" id="btnStart" disabled>게임 시작</button>
+  </div>
+</div>
+
+<div class="screen" id="overScreen">
+  <h1>🏐 게임 끝!</h1>
+  <div id="finalScore">0</div>
+  <div class="stat">
+    <div><b id="sOk">0</b>성공</div>
+    <div><b id="sMiss">0</b>실패</div>
+    <div><b id="sCombo">0</b>최고 콤보</div>
+  </div>
+  <p class="best" id="bestOver"></p>
+  <button class="btn" id="btnAgain">다시 하기</button>
+  <button class="btn ghost" id="btnMenu">처음으로</button>
+</div>
+
+<div class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</div>
+
+<script type="module">
+/* =====================================================
+   판정 기준값 — 폰으로 해 보면서 여기만 고치면 됩니다
+   ===================================================== */
+const CFG = {
+  DURATION: 45,        // 제한 시간(초)
+  SPAWN_GAP: 1.7,      // 공 등장 간격(초)
+  BALL_TIME: 2.0,      // 공이 목표 위치까지 오는 시간(초)
+  WIN_START: 0.72,     // 타격 가능 구간 시작 (0~1 = 목표 도달 전, 1 = 목표 도달)
+  WIN_END: 1.25,       // 타격 가능 구간 끝
+  MISS_AT: 1.3,        // 이 시점 지나면 놓친 것으로 처리
+  MIN_VIS: 0.5,        // 이 값보다 인식 점수가 낮은 관절은 무시
+  SPIKE_V: 1.0,        // 스파이크: 손목이 내려가는 속도 기준 (화면 높이/초). 어려우면 낮추기
+  JOIN_RATIO: 0.9,     // 리시브: 두 손목 사이 거리 ≤ 어깨너비 × 이 값
+  HIT_R_RATIO: 1.1,    // 공 타격 반경 = 어깨너비 × 이 값
+  BALL_R: 36,          // 공 반지름(px)
+  SPIKE_Y: 0.27,       // 스파이크 공 목표 높이 (화면 높이 비율)
+  RECV_Y: 0.74,        // 리시브 공 목표 높이 (화면 높이 비율)
+  SMOOTH_W: 0.6,       // 손목 떨림 보정 (클수록 빠르게 반응)
+  SMOOTH_O: 0.4,       // 나머지 관절 떨림 보정
+  OK_POINTS: 10,
+  BAD_POINTS: -5,
+};
+
+const $ = id => document.getElementById(id);
+const canvas = $('game'), ctx = canvas.getContext('2d');
+const video = $('cam');
+let W = 0, H = 0, dpr = 1;
+function resize(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+
+/* ---------- 최고 기록 (이 기기에만 저장) ---------- */
+const BEST_KEY = 'volley-motion-best';
+function getBest(){ try { return +localStorage.getItem(BEST_KEY) || 0; } catch(e){ return 0; } }
+function setBest(v){ try { localStorage.setItem(BEST_KEY, String(v)); } catch(e){} }
+function showBest(){ const b = getBest(); $('bestStart').textContent = b ? `🏆 최고 기록 ${b}점` : ''; }
+showBest();
+
+/* ---------- 카메라 + 관절 인식 ---------- */
+let landmarker = null, stream = null, facing = 'user', mirror = true;
+let state = 'idle';            // idle | ready | countdown | play | over
+let lastVT = -1, lastDetectT = 0;
+const pose = {};               // 부드럽게 보정된 관절 좌표 (화면 기준)
+const downV = {15: 0, 16: 0};  // 손목이 내려가는 속도 (화면높이/초)
+
+async function startCamera(){
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
+  });
+  mirror = facing === 'user';
+  video.srcObject = stream;
+  await video.play();
+  lastVT = -1;
+}
+
+async function loadModel(){
+  const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const { PoseLandmarker, FilesetResolver } = await import(base + '/vision_bundle.mjs');
+  const fileset = await FilesetResolver.forVisionTasks(base + '/wasm');
+  const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  const make = delegate => PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath, delegate },
+    runningMode: 'VIDEO', numPoses: 1
+  });
+  try { landmarker = await make('GPU'); }
+  catch(e){ landmarker = await make('CPU'); }
+}
+
+$('btnCam').addEventListener('click', async () => {
+  const btn = $('btnCam'), err = $('err');
+  err.textContent = ''; btn.disabled = true; btn.textContent = '카메라 연결 중…';
+  try {
+    await startCamera();                       // 버튼을 누른 직후에 호출해야 아이폰에서도 허용 팝업이 떠요
+    btn.textContent = 'AI 모델 불러오는 중…';
+    if (!landmarker) await loadModel();
+    $('startScreen').classList.remove('show');
+    $('readyBar').classList.add('show');
+    state = 'ready';
+    requestAnimationFrame(loop);
+  } catch(e){
+    console.error(e);
+    btn.disabled = false; btn.textContent = '📷 카메라 켜기';
+    err.textContent = (e && e.name === 'NotAllowedError')
+      ? '카메라 권한이 거부됐어요. 브라우저 설정에서 카메라를 허용해 주세요.'
+      : '시작하지 못했어요: ' + (e && e.message ? e.message : e);
+  }
+});
+
+$('btnFlip').addEventListener('click', async () => {
+  facing = facing === 'user' ? 'environment' : 'user';
+  try { await startCamera(); } catch(e){ facing = facing === 'user' ? 'environment' : 'user'; }
+});
+
+/* ---------- 화면 좌표 변환 (카메라 영상을 화면에 꽉 채워 그림) ---------- */
+function viewInfo(){
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+  const s = Math.max(W / vw, H / vh);
+  return { vw, vh, s, offX: (W - vw * s) / 2, offY: (H - vh * s) / 2 };
+}
+const IDX = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+function updatePose(lms, dt){
+  const v = viewInfo();
+  for (const i of IDX){
+    const l = lms[i]; if (!l) continue;
+    let px = v.offX + l.x * v.vw * v.s;
+    const py = v.offY + l.y * v.vh * v.s;
+    if (mirror) px = W - px;
+    const vis = l.visibility ?? 1;
+    const a = (i === 15 || i === 16) ? CFG.SMOOTH_W : CFG.SMOOTH_O;
+    const prev = pose[i];
+    const nx = prev ? prev.x + (px - prev.x) * a : px;
+    const ny = prev ? prev.y + (py - prev.y) * a : py;
+    if ((i === 15 || i === 16) && prev){
+      const vy = (ny - prev.y) / dt / H;                         // +는 아래로 이동
+      downV[i] = Math.max(vy, downV[i] * Math.pow(0.001, dt));    // 최근 0.1~0.2초 안의 최대 속도 기억
+    }
+    pose[i] = { x: nx, y: ny, v: vis };
+  }
+}
+function clearPose(){ for (const k in pose) delete pose[k]; downV[15] = downV[16] = 0; }
+
+const ok = i => pose[i] && pose[i].v > CFG.MIN_VIS;
+function bodyOK(){ return [11, 12, 23, 24, 25, 26].every(ok); }
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/* ---------- 게임 상태 ---------- */
+let score, combo, maxCombo, nOk, nMiss, timeLeft, spawnT, balls, fx, cdT;
+function resetGame(){
+  score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0;
+  timeLeft = CFG.DURATION; spawnT = 0.6; balls = []; fx = [];
+  downV[15] = downV[16] = 0;
+  $('score').textContent = 0; $('time').textContent = CFG.DURATION;
+  $('combo').classList.remove('show');
+}
+resetGame();
+let nextType = 'spike';
+
+function spawn(){
+  // 스파이크/리시브가 번갈아 나오되 가끔 연속으로 나옴
+  const type = Math.random() < 0.75 ? nextType : (nextType === 'spike' ? 'receive' : 'spike');
+  nextType = type === 'spike' ? 'receive' : 'spike';
+  const zx = W * (0.28 + Math.random() * 0.44);
+  const dir = Math.random() < 0.5 ? -1 : 1;
+  balls.push({
+    type, zx,
+    dx: type === 'spike' ? dir * W * 0.12 : dir * W * 0.5,
+    age: 0, done: false, wrong: false, spin: Math.random() * 6
+  });
+}
+function ballT(b){ return b.age / CFG.BALL_TIME; }
+function ballPos(b){
+  const t = ballT(b);
+  if (b.type === 'spike'){
+    const y1 = H * CFG.SPIKE_Y;
+    return { x: b.zx + b.dx * (1 - t), y: -H * 0.1 + (y1 + H * 0.1) * t };
+  }
+  const y0 = H * 0.42, y1 = H * CFG.RECV_Y;
+  const arc = H * 0.12 * Math.sin(Math.PI * Math.min(Math.max(t, 0), 1));
+  return { x: b.zx + b.dx * (1 - t), y: y0 + (y1 - y0) * t - arc };
+}
+
+function addFx(x, y, text, color){ fx.push({ x, y, text, color, age: 0 }); }
+
+function hit(b, pos, label){
+  b.done = true; nOk++;
+  const bonus = Math.min(combo, 5) * 2;
+  score += CFG.OK_POINTS + bonus;
+  combo++; maxCombo = Math.max(maxCombo, combo);
+  addFx(pos.x, pos.y, label + ' 성공! +' + (CFG.OK_POINTS + bonus), '#7dffb0');
+  try { navigator.vibrate && navigator.vibrate(30); } catch(e){}
+}
+function miss(b, pos){
+  b.done = true; nMiss++; combo = 0;
+  if (b.wrong){
+    score = Math.max(0, score + CFG.BAD_POINTS);
+    addFx(pos.x, Math.min(pos.y, H * 0.85), '자세가 달라요 ' + CFG.BAD_POINTS, '#ff6b7d');
+  } else {
+    addFx(pos.x, Math.min(pos.y, H * 0.85), '놓쳤어요', '#ff6b7d');
+  }
+}
+
+function checkHit(b){
+  if (b.done || !bodyOK()) return;
+  const t = ballT(b);
+  if (t < CFG.WIN_START || t > CFG.WIN_END) return;
+  const pos = ballPos(b);
+  const sw = Math.max(60, dist(pose[11], pose[12]));
+  const R = Math.max(CFG.BALL_R * 1.4, sw * CFG.HIT_R_RATIO);
+  const shY = (pose[11].y + pose[12].y) / 2;
+  const hipY = (pose[23].y + pose[24].y) / 2;
+  const torso = Math.max(80, hipY - shY);
+
+  if (b.type === 'spike'){
+    for (const i of [15, 16]){
+      if (!ok(i)) continue;
+      const w = pose[i];
+      if (dist(w, pos) > R) continue;
+      if (w.y < shY + sw * 0.3 && downV[i] > CFG.SPIKE_V){ hit(b, pos, '스파이크'); return; }
+      // 두 손을 모은 채 건드리면 다른 동작 → 잘못된 자세 표시
+      if (ok(15) && ok(16) && dist(pose[15], pose[16]) < sw * CFG.JOIN_RATIO && downV[i] < CFG.SPIKE_V * 0.5) b.wrong = true;
+    }
+  } else {
+    if (!(ok(15) && ok(16))) return;
+    const wl = pose[15], wr = pose[16];
+    const mid = { x: (wl.x + wr.x) / 2, y: (wl.y + wr.y) / 2 };
+    if (dist(mid, pos) > R && dist(wl, pos) > R && dist(wr, pos) > R) return;
+    const joined = dist(wl, wr) < sw * CFG.JOIN_RATIO;
+    const low = mid.y > hipY - torso * 0.35;
+    if (joined && low && dist(mid, pos) <= R) hit(b, pos, '리시브');
+    else b.wrong = true;      // 한 손만 쓰거나 손이 너무 높음
+  }
+}
+
+function update(dt){
+  if (state !== 'play') return;
+  timeLeft -= dt;
+  spawnT -= dt;
+  if (spawnT <= 0 && timeLeft > 1.5){ spawn(); spawnT = CFG.SPAWN_GAP; }
+  for (const b of balls){
+    b.age += dt;
+    checkHit(b);
+    if (!b.done && ballT(b) > CFG.MISS_AT) miss(b, ballPos(b));
+  }
+  balls = balls.filter(b => !(b.done && b.age > CFG.BALL_TIME * 1.5) && ballT(b) < 1.6);
+  for (const f of fx) f.age += dt;
+  fx = fx.filter(f => f.age < 1.0);
+
+  $('score').textContent = score;
+  $('time').textContent = Math.max(0, Math.ceil(timeLeft));
+  const c = $('combo');
+  if (combo >= 2){ c.textContent = combo + ' COMBO!'; c.classList.add('show'); } else c.classList.remove('show');
+  if (timeLeft <= 0) finish();
+}
+
+function finish(){
+  state = 'over';
+  $('hud').classList.remove('show');
+  const best = getBest(), isNew = score > best;
+  if (isNew) setBest(score);
+  $('finalScore').textContent = score;
+  $('sOk').textContent = nOk; $('sMiss').textContent = nMiss; $('sCombo').textContent = maxCombo;
+  $('bestOver').textContent = isNew ? '🎉 새 최고 기록!' : `🏆 최고 기록 ${best}점`;
+  $('overScreen').classList.add('show');
+}
+
+function beginCountdown(){
+  resetGame(); cdT = 3.99; state = 'countdown';
+  $('readyBar').classList.remove('show');
+  $('hud').classList.add('show');
+}
+$('btnStart').addEventListener('click', beginCountdown);
+$('btnAgain').addEventListener('click', () => { $('overScreen').classList.remove('show'); beginCountdown(); });
+$('btnMenu').addEventListener('click', () => {
+  $('overScreen').classList.remove('show'); $('readyBar').classList.add('show'); state = 'ready';
+});
+
+/* ---------- 그리기 ---------- */
+const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+
+function drawVideo(){
+  const v = viewInfo();
+  ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, H);
+  if (video.readyState >= 2){
+    ctx.save();
+    if (mirror){ ctx.translate(W, 0); ctx.scale(-1, 1); drawVideoImg(v); }
+    else drawVideoImg(v);
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fillRect(0, 0, W, H);
+}
+function drawVideoImg(v){
+  const x = mirror ? (W - (v.offX + v.vw * v.s)) : v.offX;
+  ctx.drawImage(video, x, v.offY, v.vw * v.s, v.vh * v.s);
+}
+
+function drawSkeleton(){
+  ctx.save();
+  ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#e9a6ff'; ctx.shadowColor = '#c26bff'; ctx.shadowBlur = 10;
+  for (const [a, b] of LINKS){
+    if (!ok(a) || !ok(b)) continue;
+    ctx.beginPath(); ctx.moveTo(pose[a].x, pose[a].y); ctx.lineTo(pose[b].x, pose[b].y); ctx.stroke();
+  }
+  ctx.fillStyle = '#eaf6ff';
+  for (const i of IDX){
+    if (!ok(i)) continue;
+    const r = (i === 15 || i === 16) ? 9 : 6;
+    ctx.beginPath(); ctx.arc(pose[i].x, pose[i].y, r, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawZones(){
+  // 아직 공이 없어도 타격 위치를 알 수 있게 희미한 안내선
+  ctx.save();
+  ctx.setLineDash([8, 10]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.18)';
+  for (const [y, label] of [[H * CFG.SPIKE_Y, '스파이크 ⬇'], [H * CFG.RECV_Y, '리시브 ⬆']]){
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.font = '700 12px sans-serif';
+    ctx.fillText(label, 10, y - 6); ctx.setLineDash([8, 10]);
+  }
+  ctx.restore();
+}
+
+function drawBall(b){
+  const pos = ballPos(b), t = ballT(b), r = CFG.BALL_R;
+  const color = b.type === 'spike' ? '#ff9a5c' : '#5cc8ff';
+  // 목표 위치 링 (공이 가까워질수록 진하게)
+  if (!b.done){
+    const zy = b.type === 'spike' ? H * CFG.SPIKE_Y : H * CFG.RECV_Y;
+    const inWin = t >= CFG.WIN_START && t <= CFG.WIN_END;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t * 1.2) * (inWin ? 1 : 0.5);
+    ctx.strokeStyle = color; ctx.lineWidth = inWin ? 5 : 2.5; ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.arc(b.zx, zy, r * (inWin ? 1.9 : 2.3 - Math.min(t, 1) * 0.4), 0, 7); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(pos.x, pos.y); ctx.rotate(b.spin + b.age * 3);
+  ctx.globalAlpha = b.done ? 0.25 : 1;
+  ctx.shadowColor = color; ctx.shadowBlur = 18;
+  const g = ctx.createRadialGradient(-r * .3, -r * .3, r * .1, 0, 0, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dfe6f5');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.shadowBlur = 0; ctx.strokeStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-r * 1.1, 0, r * .95, -.9, .9); ctx.stroke();
+  ctx.beginPath(); ctx.arc(r * 1.1, 0, r * .95, Math.PI - .9, Math.PI + .9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
+  ctx.restore();
+}
+
+function drawFx(){
+  ctx.save(); ctx.textAlign = 'center'; ctx.font = '900 24px sans-serif';
+  for (const f of fx){
+    ctx.globalAlpha = 1 - f.age; ctx.fillStyle = f.color;
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
+    ctx.fillText(f.text, Math.min(W - 90, Math.max(90, f.x)), f.y - 50 - f.age * 40);
+  }
+  ctx.restore();
+}
+
+function drawCenterText(text, size, color){
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `900 ${size}px sans-serif`; ctx.fillStyle = color;
+  ctx.shadowColor = 'rgba(160,80,255,.9)'; ctx.shadowBlur = 24;
+  ctx.fillText(text, W / 2, H * 0.45); ctx.restore();
+}
+
+/* ---------- 메인 루프 ---------- */
+let lastFrameT = performance.now(), lastBodySeen = 0, bodyStable = 0;
+function loop(now){
+  const fdt = Math.min(0.1, (now - lastFrameT) / 1000); lastFrameT = now;
+
+  // 관절 인식 (새 영상 프레임이 있을 때만)
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT){
+    lastVT = video.currentTime;
+    try {
+      const res = landmarker.detectForVideo(video, now);
+      const dt = Math.min(0.1, Math.max(0.01, (now - (lastDetectT || now - 33)) / 1000));
+      lastDetectT = now;
+      if (res.landmarks && res.landmarks[0]) updatePose(res.landmarks[0], dt);
+      else clearPose();
+    } catch(e){ console.error(e); }
+  }
+
+  drawVideo();
+  if (state === 'play' || state === 'countdown') drawZones();
+  drawSkeleton();
+
+  if (state === 'ready'){
+    const good = bodyOK();
+    bodyStable = good ? bodyStable + fdt : 0;
+    const msg = $('readyMsg'), btn = $('btnStart');
+    if (bodyStable > 0.8){ msg.textContent = '✅ 좋아요! 시작 버튼을 눌러 주세요'; btn.disabled = false; }
+    else if (good){ msg.textContent = '자세를 유지해 주세요…'; btn.disabled = true; }
+    else { msg.textContent = '2~3걸음 뒤로 물러나 어깨~무릎이 보이게 서 주세요'; btn.disabled = true; }
+  } else if (state === 'countdown'){
+    cdT -= fdt;
+    const n = Math.ceil(cdT);
+    if (n > 0) drawCenterText(String(n), 140, '#fff');
+    else { state = 'play'; spawnT = 0.3; }
+  } else if (state === 'play'){
+    update(fdt);
+    for (const b of balls) drawBall(b);
+    drawFx();
+    if (!bodyOK()) drawCenterText('몸이 안 보여요!', 34, '#ffb3bd');
+  }
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
