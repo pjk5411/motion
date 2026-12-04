@@ -107,7 +107,7 @@
 <div class="screen show" id="startScreen">
   <h1>🏐 <span>배구</span> 모션 게임</h1>
   <p>위에서 오는 공은 <b>스파이크</b>로 내려치고,<br>아래로 오는 공은 <b>두 손을 모아 리시브</b>하세요!</p>
-  <p><b>링 안에 공이 들어오면</b> 손으로 맞히세요. 하트 3개로 <b>10단계</b>에 도전!<br>1~4명이 차례로 겨룰 수 있어요.</p>
+  <p><b>링 안에 공이 들어오면</b> 손으로 맞히세요.<br>하트 3개로 <b>10단계</b>에 도전! 1~4명이 차례로 겨뤄요.</p>
   <p>폰을 세워 두고 <b>2~3걸음 뒤로</b> 물러나 서 주세요.</p>
   <p class="best" id="bestStart"></p>
   <button class="btn" id="btnCam">📷 카메라 켜기</button>
@@ -271,7 +271,13 @@ const SFX = {
   over(){ [523, 440, 349, 262].forEach((f, i) => tone({ f, dur: .26, type: 'triangle', vol: .24, delay: i * .15 })); },
   win(){ [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone({ f, dur: .2, type: 'triangle', vol: .24, delay: i * .11 })); },
 };
-function play(name, ...a){ try { SFX[name](...a); } catch(e){} }
+const lastSfx = {};
+function play(name, ...a){
+  const t = performance.now();
+  if (name !== 'tick' && lastSfx[name] && t - lastSfx[name] < 80) return;   // 같은 소리가 너무 촘촘히 겹치면 건너뜀
+  lastSfx[name] = t;
+  try { SFX[name](...a); } catch(e){}
+}
 
 /* ---------- 모서리 아이콘 버튼 (소리 / 전체화면) ---------- */
 const ICON = {
@@ -482,7 +488,7 @@ function startPlayer(p){
   cdT = 3.99; lastCd = 0; state = 'countdown';
 }
 function beginStage(){
-  stageOk = 0; balls = []; spawnT = 1.0; introT = 2.3; lastType = 'receive';
+  stageOk = 0; balls = []; fx = []; spawnT = 1.0; introT = 2.3; lastType = 'receive';
   state = 'intro'; updateHud(); play('stage');
 }
 
@@ -533,7 +539,7 @@ function ballPos(b){
   const arc = H * 0.12 * Math.sin(Math.PI * Math.min(Math.max(t, 0), 1));
   return { x: b.zx + b.dx * (1 - t), y: y0 + (y1 - y0) * t - arc };
 }
-function addFx(x, y, text, color){ fx.push({ x, y, text, color, age: 0 }); }
+function addFx(x, y, text, color){ fx.push({ x, y, text, color, age: 0 }); if (fx.length > 6) fx.shift(); }   // 화면에 떠 있는 메시지는 최대 6개
 
 /* ---------- 성공 / 실패 처리 ---------- */
 function loseHeart(){
@@ -542,6 +548,7 @@ function loseHeart(){
   if (hearts <= 0) endRun(false);
 }
 function hit(b, pos, label){
+  if (b.done) return;
   b.done = true; nOk++; stageOk++;
   const bonus = Math.min(combo, 5) * 2;
   let pts = CFG.OK_POINTS + bonus; if (b.gold) pts *= CFG.GOLD_MULT;
@@ -554,6 +561,7 @@ function hit(b, pos, label){
   if (stageOk >= STAGES[stageIdx].goal) stageClear();
 }
 function miss(b, pos){
+  if (b.done) return;
   b.done = true;
   if (b.fake) return;                                  // 가짜 공은 그냥 지나가게 두면 정상
   nMiss++;
@@ -562,6 +570,7 @@ function miss(b, pos){
   loseHeart();
 }
 function fakeTouched(b, pos){
+  if (b.done) return;
   b.done = true; nMiss++;
   addFx(pos.x, Math.min(pos.y, H * 0.85), '가짜 공이에요!', '#ff6b7d');
   play('wrong');
@@ -637,6 +646,7 @@ function tryHit(b, pos){
   }
 }
 function updateBall(b){
+  if (b.done) return;                                   // 이미 성공/실패 처리된 공은 다시 판정하지 않음
   const pos = ballPos(b), inside = inRing(b, pos);
   if (inside){ b.entered = true; if (bodyOK()) tryHit(b, pos); }
   if (state !== 'play' || b.done) return;
@@ -709,14 +719,14 @@ function update(dt){
   if (spawnT <= 0) trySpawn();
   trackPosture(dt);
   for (const b of balls){
+    if (b.done){ b.doneAge = (b.doneAge || 0) + dt; continue; }   // 처리된 공은 제자리에서 서서히 사라짐
     b.age += dt;
     updateBall(b);
     if (state !== 'play') return;
   }
-  balls = balls.filter(b => !(b.done && b.age > b.dur * 1.5) && ballT(b) < 1.6);
+  balls = balls.filter(b => !(b.done && (b.doneAge || 0) > 0.45) && ballT(b) < 1.6);
   for (const f of fx) f.age += dt;
   fx = fx.filter(f => f.age < 1.0);
-  if (heartFlash > 0) heartFlash -= dt;
 }
 
 /* ---------- 그리기 ---------- */
@@ -791,10 +801,10 @@ function drawBall(b){
   }
   ctx.save();
   ctx.translate(pos.x, pos.y); ctx.rotate(b.spin + b.age * 3);
-  ctx.globalAlpha = b.done ? 0.25 : 1;
-  ctx.fillStyle = color; ctx.globalAlpha = (b.done ? 0.25 : 1) * 0.22;           // 번짐 대신 가벼운 후광
+  const ba = b.done ? Math.max(0, 0.6 - (b.doneAge || 0) * 1.3) : 1;
+  ctx.fillStyle = color; ctx.globalAlpha = ba * 0.22;                              // 번짐 대신 가벼운 후광
   ctx.beginPath(); ctx.arc(0, 0, r * (b.gold ? 1.6 : 1.4), 0, 7); ctx.fill();
-  ctx.globalAlpha = b.done ? 0.25 : 1;
+  ctx.globalAlpha = ba;
   const g = ctx.createRadialGradient(-r * .3, -r * .3, r * .1, 0, 0, r);
   if (b.fake){ g.addColorStop(0, '#5a6078'); g.addColorStop(1, '#232638'); }
   else if (b.gold){ g.addColorStop(0, '#fff6c2'); g.addColorStop(1, '#ffc93d'); }
@@ -888,6 +898,7 @@ function loop(now){
   }
 
   if (paused) drawText('몸이 안 보여요! 화면 안으로 들어와 주세요', 22, '#ffb3bd', 0.55, 'rgba(0,0,0,.9)');
+  if (heartFlash > 0) heartFlash -= fdt;
   if (heartFlash > 0){
     ctx.fillStyle = `rgba(255,30,70,${Math.min(0.4, heartFlash)})`; ctx.fillRect(0, 0, W, H);
   }
