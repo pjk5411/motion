@@ -8,6 +8,9 @@
 <meta name="theme-color" content="#05060f">
 <title>배구 모션 게임</title>
 <style>
+ @keyframes blink{0%,100%{opacity:1;text-shadow:0 0 14px #c78bff}50%{opacity:.4;text-shadow:none}}
+.blink{animation:blink 1s ease-in-out infinite}
+#readyMsg{animation:blink 1.1s ease-in-out infinite}
  #startScreen h1{font-size:40px}
 #startScreen p{font-size:19px}
 #bestStart{font-size:22px}
@@ -879,7 +882,7 @@ function loop(now){
     const msg = $('readyMsg'), btn = $('btnStart');
     if (bodyStable > 0.8){ setText(msg, '✅ 좋아요! 시작 버튼을 눌러 주세요'); btn.disabled = false; }
     else if (bodyStable > 0.15){ setText(msg, '자세를 유지해 주세요…'); btn.disabled = true; }
-    else { setText(msg, '2~3걸음 뒤로 물러나 머리~엉덩이가 보이게 서 주세요'); btn.disabled = true; }
+    else { setText(msg, '2~3걸음 뒤로 물러나 머리~다리가 보이게 서 주세요'); btn.disabled = true; }
   } else if (state === 'countdown'){
     cdT -= fdt;
     const n = Math.ceil(cdT);
