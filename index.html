@@ -46,6 +46,9 @@
     font-size:11px;color:#8a8ca8;z-index:9;pointer-events:none}
   .stat{display:flex;gap:26px;justify-content:center;font-size:15px;color:#c9cbe0}
   .stat b{display:block;font-size:26px;color:#fff}
+  .sndbtn{position:fixed;top:calc(92px + env(safe-area-inset-top));right:14px;z-index:30;width:46px;height:46px;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.3);background:rgba(8,14,34,.72);color:#fff;font-size:22px;cursor:pointer;padding:0}
+  .sndbtn.off{opacity:.55}
   #finalScore{font-size:64px;font-weight:900;color:#c78bff;line-height:1}
 </style>
 </head>
@@ -89,6 +92,8 @@
   <button class="btn ghost" id="btnMenu">처음으로</button>
 </div>
 
+<button class="sndbtn" id="btnSound" aria-label="효과음 켜기/끄기">🔊</button>
+
 <div class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</div>
 
 <script type="module">
@@ -126,6 +131,64 @@ function resize(){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 window.addEventListener('resize', resize); resize();
+
+/* ---------- 효과음 (소리 파일 없이 브라우저가 직접 만듦) ---------- */
+let audioCtx = null, soundOn = true, noiseBuf = null;
+try { soundOn = localStorage.getItem('volley-sound') !== 'off'; } catch(e){}
+function initAudio(){
+  try {
+    if (!audioCtx){ const AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC(); }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch(e){}
+}
+function tone({ f = 440, f2 = null, dur = 0.15, type = 'sine', vol = 0.25, delay = 0 }){
+  if (!soundOn || !audioCtx) return;
+  const t0 = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function noise({ dur = 0.12, vol = 0.3, delay = 0, freq = 1500 }){
+  if (!soundOn || !audioCtx) return;
+  if (!noiseBuf){
+    noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t0 = audioCtx.currentTime + delay;
+  const src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
+  const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = freq;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
+  src.start(t0); src.stop(t0 + dur + 0.03);
+}
+const SFX = {
+  spike(){ noise({ dur: .16, vol: .5, freq: 2600 }); tone({ f: 190, f2: 55, dur: .2, type: 'triangle', vol: .5 }); tone({ f: 880, f2: 1500, dur: .12, type: 'square', vol: .07, delay: .02 }); },
+  receive(){ tone({ f: 340, f2: 110, dur: .22, vol: .55 }); tone({ f: 660, f2: 990, dur: .16, type: 'triangle', vol: .12, delay: .05 }); },
+  combo(n){ tone({ f: 600 + Math.min(n, 10) * 50, dur: .12, type: 'triangle', vol: .16, delay: .14 }); tone({ f: 900 + Math.min(n, 10) * 60, dur: .14, type: 'triangle', vol: .14, delay: .24 }); },
+  miss(){ tone({ f: 320, f2: 110, dur: .32, type: 'sawtooth', vol: .16 }); },
+  wrong(){ tone({ f: 210, dur: .12, type: 'square', vol: .14 }); tone({ f: 150, dur: .2, type: 'square', vol: .14, delay: .12 }); },
+  spawn(){ noise({ dur: .22, vol: .08, freq: 900 }); },
+  tick(){ tone({ f: 660, dur: .1, vol: .25 }); },
+  go(){ tone({ f: 880, dur: .35, type: 'triangle', vol: .3 }); tone({ f: 1320, dur: .35, type: 'triangle', vol: .2 }); },
+  over(){ [523, 659, 784, 1047].forEach((f, i) => tone({ f, dur: .26, type: 'triangle', vol: .26, delay: i * .14 })); },
+  record(){ [784, 988, 1175, 1568].forEach((f, i) => tone({ f, dur: .22, type: 'triangle', vol: .22, delay: .7 + i * .1 })); },
+};
+function play(name, ...a){ try { SFX[name](...a); } catch(e){} }
+function paintSound(){ const b = $('btnSound'); b.textContent = soundOn ? '🔊' : '🔇'; b.classList.toggle('off', !soundOn); }
+paintSound();
+$('btnSound').addEventListener('click', () => {
+  initAudio();
+  soundOn = !soundOn;
+  try { localStorage.setItem('volley-sound', soundOn ? 'on' : 'off'); } catch(e){}
+  paintSound(); play('tick');
+});
 
 /* ---------- 최고 기록 (이 기기에만 저장) ---------- */
 const BEST_KEY = 'volley-motion-best';
@@ -167,6 +230,7 @@ async function loadModel(){
 
 $('btnCam').addEventListener('click', async () => {
   const btn = $('btnCam'), err = $('err');
+  initAudio();
   err.textContent = ''; btn.disabled = true; btn.textContent = '카메라 연결 중…';
   try {
     await startCamera();                       // 버튼을 누른 직후에 호출해야 아이폰에서도 허용 팝업이 떠요
@@ -223,7 +287,7 @@ function bodyOK(){ return [11, 12, 23, 24, 25, 26].every(ok); }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /* ---------- 게임 상태 ---------- */
-let score, combo, maxCombo, nOk, nMiss, timeLeft, spawnT, balls, fx, cdT;
+let score, combo, maxCombo, nOk, nMiss, timeLeft, spawnT, balls, fx, cdT, lastCd = 0;
 function resetGame(){
   score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0;
   timeLeft = CFG.DURATION; spawnT = 0.6; balls = []; fx = [];
@@ -266,15 +330,19 @@ function hit(b, pos, label){
   score += CFG.OK_POINTS + bonus;
   combo++; maxCombo = Math.max(maxCombo, combo);
   addFx(pos.x, pos.y, label + ' 성공! +' + (CFG.OK_POINTS + bonus), '#7dffb0');
+  play(b.type === 'spike' ? 'spike' : 'receive');
+  if (combo >= 3) play('combo', combo);
   try { navigator.vibrate && navigator.vibrate(30); } catch(e){}
 }
 function miss(b, pos){
   b.done = true; nMiss++; combo = 0;
   if (b.wrong){
     score = Math.max(0, score + CFG.BAD_POINTS);
+    play('wrong');
     addFx(pos.x, Math.min(pos.y, H * 0.85), '자세가 달라요 ' + CFG.BAD_POINTS, '#ff6b7d');
   } else {
     addFx(pos.x, Math.min(pos.y, H * 0.85), '놓쳤어요', '#ff6b7d');
+    play('miss');
   }
 }
 
@@ -314,7 +382,7 @@ function update(dt){
   if (state !== 'play') return;
   timeLeft -= dt;
   spawnT -= dt;
-  if (spawnT <= 0 && timeLeft > 1.5){ spawn(); spawnT = CFG.SPAWN_GAP; }
+  if (spawnT <= 0 && timeLeft > 1.5){ spawn(); play('spawn'); spawnT = CFG.SPAWN_GAP; }
   for (const b of balls){
     b.age += dt;
     checkHit(b);
@@ -340,10 +408,11 @@ function finish(){
   $('sOk').textContent = nOk; $('sMiss').textContent = nMiss; $('sCombo').textContent = maxCombo;
   $('bestOver').textContent = isNew ? '🎉 새 최고 기록!' : `🏆 최고 기록 ${best}점`;
   $('overScreen').classList.add('show');
+  play('over'); if (isNew && score > 0) play('record');
 }
 
 function beginCountdown(){
-  resetGame(); cdT = 3.99; state = 'countdown';
+  initAudio(); resetGame(); cdT = 3.99; lastCd = 0; state = 'countdown';
   $('readyBar').classList.remove('show');
   $('hud').classList.add('show');
 }
@@ -477,8 +546,8 @@ function loop(now){
   } else if (state === 'countdown'){
     cdT -= fdt;
     const n = Math.ceil(cdT);
-    if (n > 0) drawCenterText(String(n), 140, '#fff');
-    else { state = 'play'; spawnT = 0.3; }
+    if (n > 0){ drawCenterText(String(n), 140, '#fff'); if (n !== lastCd){ lastCd = n; play('tick'); } }
+    else { state = 'play'; spawnT = 0.3; play('go'); }
   } else if (state === 'play'){
     update(fdt);
     for (const b of balls) drawBall(b);
