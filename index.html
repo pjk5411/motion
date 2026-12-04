@@ -159,13 +159,15 @@
    판정·진행 기준값 — 폰으로 해 보면서 여기만 고치면 됩니다
    ===================================================== */
 const CFG = {
-  MIN_VIS: 0.5,        // 이 값보다 인식 점수가 낮은 관절은 무시
+  MIN_VIS: 0.4,        // 이 값보다 인식 점수가 낮은 관절은 무시
   BALL_R: 36,          // 공 반지름(px)
   SPIKE_Y: 0.27,       // 스파이크 링 높이 (화면 높이 비율)
   RECV_Y: 0.74,        // 리시브 링 높이 (화면 높이 비율)
   RING_BASE: 1.9,      // 링 반지름 = 공 반지름 × 이 값 × 단계별 ring  (공 중심이 링 안 = 공 절반 이상이 링 안)
   HAND_R_RATIO: 0.28,  // 손 판정 원 반지름 = 어깨너비 × 이 값 (22~40px)
   WINDUP: 0.25,        // 스파이크: 직전 0.7초 안에 손이 공보다 (어깨너비 × 이 값) 이상 위에 있었어야 함
+  SWING_DROP: 0.7,     // 스파이크: 최근 0.3초 안에 손이 (어깨너비 × 이 값) 이상 내려와야 '내려치기'로 인정
+  SWING_MS: 300,
   JOIN_RATIO: 0.7,     // 리시브: 두 손 사이 거리 ≤ 어깨너비 × 이 값
   JOIN_HOLD: 0.12,     // 리시브: 두 손을 모아 낮게 유지해야 하는 시간(초)
   LOW_RATIO: 0.2,      // 리시브: 두 손 높이가 엉덩이보다 (몸통길이 × 이 값) 위보다 낮아야 함
@@ -183,16 +185,16 @@ const CFG = {
    ring=링 크기 배율(작을수록 정확해야 함) / sv=스파이크 내려치는 속도 기준(화면 높이/초)
    alt=스파이크·리시브 번갈아 나올 확률 / gold=황금 공 / pair=양손 스파이크 2개 동시 / fake=가짜 공 */
 const STAGES = [
-  { goal: 6,  t: 2.0,  gap: 2.0, alt: 1.0, gold: 0,    pair: 0,    fake: 0,    ring: 1.0,  sv: 1.0, hint: '링 안에 공이 들어오면 손으로 맞혀요!' },
-  { goal: 7,  t: 1.9,  gap: 1.8, alt: 0.8, gold: 0,    pair: 0,    fake: 0,    ring: 0.95, sv: 1.1, hint: '스파이크는 손을 올렸다가 내려치기' },
-  { goal: 8,  t: 1.8,  gap: 1.7, alt: 0.6, gold: 0.15, pair: 0,    fake: 0,    ring: 0.9,  sv: 1.2, hint: '★ 황금 공은 점수 2배!' },
-  { goal: 9,  t: 1.7,  gap: 1.5, alt: 0.5, gold: 0.2,  pair: 0.2,  fake: 0,    ring: 0.9,  sv: 1.3, hint: '공 2개 동시에! 양손으로 스파이크' },
-  { goal: 10, t: 1.6,  gap: 1.5, alt: 0.5, gold: 0.2,  pair: 0.3,  fake: 0.15, ring: 0.85, sv: 1.4, hint: '✖ 빨간 가짜 공은 건드리지 마세요!' },
-  { goal: 11, t: 1.5,  gap: 1.4, alt: 0.5, gold: 0.2,  pair: 0.35, fake: 0.2,  ring: 0.8,  sv: 1.4, hint: '링이 작아지고 더 빨라져요' },
-  { goal: 12, t: 1.45, gap: 1.3, alt: 0.5, gold: 0.2,  pair: 0.35, fake: 0.25, ring: 0.8,  sv: 1.5, hint: '정확하게, 더 빠르게!' },
-  { goal: 13, t: 1.4,  gap: 1.2, alt: 0.5, gold: 0.15, pair: 0.35, fake: 0.3,  ring: 0.75, sv: 1.5, hint: '가짜 공이 더 자주 나와요' },
-  { goal: 15, t: 1.3,  gap: 1.1, alt: 0.5, gold: 0.2,  pair: 0.35, fake: 0.3,  ring: 0.75, sv: 1.6, hint: '거의 다 왔어요!' },
-  { goal: 18, t: 1.25, gap: 1.0, alt: 0.5, gold: 0.25, pair: 0.35, fake: 0.3,  ring: 0.75, sv: 1.6, hint: 'FINAL BOSS! 끝까지 버텨요' },
+  { goal: 10, t: 2.0,  gap: 2.0, alt: 1.0, gold: 0,    pair: 0,    fake: 0,    ring: 1.0,  sv: 0.7,  hint: '링 안에 공이 들어오면 손으로 맞혀요!' },
+  { goal: 11, t: 1.9,  gap: 1.8, alt: 0.8, gold: 0,    pair: 0,    fake: 0,    ring: 0.95, sv: 0.75, hint: '스파이크는 손을 올렸다가 내려치기' },
+  { goal: 12, t: 1.8,  gap: 1.7, alt: 0.6, gold: 0.15, pair: 0,    fake: 0,    ring: 0.9,  sv: 0.8,  hint: '★ 황금 공은 점수 2배!' },
+  { goal: 14, t: 1.7,  gap: 1.5, alt: 0.5, gold: 0.2,  pair: 0.2,  fake: 0,    ring: 0.9,  sv: 0.85, hint: '공 2개 동시에! 양손으로 스파이크' },
+  { goal: 15, t: 1.6,  gap: 1.5, alt: 0.5, gold: 0.2,  pair: 0.3,  fake: 0.15, ring: 0.85, sv: 0.9,  hint: '✖ 빨간 가짜 공은 건드리지 마세요!' },
+  { goal: 16, t: 1.5,  gap: 1.4, alt: 0.5, gold: 0.2,  pair: 0.35, fake: 0.2,  ring: 0.8,  sv: 0.95, hint: '링이 작아지고 더 빨라져요' },
+  { goal: 18, t: 1.45, gap: 1.3, alt: 0.5, gold: 0.2,  pair: 0.35, fake: 0.25, ring: 0.8,  sv: 1.0,  hint: '정확하게, 더 빠르게!' },
+  { goal: 20, t: 1.4,  gap: 1.2, alt: 0.5, gold: 0.15, pair: 0.35, fake: 0.3,  ring: 0.75, sv: 1.05, hint: '가짜 공이 더 자주 나와요' },
+  { goal: 22, t: 1.3,  gap: 1.1, alt: 0.5, gold: 0.2,  pair: 0.35, fake: 0.3,  ring: 0.75, sv: 1.1,  hint: '거의 다 왔어요!' },
+  { goal: 25, t: 1.25, gap: 1.0, alt: 0.5, gold: 0.25, pair: 0.35, fake: 0.3,  ring: 0.75, sv: 1.2,  hint: 'FINAL BOSS! 끝까지 버텨요' },
 ];
 const PCOL = ['#ff7aa8', '#6fd3ff', '#7dffb0', '#ffd54a'];   // 1P~4P 색
 
@@ -207,6 +209,8 @@ function resize(){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 window.addEventListener('resize', resize); resize();
+
+const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };   // 같은 글자면 다시 쓰지 않음 (깜빡임 방지)
 
 /* ---------- 알림 문구 ---------- */
 let toastTimer = 0;
@@ -400,7 +404,7 @@ function updatePose(lms, dt, tms){
     pose[i] = {
       x: prev ? prev.x + (px - prev.x) * a : px,
       y: prev ? prev.y + (py - prev.y) * a : py,
-      v: vis
+      v: prev ? prev.v * 0.6 + vis * 0.4 : vis      // 인식 점수도 부드럽게 (깜빡임 방지)
     };
   }
   computeHands(dt, tms);
@@ -410,7 +414,7 @@ function computeHands(dt, tms){
     if (!ok(w)){ hand[w] = null; hist[w].length = 0; continue; }
     const ids = w === 15 ? [15, 17, 19] : [16, 18, 20];
     let sx = 0, sy = 0, n = 0;
-    for (const i of ids) if (pose[i] && pose[i].v > 0.4){ sx += pose[i].x; sy += pose[i].y; n++; }
+    for (const i of ids) if (pose[i]){ sx += pose[i].x; sy += pose[i].y; n++; }   // 손가락 점수가 깜빡여도 중심이 튀지 않게 항상 3점 사용
     const nx = sx / n, ny = sy / n, prev = hand[w];
     const hx = prev ? prev.x + (nx - prev.x) * 0.6 : nx;
     const hy = prev ? prev.y + (ny - prev.y) * 0.6 : ny;
@@ -431,7 +435,7 @@ function clearPose(){
 }
 
 const ok = i => pose[i] && pose[i].v > CFG.MIN_VIS;
-function bodyOK(){ return [11, 12, 23, 24, 25, 26].every(ok); }
+function bodyOK(){ return [11, 12, 23, 24].every(ok); }   // 어깨와 엉덩이만 보이면 OK
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /* ---------- 게임 상태 ---------- */
@@ -598,6 +602,14 @@ function flagWrong(b, pos, msg){
   b.wrong = true;
   if (!b.hinted){ b.hinted = true; addFx(pos.x, pos.y, msg, '#ffcf6b'); }
 }
+function swingOf(i){                        // 최근 SWING_MS 동안 가장 높았던 지점에서 지금까지 내려온 거리/평균 속도
+  const hs = hist[i];
+  if (hs.length < 3) return { drop: 0, speed: 0 };
+  const last = hs[hs.length - 1]; let hi = last;
+  for (const q of hs) if (last.t - q.t <= CFG.SWING_MS && q.y < hi.y) hi = q;
+  const drop = last.y - hi.y, sec = Math.max(0.05, (last.t - hi.t) / 1000);
+  return { drop, speed: drop / H / sec };
+}
 function tryHit(b, pos){
   const g = bodyGeom(), reach = CFG.BALL_R + handR(), st = STAGES[stageIdx];
   if (b.fake){                                             // 가짜 공: 링 안에서 손이 닿으면 감점
@@ -610,7 +622,8 @@ function tryHit(b, pos){
       if (!h || dist(h, pos) > reach) continue;
       const top = hist[i].length ? Math.min(...hist[i].map(p => p.y)) : Infinity;
       const wound = top <= pos.y - g.sw * CFG.WINDUP;      // 손을 공보다 위로 올렸었는가
-      const swing = downV[i] >= st.sv && curV[i] >= st.sv * 0.5;   // 지금 빠르게 내려치는가
+      const sw2 = swingOf(i);
+      const swing = sw2.drop >= g.sw * CFG.SWING_DROP && sw2.speed >= st.sv;   // 실제로 빠르게 내려왔는가
       if (wound && swing){ hit(b, pos, '스파이크'); return; }
       flagWrong(b, pos, wound ? '더 빠르게 내려쳐요!' : '손을 위로 올렸다가 내려쳐요!');
     }
@@ -727,12 +740,14 @@ function drawVideoImg(v){
 
 function drawSkeleton(){
   ctx.save();
-  ctx.lineWidth = 4; ctx.lineCap = 'round';
-  ctx.strokeStyle = '#e9a6ff'; ctx.shadowColor = '#c26bff'; ctx.shadowBlur = 10;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
   for (const [a, b] of LINKS){
     if (!ok(a) || !ok(b)) continue;
-    ctx.beginPath(); ctx.moveTo(pose[a].x, pose[a].y); ctx.lineTo(pose[b].x, pose[b].y); ctx.stroke();
+    ctx.moveTo(pose[a].x, pose[a].y); ctx.lineTo(pose[b].x, pose[b].y);
   }
+  ctx.strokeStyle = 'rgba(194,107,255,.30)'; ctx.lineWidth = 10; ctx.stroke();    // 바깥 빛
+  ctx.strokeStyle = '#e9a6ff'; ctx.lineWidth = 4; ctx.stroke();                   // 안쪽 선
   ctx.fillStyle = '#eaf6ff';
   for (const i of DRAW_IDX){
     if (!ok(i)) continue;
@@ -770,14 +785,16 @@ function drawBall(b){
     ctx.save();
     ctx.globalAlpha = Math.min(1, t * 1.2) * (inside ? 1 : 0.55);
     ctx.strokeStyle = color; ctx.lineWidth = inside ? 6 : 2.5; ctx.setLineDash(inside ? [] : [10, 8]);
-    if (inside){ ctx.shadowColor = color; ctx.shadowBlur = 16; }
+    if (inside){ ctx.save(); ctx.globalAlpha *= 0.3; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(z.x, z.y, R, 0, 7); ctx.stroke(); ctx.restore(); }
     ctx.beginPath(); ctx.arc(z.x, z.y, R, 0, 7); ctx.stroke();
     ctx.restore();
   }
   ctx.save();
   ctx.translate(pos.x, pos.y); ctx.rotate(b.spin + b.age * 3);
   ctx.globalAlpha = b.done ? 0.25 : 1;
-  ctx.shadowColor = color; ctx.shadowBlur = b.gold ? 28 : 18;
+  ctx.fillStyle = color; ctx.globalAlpha = (b.done ? 0.25 : 1) * 0.22;           // 번짐 대신 가벼운 후광
+  ctx.beginPath(); ctx.arc(0, 0, r * (b.gold ? 1.6 : 1.4), 0, 7); ctx.fill();
+  ctx.globalAlpha = b.done ? 0.25 : 1;
   const g = ctx.createRadialGradient(-r * .3, -r * .3, r * .1, 0, 0, r);
   if (b.fake){ g.addColorStop(0, '#5a6078'); g.addColorStop(1, '#232638'); }
   else if (b.gold){ g.addColorStop(0, '#fff6c2'); g.addColorStop(1, '#ffc93d'); }
@@ -801,8 +818,9 @@ function drawFx(){
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '900 22px sans-serif';
   for (const f of fx){
     ctx.globalAlpha = 1 - f.age; ctx.fillStyle = f.color;
-    ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
-    ctx.fillText(f.text, Math.min(W - 100, Math.max(100, f.x)), f.y - 50 - f.age * 40);
+    const fx0 = Math.min(W - 100, Math.max(100, f.x)), fy0 = f.y - 50 - f.age * 40;
+    ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    ctx.strokeText(f.text, fx0, fy0); ctx.fillText(f.text, fx0, fy0);
   }
   ctx.restore();
 }
@@ -810,7 +828,8 @@ function drawFx(){
 function drawText(text, size, color, yFrac, glow = 'rgba(160,80,255,.9)'){
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `900 ${size}px sans-serif`; ctx.fillStyle = color;
-  ctx.shadowColor = glow; ctx.shadowBlur = 24;
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size / 8); ctx.strokeStyle = 'rgba(20,10,40,.75)';
+  ctx.strokeText(text, W / 2, H * yFrac, W - 30);
   ctx.fillText(text, W / 2, H * yFrac, W - 30); ctx.restore();
 }
 
@@ -838,15 +857,15 @@ function loop(now){
 
   // 몸이 화면에서 사라지면 잠시 멈춤 (억울하게 하트가 깎이지 않도록)
   if (state === 'play' || state === 'intro') lostT = bodyOK() ? 0 : lostT + fdt; else lostT = 0;
-  const paused = lostT > 0.5;
+  const paused = lostT > 0.7;
 
   if (state === 'ready'){
     const good = bodyOK();
-    bodyStable = good ? bodyStable + fdt : 0;
+    bodyStable = good ? bodyStable + fdt : Math.max(0, bodyStable - fdt * 1.5);     // 잠깐 놓쳐도 바로 0이 되지 않게
     const msg = $('readyMsg'), btn = $('btnStart');
-    if (bodyStable > 0.8){ msg.textContent = '✅ 좋아요! 시작 버튼을 눌러 주세요'; btn.disabled = false; }
-    else if (good){ msg.textContent = '자세를 유지해 주세요…'; btn.disabled = true; }
-    else { msg.textContent = '2~3걸음 뒤로 물러나 어깨~무릎이 보이게 서 주세요'; btn.disabled = true; }
+    if (bodyStable > 0.8){ setText(msg, '✅ 좋아요! 시작 버튼을 눌러 주세요'); btn.disabled = false; }
+    else if (bodyStable > 0.15){ setText(msg, '자세를 유지해 주세요…'); btn.disabled = true; }
+    else { setText(msg, '2~3걸음 뒤로 물러나 머리~엉덩이가 보이게 서 주세요'); btn.disabled = true; }
   } else if (state === 'countdown'){
     cdT -= fdt;
     const n = Math.ceil(cdT);
