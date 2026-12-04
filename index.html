@@ -33,6 +33,7 @@
   .btn.ghost{background:rgba(255,255,255,.12);box-shadow:none;font-size:15px;padding:11px 20px;font-weight:600}
   .best{color:#ffd54a;font-weight:700}
   .err{color:#ff7b8a;font-size:14px;min-height:20px}
+  .btn.small{font-size:12.5px;padding:7px 14px;font-weight:600;opacity:.75}
 
   /* ---------- 게임 중 표시 ---------- */
   #hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}
@@ -119,6 +120,7 @@
   <p class="best" id="bestStart"></p>
   <button class="btn" id="btnCam">📷 카메라 켜기</button>
   <div class="err" id="err"></div>
+  <button class="btn ghost small resetbtn" style="display:none">기록 지우기</button>
 </div>
 
 <div id="readyBar">
@@ -152,6 +154,7 @@
   <p class="best" id="bestOver"></p>
   <button class="btn" id="btnAgain">다시 하기</button>
   <button class="btn ghost" id="btnMenu">처음으로</button>
+  <button class="btn ghost small resetbtn" style="display:none">기록 지우기</button>
 </div>
 
 <div class="corner">
@@ -332,7 +335,26 @@ function saveBest(sc, stg){
   return isNew && sc > 0;
 }
 function bestText(){ const b = getBest(); return b.score ? `🏆 최고 기록 ${b.score}점 · STAGE ${b.stage}` : ''; }
-$('bestStart').textContent = bestText();
+function refreshBest(){
+  const has = getBest().score > 0;
+  $('bestStart').textContent = bestText();
+  document.querySelectorAll('.resetbtn').forEach(b => { b.style.display = has ? '' : 'none'; });
+}
+let resetArm = 0;
+const paintReset = t => document.querySelectorAll('.resetbtn').forEach(b => { b.textContent = t; });
+document.querySelectorAll('.resetbtn').forEach(btn => btn.addEventListener('click', () => {
+  if (!resetArm){                                     // 첫 번째 누름: 확인 문구 (3초 안에 한 번 더 눌러야 지워짐)
+    paintReset('정말 지울까요? 한 번 더 누르세요');
+    resetArm = setTimeout(() => { resetArm = 0; paintReset('기록 지우기'); }, 3000);
+    return;
+  }
+  clearTimeout(resetArm); resetArm = 0;               // 두 번째 누름: 이 기기의 최고 기록 삭제
+  try { localStorage.removeItem(BEST_KEY); } catch(e){}
+  $('bestOver').textContent = '';
+  paintReset('기록 지우기'); refreshBest();
+  toast('최고 기록을 지웠어요');
+}));
+refreshBest();
 
 /* ---------- 카메라 + 관절 인식 ---------- */
 let landmarker = null, stream = null, facing = 'user', mirror = true;
@@ -702,6 +724,7 @@ function showFinal(){
     </div>`).join('');
   $('overTitle').textContent = nPlayers > 1 ? '🏆 최종 결과' : '🏐 게임 끝!';
   $('bestOver').textContent = bestText();
+  refreshBest();
   $('overScreen').classList.add('show');
   if (nPlayers > 1 || players[0].all) play('win');
 }
