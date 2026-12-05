@@ -13,7 +13,7 @@
   --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
 }
 /* 글자 기준: 폰 16px / 태블릿·노트북 약 22~25px / TV 최대 30px */
-html{font-size:clamp(16px, calc(min(100vw,100vh) * .025 * var(--ui)), 30px)}
+html{font-size:clamp(18px, calc(min(100vw,100vh) * .025 * var(--ui)), 30px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#060a1c;font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;color:#eaf6ff;user-select:none;font-size:1rem}
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
@@ -58,21 +58,25 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 .roundchip{padding:.45rem .9rem;display:flex;align-items:baseline;gap:.5rem;white-space:nowrap}
 .roundchip b{font-size:1.5rem;font-weight:900;color:#fff}
 .roundchip small{font-size:.75rem;letter-spacing:.14em;color:var(--cy);font-weight:800}
-.icons{display:flex;gap:.45rem}
-.ibtn{width:2.7rem;height:2.7rem;padding:0;border-radius:.8rem;display:grid;place-items:center;cursor:pointer;font-size:1.2rem;color:#dff6ff;background:rgba(8,14,34,.78);border:1.5px solid var(--cyLine);box-shadow:0 0 .7rem rgba(80,200,255,.2)}
+.icons{display:flex;gap:.35rem;flex-shrink:0}
+.ibtn{width:2.5rem;height:2.5rem;flex-shrink:0;padding:0;border-radius:.8rem;display:grid;place-items:center;cursor:pointer;font-size:1.2rem;color:#dff6ff;background:rgba(8,14,34,.78);border:1.5px solid var(--cyLine);box-shadow:0 0 .7rem rgba(80,200,255,.2)}
 .ibtn.off{opacity:.45}
 
 .cardstrip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.7rem;padding:.55rem .8rem;min-width:0}
-.ce{font-size:2.6rem;line-height:1;filter:drop-shadow(0 0 .5rem rgba(127,233,255,.5))}
+.ce{font-size:3.2rem;line-height:1;filter:drop-shadow(0 0 .5rem rgba(127,233,255,.5))}
 .ctext{min-width:0;text-align:left}
-#cN{font-size:1.3rem;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cD{font-size:.92rem;color:#a9d8f0;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cN{font-size:1.6rem;font-weight:900;color:#fff;line-height:1.2}
+#cD{font-size:1.12rem;color:#cdeeff;line-height:1.35}
 .timer{min-width:4.6rem;text-align:center;border-left:1px solid rgba(255,213,74,.35);padding-left:.7rem}
 #secNum{display:block;font-size:1.9rem;font-weight:900;color:var(--gold);line-height:1.1;text-shadow:0 0 .7rem rgba(255,213,74,.6)}
 .timer small{font-size:.7rem;letter-spacing:.16em;color:#ffe9a0;font-weight:800}
 
 /* 가운데 무대: 숫자와 한마디 (공간 안에서만 표시) */
-.stage{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;pointer-events:none}
+.stage{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:.4rem;gap:.4rem;pointer-events:none}
+#poseBig{width:min(92vw,30rem);padding:.8rem 1rem;display:flex;flex-direction:column;align-items:center;gap:.2rem;border-color:var(--gold);box-shadow:0 0 1.2rem rgba(255,213,74,.28)}
+#pbE{font-size:5.5rem;line-height:1.1;filter:drop-shadow(0 0 .8rem rgba(255,213,74,.5))}
+#pbN{font-size:2.3rem;font-weight:900;color:#fff;line-height:1.2}
+#pbD{font-size:1.5rem;color:#ffe9a0;line-height:1.4;font-weight:700}
 #big{font-size:clamp(3.5rem,18vmin,7rem);font-weight:900;color:#fff;line-height:1;text-shadow:0 0 1.2rem rgba(127,233,255,.8),0 .15rem 0 #ff7ab8;white-space:nowrap}
 #msg{padding:.55rem 1rem;font-size:1.15rem;font-weight:900;color:#fff;max-width:94%;text-align:center;line-height:1.35}
 #msg.gold{color:var(--gold);border-color:rgba(255,213,74,.6);box-shadow:0 0 1.1rem rgba(255,213,74,.3)}
@@ -143,7 +147,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 <section id="calib" class="screen">
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라를 준비하고 있어요…</div>
-    <div id="zoomHint">⛶ 오른쪽 위 버튼으로 전체화면에서 더 크게 볼 수 있어요</div>
+    <div id="zoomHint">발끝부터 손끝까지 화면에 들어와야 점수가 제대로 나와요</div>
     <div class="row">
       <button class="btn" id="calibGo" disabled>게임 시작</button>
       <button class="btn ghost" id="flipBtn">🔄 카메라 전환</button>
@@ -155,9 +159,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 <!-- 게임 -->
 <section id="game" class="screen">
   <header class="topbar">
-    <div class="roundchip glass"><small>ROUND</small><b id="roundNum">1/10</b></div>
+    <div class="roundchip glass"><b id="roundNum">1/10</b></div>
     <div class="icons">
       <button class="ibtn" id="btnPause" aria-label="일시정지">⏸</button>
+      <button class="ibtn" id="btnFit" aria-label="화면 맞추기">👁</button>
       <button class="ibtn" id="btnSound" aria-label="효과음">🔊</button>
       <button class="ibtn" id="btnFull" aria-label="전체화면">⛶</button>
       <button class="ibtn" id="btnExit" aria-label="나가기">✕</button>
@@ -171,6 +176,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   </div>
 
   <main class="stage">
+    <div id="poseBig" class="glass">
+      <div id="pbE"></div><div id="pbN"></div><div id="pbD"></div>
+    </div>
     <div id="big"></div>
     <div id="msg" class="glass hidden"></div>
   </main>
@@ -261,6 +269,7 @@ const ROUND_KIND = r => {
 /* 상태 */
 let dev = 'phone', mode = 1, prof = PROFILES.phone;
 let facing = 'user';
+let fit = 'contain';
 let soundOn = localStorage.getItem('pf-sound') !== 'off';
 let landmarker = null, lmN = 0, stream = null, running = false, loopId = 0;
 let allPoses = [], screen = 'start';
@@ -402,6 +411,11 @@ async function flipCam() {
   try { await ensureCamera(); } catch (e) { toast('카메라를 바꾸지 못했어요. 권한을 확인해 주세요.'); }
 }
 $('#flipBtn').onclick = flipCam;
+function paintFit() { $('#btnFit').textContent = fit === 'contain' ? '👁' : '🔍'; }
+$('#btnFit').onclick = () => {
+  fit = fit === 'contain' ? 'cover' : 'contain'; paintFit();
+  toast(fit === 'contain' ? '발끝부터 손끝까지 전부 보여요' : '화면을 꽉 채워서 크게 봐요');
+};
 
 /* ---------- 그리기 ---------- */
 function resize() {
@@ -415,7 +429,7 @@ function drawVideo() {
   ctx.fillStyle = '#060a1c'; ctx.fillRect(0, 0, W, H);
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!vw) return;
-  const s = Math.max(W / vw, H / vh);
+  const s = fit === 'contain' ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
   const dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
   const m = facing === 'user';
   G = {ox, oy, dw, dh, m};
@@ -506,6 +520,8 @@ function poseScore(p, c, mirror = false) {
 
 function bodyState(p) {
   if (![11, 12, 23, 24].every(i => vis(p, i))) return null;
+  if (!vis(p, 27) || !vis(p, 28)) return 'feet';
+  if (!vis(p, 15) || !vis(p, 16)) return 'hand';
   const r = Math.abs(p[11].x - p[12].x);
   return r < prof.minRatio ? 'far' : r > .6 ? 'near' : 'ok';
 }
@@ -533,6 +549,8 @@ function calibTick(now) {
   let msg;
   if (!allPoses.length) msg = '몸이 안 보여요. 카메라 앞에서 상반신을 보여 주세요.';
   else if (ok >= mode) msg = '좋아요! 준비되면 게임 시작을 눌러 주세요.';
+  else if (st.includes('feet')) msg = '발끝이 화면 밖이에요. 조금 뒤로 물러나 주세요.';
+  else if (st.includes('hand')) msg = '양손이 화면 안에 들어오게 해 주세요.';
   else if (st.includes('far')) msg = '조금 더 가까이 와 주세요.';
   else if (st.includes('near')) msg = '조금 뒤로 물러나 주세요.';
   else msg = `${mode}명 모두 상반신이 보여야 해요. (지금 ${ok}명)`;
@@ -591,6 +609,10 @@ function renderCard(c = card) {
   $('#cE').textContent = c.e;
   $('#cN').textContent = c.n;
   $('#cD').textContent = c.d;
+  $('#pbE').textContent = c.e;
+  $('#pbN').textContent = c.n;
+  $('#pbD').textContent = c.d;
+  $('#poseBig').classList.remove('hidden');
 }
 function setRoundLabel() { $('#roundNum').textContent = `${round}/10`; }
 
@@ -677,6 +699,7 @@ function gameTick(slots, now) {
     if (n >= 1 && n !== lastCount) { lastCount = n; setBig(String(n)); beep(523, .15); }
     if (el >= 3000) {
       phase = 'play'; phaseStart = now;
+      $('#poseBig').classList.add('hidden');
       setBig('따라 해요!'); beep(880, .25);
       ema = []; roundMax = Array(mode).fill(0);
     }
@@ -824,6 +847,7 @@ $('#resetBtn').onclick = () => { try { localStorage.removeItem('pf-rec'); } catc
 /* 시작 */
 applyDevice(autoDevice());
 markMode(1);
+paintFit();
 refreshStartUI();
 </script>
 </body>
