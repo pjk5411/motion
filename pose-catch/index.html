@@ -77,9 +77,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #best{font-size:1.1rem;color:var(--yel);font-weight:900}
 
 /* 아이콘 버튼: 아이콘 + 짧은 글자 */
-.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;line-height:1}
-.ibtn .cap{font-size:.72rem;font-weight:900;color:var(--yel);white-space:nowrap}
-#game .ibtn{width:3.5rem;height:3.7rem}
 #game .corner{gap:.5rem}
 </style>
 </head>
@@ -103,7 +100,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <p class="hint" id="devHint"></p>
   <button class="btn" id="goBtn">시작하기</button>
   <div class="row">
-    <button class="chip ghost" id="soundStart">🔊 효과음</button>
     <button class="chip ghost" id="resetBtn">기록 지우기</button>
   </div>
   <p class="record" id="record"></p>
@@ -333,7 +329,6 @@ function saveRecord(P) {
 function paintSound() {
   setIcon('#btnSound', soundOn ? 'sound' : 'mute', soundOn ? '소리' : '무음');
   $('#btnSound').classList.toggle('off', !soundOn);
-  $('#soundStart').textContent = soundOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
   setIcon('#cSound', soundOn ? 'sound' : 'mute');
   setIcon('#sSound', soundOn ? 'sound' : 'mute');
 }
@@ -347,7 +342,6 @@ $('#cSound').onclick = toggleSound;
 $('#cFull').onclick = () => $('#btnFull').click();
 $('#sFull').onclick = () => $('#btnFull').click();
 $('#sSound').onclick = toggleSound;
-$('#soundStart').onclick = toggleSound;
 function beep(f = 660, d = .12, type = 'sine') {
   if (!soundOn) return;
   try {

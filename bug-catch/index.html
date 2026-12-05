@@ -40,9 +40,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #banner.show{opacity:1}
 #game .corner{z-index:6}
 /* 아이콘 + 짧은 글자 */
-.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;line-height:1}
-.ibtn .cap{font-size:.72rem;font-weight:900;color:var(--yel);white-space:nowrap}
-#game .ibtn{width:3.9rem;height:3.9rem}
 
 /* 결과 */
 #titles{width:100%;display:flex;flex-direction:column;gap:.6rem}
@@ -79,7 +76,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <p class="hint" id="devHint"></p>
     <button class="btn" id="goBtn">시작하기</button>
     <div class="row">
-      <button class="chip ghost" id="soundStart">효과음</button>
       <button class="chip ghost" id="resetBtn">기록 지우기</button>
     </div>
     <p class="record" id="record"></p>
@@ -343,7 +339,6 @@ function paintSound() {
   $('#btnSound').classList.toggle('off', !on);
   setIcon('#cSound', on ? 'sound' : 'mute');
   setIcon('#sSound', on ? 'sound' : 'mute');
-  $('#soundStart').textContent = on ? '효과음 켜짐' : '효과음 꺼짐';
 }
 function toggleSound() {
   soundOn = !soundOn;
@@ -847,7 +842,7 @@ $('#btnFit').onclick = () => {
   toast(fit === 'contain' ? '발끝부터 손끝까지 전부 보여요' : '화면을 꽉 채워서 크게 봐요');
 };
 ['#btnFull', '#cFull', '#sFull'].forEach(s => $(s).onclick = toggleFull);
-['#btnSound', '#cSound', '#sSound', '#soundStart'].forEach(s => $(s).onclick = toggleSound);
+['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).onclick = toggleSound);
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') pauseGame(); });
 
 /* 시작 */

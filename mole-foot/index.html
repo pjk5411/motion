@@ -12,9 +12,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 
 /* 아이콘 버튼: 아이콘 + 짧은 글자 */
-.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;line-height:1}
-.ibtn .cap{font-size:.72rem;font-weight:900;color:var(--yel);white-space:nowrap}
-#game .ibtn{width:3.5rem;height:3.7rem}
 #game .corner{gap:.5rem}
 
 /* 첫 화면 */
@@ -71,7 +68,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <p class="hint" id="devHint"></p>
     <button class="btn" id="goBtn">시작하기</button>
     <div class="row">
-      <button class="chip ghost" id="soundStart">효과음</button>
       <button class="chip ghost" id="resetBtn">기록 지우기</button>
     </div>
     <p class="record" id="record"></p>
@@ -286,7 +282,6 @@ function paintSound() {
   const name = soundOn ? 'sound' : 'mute';
   setIcon('#btnSound', name, soundOn ? '소리' : '무음');
   $('#btnSound').classList.toggle('off', !soundOn);
-  $('#soundStart').textContent = soundOn ? '효과음 켜짐' : '효과음 꺼짐';
   setIcon('#cSound', name);
   setIcon('#sSound', name);
 }
@@ -296,7 +291,7 @@ function toggleSound() {
   if (!soundOn) stopMusic();
   paintSound();
 }
-['#btnSound', '#cSound', '#sSound', '#soundStart'].forEach(s => $(s).addEventListener('click', toggleSound));
+['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).addEventListener('click', toggleSound));
 function beep(f = 660, d = .12, type = 'sine') {
   if (!soundOn) return;
   try {
@@ -438,8 +433,8 @@ function drawZones() {
   const S = unit();
   ctx.save();
   ctx.fillStyle = 'rgba(232,247,255,.75)'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.font = `900 ${Math.round(22 * S)}px ${FONT}`;
-  ctx.fillText('두 발을 가운데에', cv.width / 2, cv.height * prof.zoneTop + 14 * S);
+  ctx.font = `900 ${Math.round(20 * S)}px ${FONT}`;
+  ctx.fillText('두 발을 가운데에', cv.width / 2, cv.height * 0.86);
   ctx.restore();
   ['L', 'R'].forEach(side => {
     const z = zoneRect(side), on = !!mole && mole.side === side;
@@ -451,9 +446,9 @@ function drawZones() {
     rr(z.x, z.y, z.w, z.h, 28 * S); ctx.fill(); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = on ? '#ffd23f' : '#e8f7ff';
-    ctx.font = `900 ${Math.round(26 * S)}px ${FONT}`;
+    ctx.font = `900 ${Math.round(24 * S)}px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillText(SIDE[side] + ' 바닥', z.x + z.w / 2, z.y + 14 * S);
+    ctx.fillText(SIDE[side], z.x + z.w / 2, z.y + 14 * S);
     ctx.restore();
   });
 }
@@ -461,7 +456,7 @@ function drawZones() {
 /* 두더지: 구멍에서 올라왔다가 시간이 되면 내려감 (구멍 위로 보이는 부분만 그림) */
 function drawMole(m) {
   const S = unit(), z = zoneRect(m.side);
-  const u = 42 * S;
+  const u = Math.min(42 * S, z.w * 0.3);
   const cx = z.x + z.w / 2, base = z.y + z.h * 0.6;
   const k = Math.min(1, m.age / 180, (m.stay - m.age) / 200);
   const e = Math.max(0, k) * Math.max(0, k) * (3 - 2 * Math.max(0, k));

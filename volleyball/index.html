@@ -82,12 +82,11 @@
 
   /* ---------- 모서리 아이콘 버튼 (소리 / 전체화면) ---------- */
   .corner{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:8px}
-  .iconbtn{width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;
-    border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:rgba(255,255,255,.62);
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:color .15s,background .15s}
-  .iconbtn:active{color:#fff;background:rgba(255,255,255,.2)}
-  .iconbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .iconbtn.off{color:rgba(255,255,255,.38)}
+  .iconbtn{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:0;
+    background:#ececf1;color:#3a3b4d;box-shadow:0 3px 0 #8d8fa3,0 7px 12px rgba(0,0,0,.35)}
+  .iconbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #8d8fa3,0 3px 6px rgba(0,0,0,.3)}
+  .iconbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .iconbtn.off{color:#e60012}
   .privacy{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:14px;right:96px;text-align:left;
     font-size:10.5px;line-height:1.35;color:#7d809c;z-index:9;pointer-events:none}
   #toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;
@@ -120,12 +119,6 @@
   #startScreen .guide{font-size:1.2rem;font-weight:900;color:#ffd23f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     max-width:94vw;text-shadow:0 .12rem 0 #05071a}
   #startScreen .err{font-size:1rem}
-  /* 첫 화면에서는 오른쪽 아래 버튼도 다른 게임처럼 크게 */
-  body:has(#startScreen.show) .corner{right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));gap:.6rem}
-  body:has(#startScreen.show) .iconbtn{width:calc(var(--rem)*3.1);height:calc(var(--rem)*3.1);border-radius:calc(var(--rem)*1);
-    background:#161b44;border:4px solid #fff;box-shadow:0 .3rem 0 #05071a;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
-  body:has(#startScreen.show) .iconbtn.off{opacity:.45}
-  body:has(#startScreen.show) .iconbtn svg{width:calc(var(--rem)*1.3);height:calc(var(--rem)*1.3)}
   body:has(#startScreen.show) .privacy{display:none}
 
   /* ---------- 결과 화면 ---------- */
@@ -170,7 +163,6 @@
     <p class="hint" id="devHint"></p>
     <button class="go" id="btnCam">시작하기</button>
     <div class="row">
-      <button class="chip ghost" id="soundStart">효과음</button>
       <button class="chip ghost resetbtn" style="display:none">기록 지우기</button>
     </div>
     <p class="record" id="bestStart"></p>
@@ -358,8 +350,7 @@ const ICON = {
   fullEnter: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   fullExit: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
 };
-function paintSound(){ const b = $('btnSound'); b.innerHTML = soundOn ? ICON.soundOn : ICON.soundOff; b.classList.toggle('off', !soundOn);
-  const c = $('soundStart'); if (c) c.textContent = soundOn ? '효과음 켜짐' : '효과음 꺼짐'; }
+function paintSound(){ const b = $('btnSound'); b.innerHTML = soundOn ? ICON.soundOn : ICON.soundOff; b.classList.toggle('off', !soundOn); }
 paintSound();
 $('btnSound').addEventListener('click', () => {
   initAudio();
@@ -387,7 +378,6 @@ $('btnFull').addEventListener('click', () => {
 document.addEventListener('fullscreenchange', paintFull);
 document.addEventListener('webkitfullscreenchange', paintFull);
 
-$('soundStart').addEventListener('click', () => $('btnSound').click());
 
 /* ---------- 기기 선택 (첫 화면 글자 크기와 안내 문구만 바뀜. 게임 판정은 모든 기기가 같음) ---------- */
 const DEVS = {
