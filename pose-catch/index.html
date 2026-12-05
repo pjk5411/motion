@@ -8,85 +8,104 @@
 <style>
 :root{
   --ui:1;
-  --ink:#2b2140; --coral:#ff6b6b; --pink:#ff8fb1;
-  --shadow:0 .3rem 0 rgba(43,33,64,.2);
+  --cy:#7fe9ff; --cyLine:rgba(96,206,255,.55);
+  --gold:#ffd54a; --pink:#ff7ab8; --green:#b6ff3c;
   --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
 }
-/* 글자 기준 크기: 폰 16px, 태블릿·노트북 약 25px, TV 최대 30px */
+/* 글자 기준: 폰 16px / 태블릿·노트북 약 22~25px / TV 최대 30px */
 html{font-size:clamp(16px, calc(min(100vw,100vh) * .025 * var(--ui)), 30px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#1d1433;font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);user-select:none;font-size:1rem}
+html,body{height:100%;overflow:hidden;background:#060a1c;font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;color:#eaf6ff;user-select:none;font-size:1rem}
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 .screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:1rem}
 .screen.on{display:flex}
 .hidden{display:none!important}
 
-/* 공통 버튼 */
-.btn{font:inherit;font-size:1.5rem;font-weight:900;color:#fff;border:0;border-radius:999px;padding:.9rem 2.2rem;background:linear-gradient(90deg,var(--coral),var(--pink));box-shadow:var(--shadow);cursor:pointer}
-.btn:disabled{background:#c9c3d6;cursor:default}
-.btn.ghost{background:rgba(255,255,255,.9);color:var(--ink);font-size:1.1rem;font-weight:800;padding:.7rem 1.4rem}
-.chip{font:inherit;font-size:1.1rem;font-weight:800;color:var(--ink);background:#fff;border:0;border-radius:999px;padding:.6rem 1.2rem;box-shadow:var(--shadow);cursor:pointer}
-.chip.on{background:var(--coral);color:#fff}
-.chip.ghost{background:rgba(255,255,255,.65);box-shadow:none;font-size:1rem}
+/* 공통 유리 패널 (어두운 바탕 + 빛나는 테두리) */
+.glass{background:rgba(8,14,34,.74);border:1.5px solid var(--cyLine);border-radius:1.1rem;box-shadow:0 0 1.1rem rgba(80,200,255,.22),inset 0 0 .8rem rgba(80,200,255,.07);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.neon{color:var(--cy);text-shadow:0 0 .6rem rgba(127,233,255,.7)}
+
+.btn{font:inherit;font-size:1.4rem;font-weight:900;color:#06101f;border:0;border-radius:999px;padding:.8rem 2rem;background:linear-gradient(90deg,#7fe9ff,#b6ff3c);box-shadow:0 0 1.2rem rgba(127,233,255,.55);cursor:pointer}
+.btn:disabled{background:#2a3350;color:#6d7896;box-shadow:none;cursor:default}
+.btn.ghost{background:rgba(8,14,34,.8);color:var(--cy);border:1.5px solid var(--cyLine);box-shadow:none;font-size:1.05rem;font-weight:800;padding:.7rem 1.3rem}
+.chip{font:inherit;font-size:1.05rem;font-weight:800;color:#dff6ff;background:rgba(8,14,34,.7);border:1.5px solid rgba(96,206,255,.3);border-radius:999px;padding:.55rem 1.1rem;cursor:pointer}
+.chip.on{background:linear-gradient(90deg,#7fe9ff,#b6ff3c);color:#06101f;border-color:transparent;box-shadow:0 0 .9rem rgba(127,233,255,.5)}
+.chip.ghost{font-size:.95rem;font-weight:700;opacity:.85}
 .row{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;align-items:center}
-.label{font-size:1.15rem;font-weight:800;margin-top:.4rem}
+.label{font-size:1.05rem;font-weight:800;margin-top:.3rem;color:#9fd9ff}
 
 /* 시작 화면 */
-#start{background:linear-gradient(160deg,#ffe3d8 0%,#ffd6e7 50%,#d7f5ee 100%);overflow:auto;gap:.9rem;padding-top:calc(1rem + var(--sat));padding-bottom:calc(1rem + var(--sab))}
-#start .logo{font-size:4rem}
-#start h1{font-size:2.6rem;font-weight:900;letter-spacing:-.02em}
-#start .sub{font-size:1.1rem;opacity:.75}
-#start .hint{font-size:1rem;line-height:1.5;max-width:92vw;min-height:3em}
-#start .record{font-size:1rem;opacity:.85}
+#start{background:radial-gradient(circle at 50% 20%,#1a2a5e 0%,#070b1f 60%,#04060f 100%);overflow:auto;gap:.85rem;padding-top:calc(1rem + var(--sat));padding-bottom:calc(1rem + var(--sab))}
+#start .logo{font-size:3.6rem;filter:drop-shadow(0 0 .8rem rgba(127,233,255,.6))}
+#start h1{font-size:2.5rem;font-weight:900;letter-spacing:-.02em;color:var(--cy);text-shadow:0 0 1rem rgba(127,233,255,.55)}
+#start .sub{font-size:1.05rem;opacity:.75}
+#start .hint{font-size:1rem;line-height:1.5;max-width:92vw;min-height:3em;color:#bfe9ff}
+#start .record{font-size:1rem;color:var(--gold)}
 
-/* 몸 위치 맞추기 (배구 게임의 준비 화면과 같은 위치) */
+/* 몸 위치 맞추기 */
 #calib{justify-content:flex-end;padding-bottom:calc(1.2rem + var(--sab))}
-#readyBar{background:rgba(255,255,255,.94);border-radius:1.2rem;padding:1rem 1.2rem;box-shadow:var(--shadow);width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
-#readyMsg{font-size:1.25rem;font-weight:900;line-height:1.4}
-#zoomHint{font-size:1rem;font-weight:800;color:#8a5a00}
+#readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
+#readyMsg{font-size:1.2rem;font-weight:900;line-height:1.4;color:#fff}
+#zoomHint{font-size:.95rem;color:var(--gold)}
 
-/* 게임 HUD (배구 게임과 같은 구성: 왼쪽 위 박스, 오른쪽 위 박스, 모서리 아이콘) */
-.hbox{position:fixed;top:calc(.8rem + var(--sat));padding:.5rem .9rem;border-radius:1rem;background:rgba(255,255,255,.94);box-shadow:var(--shadow);text-align:center;min-width:5.6rem;z-index:5}
-.hbox b{display:block;font-size:2.2rem;line-height:1.1;font-weight:900}
-.hbox small{display:block;font-size:.8rem;letter-spacing:.12em;font-weight:800;opacity:.7}
-#bRound{left:.8rem}
-#bTime{right:.8rem}
-#bTime b{color:#d98a00}
+/* 게임 화면: 격자 배치로 영역이 겹치지 않음
+   [상단 바] → [포즈 카드 줄] → [가운데 무대(남는 공간)] → [하단 패널] */
+#game{display:none;grid-template-rows:auto auto 1fr auto;gap:.6rem;padding:calc(.6rem + var(--sat)) .7rem calc(.7rem + var(--sab));position:fixed;inset:0;z-index:3}
+#game.on{display:grid}
 
-#card{position:fixed;top:calc(6.2rem + var(--sat));left:50%;transform:translateX(-50%);width:min(92vw,26rem);background:rgba(255,255,255,.95);border-radius:1.2rem;padding:.7rem 1rem;box-shadow:var(--shadow);text-align:center;z-index:4}
-#cE{font-size:2.6rem;line-height:1.2}
-#cN{font-size:1.5rem;font-weight:900}
-#cD{font-size:1rem;opacity:.8;line-height:1.35;margin-top:.2rem}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-width:0}
+.roundchip{padding:.45rem .9rem;display:flex;align-items:baseline;gap:.5rem;white-space:nowrap}
+.roundchip b{font-size:1.5rem;font-weight:900;color:#fff}
+.roundchip small{font-size:.75rem;letter-spacing:.14em;color:var(--cy);font-weight:800}
+.icons{display:flex;gap:.45rem}
+.ibtn{width:2.7rem;height:2.7rem;padding:0;border-radius:.8rem;display:grid;place-items:center;cursor:pointer;font-size:1.2rem;color:#dff6ff;background:rgba(8,14,34,.78);border:1.5px solid var(--cyLine);box-shadow:0 0 .7rem rgba(80,200,255,.2)}
+.ibtn.off{opacity:.45}
 
-#big{position:fixed;top:44%;left:50%;transform:translate(-50%,-50%);font-size:7rem;font-weight:900;color:#fff;text-shadow:0 .25rem 0 var(--coral),0 0 1rem rgba(0,0,0,.4);z-index:4;pointer-events:none;white-space:nowrap;line-height:1}
-#msg{position:fixed;bottom:calc(9.6rem + var(--sab));left:50%;transform:translateX(-50%);background:rgba(43,33,64,.9);color:#fff;font-size:1.3rem;font-weight:900;padding:.6rem 1.2rem;border-radius:1rem;white-space:nowrap;z-index:4}
+.cardstrip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.7rem;padding:.55rem .8rem;min-width:0}
+.ce{font-size:2.6rem;line-height:1;filter:drop-shadow(0 0 .5rem rgba(127,233,255,.5))}
+.ctext{min-width:0;text-align:left}
+#cN{font-size:1.3rem;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cD{font-size:.92rem;color:#a9d8f0;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.timer{min-width:4.6rem;text-align:center;border-left:1px solid rgba(255,213,74,.35);padding-left:.7rem}
+#secNum{display:block;font-size:1.9rem;font-weight:900;color:var(--gold);line-height:1.1;text-shadow:0 0 .7rem rgba(255,213,74,.6)}
+.timer small{font-size:.7rem;letter-spacing:.16em;color:#ffe9a0;font-weight:800}
 
-#players{position:fixed;bottom:calc(4.4rem + var(--sab));left:.8rem;right:.8rem;display:flex;gap:.6rem;z-index:4}
-.pl{flex:1;background:rgba(255,255,255,.95);border-radius:1rem;padding:.6rem .8rem;box-shadow:var(--shadow);min-width:0}
-.pl .nm{font-weight:900;font-size:1.15rem}
-.pl .sc{font-size:1.5rem;font-weight:900;color:var(--c);line-height:1.2}
-.bar{height:.8rem;border-radius:999px;background:#eee;margin-top:.3rem;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--c);transition:width .15s}
+/* 가운데 무대: 숫자와 한마디 (공간 안에서만 표시) */
+.stage{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;pointer-events:none}
+#big{font-size:clamp(3.5rem,18vmin,7rem);font-weight:900;color:#fff;line-height:1;text-shadow:0 0 1.2rem rgba(127,233,255,.8),0 .15rem 0 #ff7ab8;white-space:nowrap}
+#msg{padding:.55rem 1rem;font-size:1.15rem;font-weight:900;color:#fff;max-width:94%;text-align:center;line-height:1.35}
+#msg.gold{color:var(--gold);border-color:rgba(255,213,74,.6);box-shadow:0 0 1.1rem rgba(255,213,74,.3)}
 
-.corner{position:fixed;right:.8rem;bottom:calc(.8rem + var(--sab));display:flex;gap:.5rem;z-index:30}
-.iconbtn{width:2.8rem;height:2.8rem;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:0;background:rgba(255,255,255,.92);box-shadow:var(--shadow);font-size:1.3rem;color:var(--ink)}
-.iconbtn.off{opacity:.45}
+/* 하단: 지목 선택지 + 플레이어 패널 */
+.footer{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+#pickRow{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+#pickRow button{font:inherit;color:#eaf6ff;padding:.6rem .3rem;background:rgba(8,14,34,.82);border:1.5px solid var(--gold);border-radius:.9rem;box-shadow:0 0 .8rem rgba(255,213,74,.25);cursor:pointer;pointer-events:auto}
+#pickRow .pe{display:block;font-size:1.9rem}
+#pickRow .pn{display:block;font-size:.9rem;font-weight:800;margin-top:.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#players{display:grid;gap:.5rem}
+.pl{padding:.5rem .7rem;min-width:0;border-color:var(--c);box-shadow:0 0 .9rem color-mix(in srgb,var(--c) 35%,transparent)}
+.pl .hd{display:flex;justify-content:space-between;align-items:center;gap:.3rem}
+.pl .nm{font-weight:900;font-size:1rem;color:var(--c);white-space:nowrap}
+.pl .cb{font-size:.8rem;font-weight:900;color:var(--green);white-space:nowrap}
+.pl .sc{font-size:1.7rem;font-weight:900;color:#fff;line-height:1.15}
+.bar{height:.6rem;border-radius:999px;background:rgba(255,255,255,.1);margin-top:.25rem;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--c);box-shadow:0 0 .6rem var(--c);transition:width .15s}
 
-#toast{position:fixed;left:50%;bottom:calc(4rem + var(--sab));transform:translateX(-50%);z-index:40;max-width:88vw;padding:.7rem 1rem;border-radius:.9rem;background:rgba(20,22,40,.92);color:#fff;font-size:1rem;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast{position:fixed;left:50%;bottom:calc(5.5rem + var(--sab));transform:translateX(-50%);z-index:40;max-width:88vw;padding:.7rem 1rem;font-size:.95rem;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.show{opacity:1}
 
 /* 일시정지 / 결과 */
-.overlay{position:fixed;inset:0;background:rgba(29,20,51,.72);display:flex;align-items:center;justify-content:center;z-index:9;padding:1rem}
-.panel{background:#fff;border-radius:1.5rem;padding:1.4rem;box-shadow:var(--shadow);width:min(94vw,44rem);max-height:92vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:.9rem}
-.panel h2{font-size:2rem;font-weight:900}
-.rrow{width:100%;background:#fff;border-left:.5rem solid var(--c);border-radius:1rem;padding:.8rem 1rem;box-shadow:var(--shadow);text-align:left}
+.overlay{position:fixed;inset:0;background:rgba(4,6,15,.72);display:flex;align-items:center;justify-content:center;z-index:9;padding:1rem}
+.panel{padding:1.3rem;width:min(94vw,44rem);max-height:92vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:.9rem}
+.panel h2{font-size:1.9rem;font-weight:900;color:var(--cy);text-shadow:0 0 .8rem rgba(127,233,255,.6)}
+.rrow{width:100%;text-align:left;padding:.75rem .9rem;border-color:var(--c)}
 .rrow .top{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
-.rrow .pn{font-size:1.35rem;font-weight:900}
-.rrow .av{font-size:1.5rem;font-weight:900;color:var(--c)}
+.rrow .pn{font-size:1.3rem;font-weight:900;color:var(--c)}
+.rrow .av{font-size:1.5rem;font-weight:900;color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
-.chips b{font-size:1rem;padding:.3rem .8rem;background:#fff3c4;border-radius:999px}
-#best{font-size:1rem;opacity:.8}
+.chips b{font-size:.95rem;padding:.25rem .75rem;border-radius:999px;background:rgba(182,255,60,.14);border:1px solid rgba(182,255,60,.5);color:var(--green)}
+#best{font-size:1rem;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -122,9 +141,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 
 <!-- 몸 위치 맞추기 -->
 <section id="calib" class="screen">
-  <div id="readyBar">
+  <div id="readyBar" class="glass">
     <div id="readyMsg">카메라를 준비하고 있어요…</div>
-    <div id="zoomHint">⛶ 오른쪽 아래 버튼을 누르면 전체화면으로 크게 볼 수 있어요</div>
+    <div id="zoomHint">⛶ 오른쪽 위 버튼으로 전체화면에서 더 크게 볼 수 있어요</div>
     <div class="row">
       <button class="btn" id="calibGo" disabled>게임 시작</button>
       <button class="btn ghost" id="flipBtn">🔄 카메라 전환</button>
@@ -135,22 +154,36 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 
 <!-- 게임 -->
 <section id="game" class="screen">
-  <div class="hbox" id="bRound"><b id="roundNum">1/10</b><small>ROUND</small></div>
-  <div class="hbox" id="bTime"><b id="secNum">-</b><small>SEC</small></div>
-  <div id="card"><div id="cE"></div><div id="cN"></div><div id="cD"></div></div>
-  <div id="big"></div>
-  <div id="msg" class="hidden"></div>
-  <div id="players"></div>
-  <div class="corner">
-    <button class="iconbtn" id="btnPause" aria-label="일시정지">⏸</button>
-    <button class="iconbtn" id="btnSound" aria-label="효과음">🔊</button>
-    <button class="iconbtn" id="btnFull" aria-label="전체화면">⛶</button>
+  <header class="topbar">
+    <div class="roundchip glass"><small>ROUND</small><b id="roundNum">1/10</b></div>
+    <div class="icons">
+      <button class="ibtn" id="btnPause" aria-label="일시정지">⏸</button>
+      <button class="ibtn" id="btnSound" aria-label="효과음">🔊</button>
+      <button class="ibtn" id="btnFull" aria-label="전체화면">⛶</button>
+      <button class="ibtn" id="btnExit" aria-label="나가기">✕</button>
+    </div>
+  </header>
+
+  <div class="cardstrip glass">
+    <div class="ce" id="cE"></div>
+    <div class="ctext"><div id="cN"></div><div id="cD"></div></div>
+    <div class="timer"><b id="secNum">-</b><small>SEC</small></div>
   </div>
+
+  <main class="stage">
+    <div id="big"></div>
+    <div id="msg" class="glass hidden"></div>
+  </main>
+
+  <footer class="footer">
+    <div id="pickRow" class="hidden"></div>
+    <div id="players"></div>
+  </footer>
 </section>
 
 <!-- 일시정지 -->
 <div id="pauseOverlay" class="overlay hidden">
-  <div class="panel">
+  <div class="panel glass">
     <h2>잠깐 멈춤 ⏸</h2>
     <div class="row">
       <button class="btn" id="resumeBtn">▶ 계속하기</button>
@@ -160,10 +193,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 </div>
 
 <!-- 결과 -->
-<section id="result" class="screen overlay" style="display:none">
-  <div class="panel">
+<section id="result" class="overlay" style="display:none">
+  <div class="panel glass">
     <h2>🎉 오늘의 칭호</h2>
-    <div id="titles" style="width:100%;display:flex;flex-direction:column;gap:.7rem"></div>
+    <div id="titles" style="width:100%;display:flex;flex-direction:column;gap:.6rem"></div>
     <div class="row">
       <button class="btn" id="againBtn">한 판 더</button>
       <button class="btn ghost" id="shareBtn">📸 결과 저장</button>
@@ -172,7 +205,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   </div>
 </section>
 
-<div id="toast"></div>
+<div id="toast" class="glass hidden"></div>
 
 <script type="module">
 import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
@@ -191,19 +224,19 @@ const PROFILES = {
 };
 
 const CARDS = [
-  {e:'🐧', n:'펭귄 걷기',   d:'팔은 옆에 붙이고 엉덩이는 살짝 뒤로',      t:{shoulderL:15,shoulderR:15,elbowL:170,elbowR:170,kneeL:150,kneeR:150}},
-  {e:'🧟', n:'좀비 등장',   d:'두 팔을 앞으로 쭉 뻗고 비틀비틀',           t:{shoulderL:90,shoulderR:90,elbowL:170,elbowR:170}},
-  {e:'🤖', n:'로봇 댄스',   d:'팔꿈치는 직각, 어깨도 직각으로',            t:{shoulderL:90,shoulderR:90,elbowL:90,elbowR:90}},
-  {e:'🔫', n:'권총 쏘기',   d:'한 팔만 쭉 뻗고 나머지는 직각',             t:{shoulderR:90,elbowR:175,shoulderL:20,elbowL:90}},
-  {e:'🐔', n:'치킨 날개',   d:'팔꿈치를 굽혀서 날개 펄럭',                 t:{shoulderL:60,shoulderR:60,elbowL:60,elbowR:60}},
-  {e:'🤴', n:'왕자님 인사', d:'한 팔은 가슴에, 한 팔은 우아하게',         t:{shoulderL:60,elbowL:120,shoulderR:150,elbowR:170}},
-  {e:'🙆', n:'기지개',      d:'두 팔 번쩍 하늘로',                         t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170}},
-  {e:'🦩', n:'학 다리',     d:'한쪽 무릎을 들고 한 다리로 서기',           t:{kneeL:170,kneeR:90,hipL:170,hipR:100}},
-  {e:'🥋', n:'태권 자세',   d:'팔은 앞뒤로, 무릎은 살짝 굽히기',           t:{shoulderL:90,elbowL:90,shoulderR:45,elbowR:90,kneeL:120,kneeR:120}},
-  {e:'🐸', n:'개구리 준비', d:'무릎 굽히고 팔꿈치도 살짝',                t:{kneeL:110,kneeR:110,elbowL:80,elbowR:80,shoulderL:40,shoulderR:40}},
-  {e:'🏃', n:'달리기 자세', d:'팔은 반대 방향으로 흔들기',                t:{elbowL:90,elbowR:90,shoulderL:60,shoulderR:30,kneeL:110,kneeR:160}},
-  {e:'🎸', n:'기타 치기',   d:'한 팔은 가슴 앞, 한 팔은 옆으로',           t:{elbowL:90,shoulderL:60,elbowR:120,shoulderR:40}},
-  {e:'🌳', n:'나무 자세',   d:'양팔 위로, 한쪽 무릎은 굽혀서',             t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170,kneeR:60}}
+  {e:'🐧', n:'펭귄 걷기',   d:'팔은 옆에 붙이고 엉덩이는 살짝 뒤로',   t:{shoulderL:15,shoulderR:15,elbowL:170,elbowR:170,kneeL:150,kneeR:150}},
+  {e:'🧟', n:'좀비 등장',   d:'두 팔을 앞으로 쭉 뻗고 비틀비틀',        t:{shoulderL:90,shoulderR:90,elbowL:170,elbowR:170}},
+  {e:'🤖', n:'로봇 댄스',   d:'팔꿈치는 직각, 어깨도 직각으로',         t:{shoulderL:90,shoulderR:90,elbowL:90,elbowR:90}},
+  {e:'🔫', n:'권총 쏘기',   d:'한 팔만 쭉 뻗고 나머지는 직각',          t:{shoulderR:90,elbowR:175,shoulderL:20,elbowL:90}},
+  {e:'🐔', n:'치킨 날개',   d:'팔꿈치를 굽혀서 날개 펄럭',              t:{shoulderL:60,shoulderR:60,elbowL:60,elbowR:60}},
+  {e:'🤴', n:'왕자님 인사', d:'한 팔은 가슴에, 한 팔은 우아하게',      t:{shoulderL:60,elbowL:120,shoulderR:150,elbowR:170}},
+  {e:'🙆', n:'기지개',      d:'두 팔 번쩍 하늘로',                      t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170}},
+  {e:'🦩', n:'학 다리',     d:'한쪽 무릎을 들고 한 다리로 서기',        t:{kneeL:170,kneeR:90,hipL:170,hipR:100}},
+  {e:'🥋', n:'태권 자세',   d:'팔은 앞뒤로, 무릎은 살짝 굽히기',        t:{shoulderL:90,elbowL:90,shoulderR:45,elbowR:90,kneeL:120,kneeR:120}},
+  {e:'🐸', n:'개구리 준비', d:'무릎 굽히고 팔꿈치도 살짝',             t:{kneeL:110,kneeR:110,elbowL:80,elbowR:80,shoulderL:40,shoulderR:40}},
+  {e:'🏃', n:'달리기 자세', d:'팔은 반대 방향으로 흔들기',             t:{elbowL:90,elbowR:90,shoulderL:60,shoulderR:30,kneeL:110,kneeR:160}},
+  {e:'🎸', n:'기타 치기',   d:'한 팔은 가슴 앞, 한 팔은 옆으로',        t:{elbowL:90,shoulderL:60,elbowR:120,shoulderR:40}},
+  {e:'🌳', n:'나무 자세',   d:'양팔 위로, 한쪽 무릎은 굽혀서',          t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170,kneeR:60}}
 ];
 
 const J = {
@@ -214,8 +247,16 @@ const J = {
 };
 const SWAP = {elbowL:'elbowR',elbowR:'elbowL',shoulderL:'shoulderR',shoulderR:'shoulderL',hipL:'hipR',hipR:'hipL',kneeL:'kneeR',kneeR:'kneeL'};
 const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
-const COLORS = ['#ff6b6b','#5aa9ff','#3fcfb0','#ffd23f'];
-const NAMES = ['🔴 1P','🔵 2P','🟢 3P','🟡 4P'];
+const COLORS = ['#ff7ab8','#5ad7ff','#b6ff3c','#ffd54a'];
+const NAMES = ['1P','2P','3P','4P'];
+
+/* 라운드 구성: 10라운드 중 특수 라운드 배치 */
+const ROUND_KIND = r => {
+  if (r === 4 || r === 8) return 'mirror';   // 🪞 거울 라운드: 반대 팔·다리로
+  if (r === 5) return 'praise';              // 👏 칭찬 라운드: 점수 없이 서로 칭찬
+  if (r === 6) return 'pick';                // 👑 지목 라운드: 1등이 다음 포즈 고르기 (2명 이상)
+  return 'normal';
+};
 
 /* 상태 */
 let dev = 'phone', mode = 1, prof = PROFILES.phone;
@@ -224,7 +265,8 @@ let soundOn = localStorage.getItem('pf-sound') !== 'off';
 let landmarker = null, lmN = 0, stream = null, running = false, loopId = 0;
 let allPoses = [], screen = 'start';
 let phase = '', phaseStart = 0, pausedAt = 0, paused = false, lastT = -1, lastNow = 0, calibHold = 0;
-let round = 0, deck = [], card = null, ema = [], roundMax = [], history = [], lastCx = [], lastCount = 0;
+let round = 0, deck = [], card = null, kind = 'normal', pickOpts = [], ema = [], roundMax = [];
+let history = [], combo = [], lastCx = [], lastCount = 0;
 let G = {ox:0, oy:0, dw:1, dh:1, m:true};
 let lastResult = [], actx = null;
 
@@ -245,11 +287,12 @@ function markMode(n) {
 }
 function show(id) {
   screen = id;
-  ['start','calib','game'].forEach(s => $('#' + s).classList.toggle('on', s === id));
+  ['start', 'calib', 'game'].forEach(s => $('#' + s).classList.toggle('on', s === id));
 }
+let toastT = 0;
 function toast(t) {
-  const el = $('#toast'); el.textContent = t; el.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  const el = $('#toast'); el.textContent = t; el.classList.remove('hidden'); el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
 }
 function refreshStartUI() {
   const over = mode > prof.maxN;
@@ -261,11 +304,11 @@ function refreshStartUI() {
   showRecord();
 }
 
-/* 전체화면 (배구 게임과 같은 방식) */
+/* 전체화면 */
 const docEl = document.documentElement;
 const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function paintFull() { $('#btnFull').textContent = isFS() ? '✕' : '⛶'; }
+function paintFull() { $('#btnFull').textContent = isFS() ? '🗗' : '⛶'; }
 const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
 $('#btnFull').addEventListener('click', () => {
   if (!reqFS) { toast(FS_FAIL); return; }
@@ -296,8 +339,7 @@ function saveRecord(P) {
 
 /* ---------- 소리 ---------- */
 function paintSound() {
-  const t = soundOn ? '🔊' : '🔇';
-  $('#btnSound').textContent = t;
+  $('#btnSound').textContent = soundOn ? '🔊' : '🔇';
   $('#btnSound').classList.toggle('off', !soundOn);
   $('#soundStart').textContent = soundOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
 }
@@ -370,10 +412,10 @@ function resize() {
 function drawVideo() {
   const W = cv.width, H = cv.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#1d1433'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#060a1c'; ctx.fillRect(0, 0, W, H);
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!vw) return;
-  const s = Math.max(W / vw, H / vh);           // 화면을 꽉 채우도록 (잘리는 부분은 있어도 비율은 유지)
+  const s = Math.max(W / vw, H / vh);
   const dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
   const m = facing === 'user';
   G = {ox, oy, dw, dh, m};
@@ -381,25 +423,30 @@ function drawVideo() {
   if (m) { ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, W - ox - dw, oy, dw, dh); }
   else ctx.drawImage(video, ox, oy, dw, dh);
   ctx.restore();
-  ctx.fillStyle = 'rgba(40,30,70,.3)'; ctx.fillRect(0, 0, W, H);
+  // 바탕을 살짝 어둡게 해서 글씨와 패널이 잘 보이도록
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(6,10,28,.55)'); g.addColorStop(.35, 'rgba(6,10,28,.2)'); g.addColorStop(.7, 'rgba(6,10,28,.25)'); g.addColorStop(1, 'rgba(6,10,28,.7)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 const toC = p => ({x: G.ox + (G.m ? (1 - p.x) : p.x) * G.dw, y: G.oy + p.y * G.dh});
 function drawSkeletons(list) {
   const D = cv.width / innerWidth;
   list.forEach((p, s) => {
     if (!p) return;
-    ctx.globalAlpha = .9;
-    ctx.strokeStyle = COLORS[s]; ctx.lineWidth = 5 * D; ctx.lineCap = 'round';
+    const col = COLORS[s];
+    ctx.globalAlpha = .95;
+    ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12 * D;
+    ctx.lineWidth = 4 * D; ctx.lineCap = 'round';
     LINKS.forEach(([a, b]) => {
       if (!vis(p, a) || !vis(p, b)) return;
       const A = toC(p[a]), B = toC(p[b]);
       ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
     });
-    ctx.fillStyle = '#fff';
+    ctx.shadowBlur = 0; ctx.fillStyle = '#fff';
     [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => {
       if (!vis(p, i)) return;
       const A = toC(p[i]);
-      ctx.beginPath(); ctx.arc(A.x, A.y, 7 * D, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(A.x, A.y, 6 * D, 0, Math.PI * 2); ctx.fill();
     });
   });
   ctx.globalAlpha = 1;
@@ -435,15 +482,17 @@ function angleAt(p, a, b, c, AR) {
   return Math.atan2(Math.abs(v1.x * v2.y - v1.y * v2.x), v1.x * v2.x + v1.y * v2.y) * 180 / Math.PI;
 }
 
-function poseScore(p, c) {
+/* mirror=true 이면 카드의 반대 쪽 팔·다리로 해야 점수가 나옴 */
+function poseScore(p, c, mirror = false) {
   const AR = (video.videoWidth / video.videoHeight) || 1.78;
   const a = {};
   for (const k in J) {
     const [i, j, m] = J[k];
     if (vis(p, i) && vis(p, j) && vis(p, m)) a[k] = angleAt(p, i, j, m, AR);
   }
+  const passes = mirror ? [true] : [false, true];
   let best = 0;
-  for (const sw of [false, true]) {
+  for (const sw of passes) {
     let sum = 0, n = 0;
     for (const k in c.t) {
       n++;
@@ -512,8 +561,13 @@ async function enterCalib() {
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 function buildPanels() {
+  $('#players').style.gridTemplateColumns = `repeat(${mode}, minmax(0,1fr))`;
   $('#players').innerHTML = Array.from({length: mode}, (_, s) =>
-    `<div class="pl" style="--c:${COLORS[s]}"><div class="nm">${NAMES[s]}</div><div class="sc" id="pt${s}">준비</div><div class="bar"><i id="pb${s}"></i></div></div>`
+    `<div class="pl glass" style="--c:${COLORS[s]}">` +
+      `<div class="hd"><span class="nm">${NAMES[s]}</span><span class="cb" id="cb${s}"></span></div>` +
+      `<div class="sc" id="pt${s}">준비</div>` +
+      `<div class="bar"><i id="pb${s}"></i></div>` +
+    `</div>`
   ).join('');
 }
 function setPanel(s, v) {
@@ -523,21 +577,30 @@ function setPanel(s, v) {
   b.style.width = Math.round(v) + '%';
   t.textContent = Math.round(v) + '점';
 }
-function setBig(t) { $('#big').textContent = t; }
-function setMsg(t) { $('#msg').textContent = t; $('#msg').classList.toggle('hidden', !t); }
-function setSec(t) { $('#secNum').textContent = t; }
-function renderCard() {
-  $('#cE').textContent = card.e;
-  $('#cN').textContent = card.n;
-  $('#cD').textContent = card.d;
-  $('#roundNum').textContent = `${round}/10`;
+function setCombo(s) {
+  const el = $('#cb' + s); if (!el) return;
+  el.textContent = combo[s] >= 2 ? `🔥 ${combo[s]}연속` : '';
 }
+function setBig(t) { $('#big').textContent = t; }
+function setMsg(t, gold = false) {
+  const el = $('#msg');
+  el.textContent = t; el.classList.toggle('hidden', !t); el.classList.toggle('gold', gold);
+}
+function setSec(t) { $('#secNum').textContent = t; }
+function renderCard(c = card) {
+  $('#cE').textContent = c.e;
+  $('#cN').textContent = c.n;
+  $('#cD').textContent = c.d;
+}
+function setRoundLabel() { $('#roundNum').textContent = `${round}/10`; }
 
 function startGame() {
   show('game');
+  $('#game').classList.add('on');
   paused = false; $('#pauseOverlay').classList.add('hidden');
   round = 0; deck = shuffle(CARDS).slice(0, 10);
   history = Array.from({length: mode}, () => []);
+  combo = Array(mode).fill(0);
   ema = []; roundMax = []; lastCx = [];
   buildPanels(); paintFull();
   nextRound();
@@ -546,18 +609,69 @@ function startGame() {
 function nextRound() {
   round++;
   if (round > 10) return finish();
+  setRoundLabel();
+  kind = ROUND_KIND(round);
+  if (kind === 'pick' && mode < 2) kind = 'normal';
   card = deck[round - 1];
-  phase = 'preview'; phaseStart = performance.now();
-  setMsg(''); setBig(''); setSec('-');
+  setBig(''); setMsg('');
+  $('#pickRow').classList.add('hidden');
+  setSec('-');
+  phaseStart = performance.now();
+  if (kind === 'pick') {
+    phase = 'pick';
+    const leader = leaderIndex();
+    const pool = shuffle(CARDS.filter(c => c !== card)).slice(0, 2);
+    pickOpts = shuffle([card, ...pool]);
+    renderCard({e:'👑', n:`${NAMES[leader]} 지목 라운드`, d:'1등이 다음 포즈를 골라요 (8초 안에 고르기)'});
+    const row = $('#pickRow');
+    row.innerHTML = pickOpts.map((c, i) =>
+      `<button data-i="${i}"><span class="pe">${c.e}</span><span class="pn">${c.n}</span></button>`).join('');
+    row.querySelectorAll('button').forEach(b => b.onclick = () => choosePick(+b.dataset.i));
+    row.classList.remove('hidden');
+    setMsg(`${NAMES[leader]}, 다음 포즈를 골라 주세요!`, true);
+    return;
+  }
+  phase = 'preview';
   renderCard();
+  if (kind === 'mirror') setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true);
+  else if (kind === 'praise') setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true);
+  else setMsg('다음 포즈 준비!');
+}
+
+function leaderIndex() {
+  let best = 0, bestAvg = -1;
+  history.forEach((h, s) => {
+    const avg = h.length ? h.reduce((a, x) => a + x.score, 0) / h.length : 0;
+    if (avg > bestAvg) { bestAvg = avg; best = s; }
+  });
+  return best;
+}
+function choosePick(i) {
+  card = pickOpts[i];
+  $('#pickRow').classList.add('hidden');
+  renderCard();
+  setMsg('');
+  phase = 'count'; phaseStart = performance.now(); lastCount = 0;
 }
 
 const reaction = sc => sc >= 90 ? '완벽해요! 🎯' : sc >= 75 ? '꽤 잘했어요! 😆' : sc >= 55 ? '좋은 시도예요! 👏' : '그 포즈도 개성이에요 😂';
 
 function gameTick(slots, now) {
   const el = now - phaseStart;
+  if (phase === 'pick') {
+    if (el > 8000) choosePick(0);
+    return;
+  }
   if (phase === 'preview' && el >= 2200) {
-    phase = 'count'; phaseStart = now; lastCount = 0;
+    if (kind === 'praise') {
+      phase = 'praise'; phaseStart = now;
+      setBig('👏'); beep(784, .2);
+      setMsg('서로 칭찬해 주세요! (점수 없음)', true);
+    } else {
+      phase = 'count'; phaseStart = now; lastCount = 0; setMsg('');
+    }
+  } else if (phase === 'praise' && el >= 4000) {
+    finishPraise();
   } else if (phase === 'count') {
     const n = 3 - Math.floor(el / 1000);
     if (n >= 1 && n !== lastCount) { lastCount = n; setBig(String(n)); beep(523, .15); }
@@ -571,15 +685,21 @@ function gameTick(slots, now) {
     setSec(Math.max(0, 4 - el / 1000).toFixed(1));
     slots.forEach((p, s) => {
       if (!p) { setPanel(s, null); return; }
-      const sc = poseScore(p, card);
+      const sc = poseScore(p, card, kind === 'mirror');
       ema[s] = ema[s] === undefined ? sc : .35 * sc + .65 * ema[s];
       roundMax[s] = Math.max(roundMax[s], ema[s]);
       setPanel(s, ema[s]);
     });
     if (el >= 4000) endRound();
-  } else if (phase === 'result' && el >= 2600) {
+  } else if (phase === 'result' && el >= 2800) {
     nextRound();
   }
+}
+
+function finishPraise() {
+  setBig(''); setSec('0');
+  phase = 'result'; phaseStart = performance.now();
+  for (let s = 0; s < mode; s++) { $('#pt' + s).textContent = '칭찬 완료 💕'; $('#pb' + s).style.width = '0%'; }
 }
 
 function endRound() {
@@ -590,14 +710,17 @@ function endRound() {
     const v = Math.round(roundMax[s] || 0);
     sc.push(v);
     history[s].push({card, score: v});
-    setPanel(s, v);
+    combo[s] = v >= 80 ? combo[s] + 1 : 0;
+    setPanel(s, v); setCombo(s);
   }
   if (mode === 1) {
-    setMsg(reaction(sc[0]));
+    const hot = combo[0] >= 3 ? ` · 🔥 ${combo[0]}연속 갓생 모드!` : '';
+    setMsg(reaction(sc[0]) + hot, combo[0] >= 3);
     if (sc[0] < 50) boop();
   } else {
     const top = sc.indexOf(Math.max(...sc));
-    setMsg(`이번 라운드 1등 ${NAMES[top]}!`);
+    const hot = combo[top] >= 3 ? ` · 🔥 ${combo[top]}연속 갓생 모드!` : '';
+    setMsg(`이번 라운드 1등 ${NAMES[top]}!${hot}`, combo[top] >= 3);
   }
   setBig('');
 }
@@ -613,7 +736,13 @@ function togglePause() {
 }
 $('#btnPause').onclick = togglePause;
 $('#resumeBtn').onclick = togglePause;
-$('#quitBtn').onclick = () => { $('#pauseOverlay').classList.add('hidden'); stopCam(); show('start'); refreshStartUI(); };
+function leaveGame() {
+  $('#pauseOverlay').classList.add('hidden');
+  $('#game').classList.remove('on');
+  stopCam(); show('start'); refreshStartUI();
+}
+$('#quitBtn').onclick = leaveGame;
+$('#btnExit').onclick = leaveGame;
 
 /* ---------- 칭호 (칭찬 위주) ---------- */
 function computeTitles() {
@@ -644,12 +773,12 @@ function computeTitles() {
 }
 
 function finish() {
-  show('none');
   $('#game').classList.remove('on');
+  show('none');
   const P = computeTitles();
   lastResult = P;
   $('#titles').innerHTML = P.map(p =>
-    `<div class="rrow" style="--c:${p.color}"><div class="top"><span class="pn">${p.name}</span><span class="av">평균 ${p.avg}점</span></div>` +
+    `<div class="rrow glass" style="--c:${p.color}"><div class="top"><span class="pn">${p.name}</span><span class="av">평균 ${p.avg}점</span></div>` +
     `<div class="chips">${p.titles.map(t => `<b>${t}</b>`).join('')}</div></div>`
   ).join('');
   $('#result').style.display = 'flex';
@@ -663,17 +792,17 @@ function shareCard(P) {
   c.width = 900; c.height = 1100 + (P.length > 2 ? 200 : 0);
   const g = c.getContext('2d');
   const grd = g.createLinearGradient(0, 0, 0, c.height);
-  grd.addColorStop(0, '#ffe3d8'); grd.addColorStop(1, '#d7f5ee');
+  grd.addColorStop(0, '#0b1433'); grd.addColorStop(1, '#060a1c');
   g.fillStyle = grd; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#2b2140'; g.textAlign = 'center';
+  g.fillStyle = '#7fe9ff'; g.textAlign = 'center';
   g.font = '900 80px sans-serif'; g.fillText('포즈 따라잡기', 450, 130);
-  g.font = '500 36px sans-serif'; g.fillText('친목 다지기 · ' + new Date().toLocaleDateString('ko-KR'), 450, 190);
+  g.fillStyle = '#9fd9ff'; g.font = '500 36px sans-serif'; g.fillText('친목 다지기 · ' + new Date().toLocaleDateString('ko-KR'), 450, 190);
   let y = 300;
   P.forEach(p => {
     g.fillStyle = p.color; g.fillRect(90, y - 60, 20, 120);
-    g.fillStyle = '#2b2140'; g.textAlign = 'left';
+    g.fillStyle = '#ffffff'; g.textAlign = 'left';
     g.font = '900 52px sans-serif'; g.fillText(`${p.name}  평균 ${p.avg}점`, 140, y);
-    g.font = '600 40px sans-serif';
+    g.fillStyle = '#b6ff3c'; g.font = '600 40px sans-serif';
     p.titles.forEach((t, i) => g.fillText(t, 140, y + 60 + i * 50));
     y += 250;
   });
