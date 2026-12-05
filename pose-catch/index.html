@@ -41,6 +41,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #start h1{font-size:2.5rem;font-weight:900;letter-spacing:-.02em;color:var(--cy);text-shadow:0 0 1rem rgba(127,233,255,.55)}
 #start .sub{font-size:1.05rem;opacity:.75}
 #start .hint{font-size:1rem;line-height:1.5;max-width:92vw;min-height:3em;color:#bfe9ff}
+#start .rules{color:var(--gold);font-size:.95rem;max-width:92vw;min-height:0}
 #start .record{font-size:1rem;color:var(--gold)}
 
 /* 몸 위치 맞추기 */
@@ -121,6 +122,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div class="logo">🤸</div>
   <h1>포즈 따라잡기</h1>
   <p class="sub">친목 다지기 · 몸으로 따라 하고 칭호 받기</p>
+  <button class="btn ghost" id="fullStart">⛶ 화면 크게 보기 (전체화면)</button>
   <div class="label">몇 명이서?</div>
   <div class="row" id="modes">
     <button class="chip on" data-n="1">1명 · 심심풀이</button>
@@ -135,6 +137,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <button class="chip" data-d="tv">📺 TV</button>
   </div>
   <p class="hint" id="devHint"></p>
+  <p class="hint rules">📌 카드 포즈를 보고 3초 준비 → "따라 해요!"가 뜨면 4초 동안 맞추기 → 그 4초 중 가장 높았던 점수가 그 라운드 점수예요.</p>
   <button class="btn" id="goBtn">시작하기</button>
   <div class="row">
     <button class="chip ghost" id="soundStart">🔊 효과음</button>
@@ -318,7 +321,7 @@ function refreshStartUI() {
 const docEl = document.documentElement;
 const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function paintFull() { $('#btnFull').textContent = isFS() ? '🗗' : '⛶'; }
+function paintFull() { const f = isFS(); $('#btnFull').textContent = f ? '🗗' : '⛶'; $('#fullStart').textContent = f ? '🗗 전체화면 끄기' : '⛶ 화면 크게 보기 (전체화면)'; }
 const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
 $('#btnFull').addEventListener('click', () => {
   if (!reqFS) { toast(FS_FAIL); return; }
@@ -327,6 +330,7 @@ $('#btnFull').addEventListener('click', () => {
     else { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => toast(FS_FAIL)); }
   } catch (e) { toast(FS_FAIL); }
 });
+$('#fullStart').addEventListener('click', () => $('#btnFull').click());
 document.addEventListener('fullscreenchange', paintFull);
 document.addEventListener('webkitfullscreenchange', paintFull);
 
@@ -853,7 +857,10 @@ $('#shareBtn').onclick = () => shareCard(lastResult);
 /* ---------- 시작 화면 이벤트 ---------- */
 document.querySelectorAll('#modes .chip').forEach(b => b.onclick = () => { markMode(+b.dataset.n); refreshStartUI(); });
 document.querySelectorAll('#devs .chip').forEach(b => b.onclick = () => { applyDevice(b.dataset.d); refreshStartUI(); });
-$('#goBtn').onclick = enterCalib;
+$('#goBtn').onclick = () => {
+  if (!isFS() && reqFS) { try { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  enterCalib();
+};
 $('#calibGo').onclick = startGame;
 $('#calibBack').onclick = () => { stopCam(); show('start'); refreshStartUI(); };
 $('#resetBtn').onclick = () => { try { localStorage.removeItem('pf-rec'); } catch (e) {} refreshStartUI(); };
