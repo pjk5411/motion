@@ -168,6 +168,40 @@ html{font-size:clamp(20px, calc(min(100vw,100vh) * .03 * var(--ui)), 34px)}
 .bar{height:.85rem}
 #toast{font-size:1.3rem;background:var(--navy);border:4px solid #fff;border-radius:1rem;box-shadow:0 .35rem 0 var(--ink);padding:.8rem 1.2rem}
 .panel h2{font-size:2.3rem}
+
+/* ===== 화면 검수 후 보정 (폰 390px 기준) ===== */
+#start .logo{font-size:2.6rem}
+#start h1{font-size:2.7rem}
+#modes{gap:.4rem}
+#modes .chip{white-space:nowrap;padding:.5rem .55rem;font-size:1.15rem}
+#devs{gap:.4rem}
+#devs .chip{white-space:nowrap;font-size:1.1rem;padding:.5rem .8rem}
+.topbar{flex-wrap:nowrap}
+.roundchip{padding:.4rem .7rem}
+.roundchip b{font-size:1.6rem}
+.icons{gap:.3rem}
+#game .ibtn{width:2.6rem;height:2.6rem;font-size:1.2rem;border-width:3px}
+#game.pv .cardstrip{visibility:hidden}
+.cardstrip{padding:.5rem .8rem;gap:.6rem}
+.ce{font-size:3rem}
+#cN{font-size:1.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cD{font-size:1.25rem;line-height:1.3}
+#poseBig{width:min(90vw,28rem);padding:.6rem .8rem;gap:.1rem}
+#pbE{font-size:4.2rem}
+#pbN{font-size:2.3rem}
+#pbD{font-size:1.6rem;line-height:1.3}
+#secNum{font-size:2.3rem}
+.pl .sc{font-size:2rem}
+
+/* 2차 보정: 상단 아이콘 잘림, 큰 글자 넘침, 첫 화면 위쪽 잘림 */
+#start{justify-content:flex-start}
+#game{padding-left:.5rem;padding-right:.5rem}
+#game .ibtn{width:2.2rem;height:2.2rem;font-size:1.05rem;border-radius:.7rem}
+.icons{gap:.25rem}
+.roundchip{padding:.35rem .6rem}
+.roundchip b{font-size:1.45rem}
+.timer{min-width:3.4rem}
+#big{font-size:min(15vw,6rem);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -741,6 +775,7 @@ function nextRound() {
   }
   phase = 'preview';
   renderCard();
+  $('#game').classList.add('pv');
   if (kind === 'mirror') setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true);
   else if (kind === 'praise') setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true);
   else setMsg('다음 포즈 준비!');
@@ -772,7 +807,7 @@ function gameTick(slots, now) {
   }
   if (phase === 'preview' && el >= 2200) {
     if (kind === 'praise') {
-      phase = 'praise'; phaseStart = now;
+      phase = 'praise'; phaseStart = now; $('#game').classList.remove('pv');
       $('#poseBig').classList.add('hidden'); setBig(''); beep(784, .2);
       setMsg('서로 칭찬해 주세요! (점수 없음)', true);
     } else {
@@ -784,7 +819,7 @@ function gameTick(slots, now) {
     const n = 3 - Math.floor(el / 1000);
     if (n >= 1 && n !== lastCount) { lastCount = n; setBig(String(n)); beep(523, .15); }
     if (el >= 3000) {
-      phase = 'play'; phaseStart = now;
+      phase = 'play'; phaseStart = now; $('#game').classList.remove('pv');
       $('#poseBig').classList.add('hidden');
       setBig('따라 해요!'); beep(880, .25);
       ema = []; roundMax = Array(mode).fill(0);
