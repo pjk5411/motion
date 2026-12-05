@@ -467,18 +467,24 @@ function drawVideo() {
   gr.addColorStop(.7, 'rgba(6,10,28,.25)'); gr.addColorStop(1, 'rgba(6,10,28,.7)');
   ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
 }
-/* 양 손목 위치를 화면(CSS 픽셀) 좌표로. 보이는 손목만 */
-function wristsCSS() {
-  const p = poses[0]; if (!p) return [];
-  const out = [];
-  for (const i of [LW, RW]) {
-    const q = p[i];
+/* 양 손목 위치: 관절 인식값은 매 프레임 조금씩 떨리므로 부드럽게 이어서 씀 (그림과 판정이 같은 값을 씀) */
+let wristSm = [null, null], wristPos = [];
+const WRIST_SMOOTH = .4;   /* 0~1: 작을수록 더 부드럽고, 클수록 빠르게 따라감 */
+function smoothWrists() {
+  const p = poses[0], out = [];
+  [LW, RW].forEach((i, k) => {
+    const q = p && p[i];
     if (q && (q.visibility ?? 1) >= prof.minVis) {
-      out.push({x: (G.ox + (G.m ? 1 - q.x : q.x) * G.dw) / D, y: (G.oy + q.y * G.dh) / D});
-    }
-  }
-  return out;
+      const x = (G.ox + (G.m ? 1 - q.x : q.x) * G.dw) / D;
+      const y = (G.oy + q.y * G.dh) / D;
+      const s = wristSm[k];
+      wristSm[k] = s ? {x: s.x + (x - s.x) * WRIST_SMOOTH, y: s.y + (y - s.y) * WRIST_SMOOTH} : {x, y};
+      out.push(wristSm[k]);
+    } else wristSm[k] = null;
+  });
+  wristPos = out;
 }
+function wristsCSS() { return wristPos; }
 
 /* 날개 한 쪽 (flap 0~1: 펄럭임) */
 function wing(r, fl, side, col, len, wid) {
@@ -607,6 +613,7 @@ function frame(now, my) {
   }
   resize();
   drawVideo();
+  smoothWrists();
   if (screen === 'calib') calibTick(now);
   else if (screen === 'game') gameTick(dt);
   drawFrame();
