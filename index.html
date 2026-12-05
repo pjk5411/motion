@@ -2,11 +2,50 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="refresh" content="0; url=motion/">
-<link rel="canonical" href="motion/">
-<title>모션 게임 모음으로 이동</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>모션 게임 모음</title>
+<link rel="stylesheet" href="shared/game-common.css">
+<style>
+/* 허브 전용 배치 (색·버튼·패널은 shared/game-common.css) */
+html,body{overflow:auto}
+body{min-height:100%}
+.hub{min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:1rem;padding:calc(1.2rem + var(--sat)) 1rem calc(1.2rem + var(--sab));
+  background:radial-gradient(circle at 50% 10%,#1a2a5e 0%,#070b1f 60%,#04060f 100%)}
+.hub h1{font-size:2rem;font-weight:900;color:#fff;text-shadow:0 .2rem 0 var(--red)}
+.hub .sub{font-size:1.05rem;color:#fff;opacity:.9}
+.cards{width:min(94vw,36rem);display:flex;flex-direction:column;gap:.8rem}
+.card{display:block;text-decoration:none;color:#fff;padding:1rem 1.1rem;border-color:var(--c)}
+.card .nm{display:block;font-size:1.5rem;font-weight:900;color:var(--c)}
+.card .ds{display:block;font-size:1.05rem;line-height:1.4;margin-top:.25rem}
+.card .tag{display:inline-block;margin-top:.4rem;font-size:.95rem;font-weight:900;color:var(--ink);background:var(--yel);border:3px solid var(--ink);border-radius:999px;padding:.15rem .6rem}
+</style>
 </head>
 <body>
-<p>모션 게임 모음으로 이동합니다. 안 넘어가면 <a href="motion/">여기</a>를 눌러 주세요.</p>
+<main class="hub">
+  <h1>모션 게임 모음</h1>
+  <p class="sub">원하는 게임을 골라 주세요. 게임 안에서 카메라 권한을 한 번 허용하면 돼요.</p>
+  <div class="cards">
+    <a class="card glass" href="volleyball/" style="--c:#ffd23f">
+      <span class="nm">배구 모션 게임</span>
+      <span class="ds">스파이크·리시브 동작으로 공을 받아요.</span>
+      <span class="tag">팔 · 상체</span>
+    </a>
+    <a class="card glass" href="mole-foot/" style="--c:#6bf178">
+      <span class="nm">두더지 발 잡기 (좌우 스텝)</span>
+      <span class="ds">바닥 왼쪽·오른쪽에 올라오는 두더지를 발로 밟아 잡아요. 1인 전용.</span>
+      <span class="tag">하체 · 좌우 스텝</span>
+    </a>
+    <a class="card glass" href="pose-catch/" style="--c:#ff7ab8">
+      <span class="nm">포즈 따라잡기</span>
+      <span class="ds">화면에 나온 포즈를 몸으로 따라 하고 칭호를 받아요.</span>
+      <span class="tag">전신</span>
+    </a>
+    <a class="card glass" href="bug-catch/" style="--c:#5ad7ff">
+      <span class="nm">벌레잡기미션</span>
+      <span class="ds">벌레가 나오면 두 손목을 동시에 대서 잡아요.</span>
+      <span class="tag">팔 · 손목</span>
+    </a>
+  </div>
+</main>
 </body>
 </html>
