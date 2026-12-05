@@ -17,6 +17,9 @@ body{min-height:100%}
 .card{display:block;text-decoration:none;color:#fff;padding:1rem 1.1rem;border-color:var(--c)}
 .card .nm{display:block;font-size:1.5rem;font-weight:900;color:var(--c)}
 .card .ds{display:block;font-size:1.05rem;line-height:1.4;margin-top:.25rem}
+.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;line-height:1;width:3.5rem;height:3.7rem}
+.ibtn .cap{font-size:.72rem;font-weight:900;color:var(--yel);white-space:nowrap}
+.hub{padding-bottom:calc(5.5rem + var(--sab))}
 .card .tag{display:inline-block;margin-top:.4rem;font-size:.95rem;font-weight:900;color:var(--ink);background:var(--yel);border:3px solid var(--ink);border-radius:999px;padding:.15rem .6rem}
 </style>
 </head>
@@ -47,5 +50,24 @@ body{min-height:100%}
     </a>
   </div>
 </main>
+<div class="corner">
+  <button class="ibtn" id="hFull" aria-label="전체화면"></button>
+</div>
+<div id="toast"></div>
+<script>
+const FULL='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+const EXIT='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></svg>';
+const el=document.documentElement, btn=document.getElementById('hFull');
+const req=el.requestFullscreen||el.webkitRequestFullscreen;
+const isFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function paint(){ btn.innerHTML=(isFS()?EXIT:FULL)+'<span class="cap">'+(isFS()?'원래대로':'전체화면')+'</span>'; }
+function toast(t){ const x=document.getElementById('toast'); x.textContent=t; x.classList.add('show'); setTimeout(()=>x.classList.remove('show'),2600); }
+btn.addEventListener('click',()=>{
+  if(!req){ toast('이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.'); return; }
+  try{ if(isFS()) (document.exitFullscreen||document.webkitExitFullscreen).call(document); else { const r=req.call(el); if(r&&r.catch) r.catch(()=>toast('전체화면을 열지 못했어요.')); } }catch(e){ toast('전체화면을 열지 못했어요.'); }
+});
+document.addEventListener('fullscreenchange',paint); document.addEventListener('webkitfullscreenchange',paint);
+paint();
+</script>
 </body>
 </html>

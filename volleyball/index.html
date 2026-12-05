@@ -10,10 +10,6 @@
 <style>
  @keyframes blink{0%,100%{opacity:1;text-shadow:0 0 14px #c78bff}50%{opacity:.4;text-shadow:none}}
 .blink{animation:blink 1s ease-in-out infinite}
- #startScreen h1{font-size:40px}
-#startScreen p{font-size:19px}
-#bestStart{font-size:22px}
-#btnCam{margin-top:40px}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#05060f;overflow:hidden;
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;touch-action:none}
@@ -99,6 +95,39 @@
     font-size:13px;line-height:1.45;color:#e9eaf6;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
   #toast.show{opacity:1}
 
+
+  /* ---------- 첫 화면: 다른 모션 게임(shared/game-common.css)과 같은 모양 ---------- */
+  body{--ui:1;--rem:clamp(20px,calc(min(100vw,100vh)*.03*var(--ui)),34px)}
+  #startScreen{font-size:var(--rem);gap:.45rem;padding:calc(.5rem + env(safe-area-inset-top)) 1rem calc(4.6rem + env(safe-area-inset-bottom));
+    background:radial-gradient(circle at 50% 20%,#1a2a5e 0%,#070b1f 60%,#04060f 100%);overflow:hidden}
+  #startScreen .sbody{zoom:.88;display:flex;flex-direction:column;align-items:center;gap:.45rem;width:100%}
+  @media (max-height:700px){#startScreen .sbody{zoom:.74}}
+  #startScreen h1{font-size:2rem;font-weight:900;line-height:1.2;letter-spacing:0;color:#fff;text-shadow:0 .2rem 0 #ff4d6d}
+  #startScreen h1 span{color:inherit}
+  #startScreen .sub{font-size:1.05rem;color:#fff;opacity:.9}
+  #startScreen .label{font-size:1.35rem;font-weight:900;color:#ffd23f}
+  #startScreen .hint{font-size:1.1rem;line-height:1.4;color:#fff;max-width:92vw}
+  #startScreen .row{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;align-items:center}
+  #startScreen .chip{font:inherit;font-size:1.3rem;font-weight:900;color:#fff;background:#23307a;border:4px solid #05071a;
+    border-radius:999px;padding:.4rem .75rem;box-shadow:0 .3rem 0 #05071a;cursor:pointer;white-space:nowrap}
+  #startScreen .chip.on{background:#3fd6ff;color:#05071a}
+  #startScreen .chip.ghost{font-size:1.15rem;padding:.5rem 1.1rem}
+  #startScreen .go{font:inherit;font-size:1.6rem;font-weight:900;color:#05071a;background:#ffd23f;border:4px solid #05071a;
+    border-radius:999px;padding:.7rem 2.2rem;box-shadow:0 .4rem 0 #05071a;cursor:pointer}
+  #startScreen .go:active{transform:translateY(.2rem);box-shadow:0 .2rem 0 #05071a}
+  #startScreen .go:disabled{background:#5a6080;color:#b8bdd6;opacity:1}
+  #startScreen .record{font-size:1.05rem;font-weight:700;color:#ffd23f;min-height:1.4em}
+  #startScreen .guide{font-size:1.2rem;font-weight:900;color:#ffd23f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    max-width:94vw;text-shadow:0 .12rem 0 #05071a}
+  #startScreen .err{font-size:1rem}
+  /* 첫 화면에서는 오른쪽 아래 버튼도 다른 게임처럼 크게 */
+  body:has(#startScreen.show) .corner{right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));gap:.6rem}
+  body:has(#startScreen.show) .iconbtn{width:calc(var(--rem)*3.1);height:calc(var(--rem)*3.1);border-radius:calc(var(--rem)*1);
+    background:#161b44;border:4px solid #fff;box-shadow:0 .3rem 0 #05071a;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+  body:has(#startScreen.show) .iconbtn.off{opacity:.45}
+  body:has(#startScreen.show) .iconbtn svg{width:calc(var(--rem)*1.3);height:calc(var(--rem)*1.3)}
+  body:has(#startScreen.show) .privacy{display:none}
+
   /* ---------- 결과 화면 ---------- */
   .stat{display:flex;gap:26px;justify-content:center;font-size:14px;color:#c9cbe0}
   .stat b{display:block;font-size:26px;color:#fff}
@@ -128,14 +157,26 @@
 </div>
 
 <div class="screen show" id="startScreen">
-  <h1>🏐 <span>배구</span> 모션 게임</h1>
-  <p>위에서 오는 공은 <b>스파이크</b>로 내려치고,<br>아래로 오는 공은 <b>두 손을 모아 리시브</b>하세요!</p>
-  <p><b>링 안에 공이 들어오면</b> 손으로 맞히세요.<br>하트 3개로 <b>10단계</b>에 도전! 1~4명이 차례로 겨뤄요.</p>
-  <p>폰을 세워 두고 <b>2~3걸음 뒤로</b> 물러나 서 주세요.</p>
-  <p class="best" id="bestStart"></p>
-  <button class="btn" id="btnCam">📷 카메라 켜기</button>
-  <div class="err" id="err"></div>
-  <button class="btn ghost small resetbtn" style="display:none">기록 지우기</button>
+  <div class="sbody">
+    <p class="sub">1인 전용 · 팔·상체 · 스파이크와 리시브</p>
+    <h1>배구 모션 게임</h1>
+    <div class="label">어떤 기기로 하나요?</div>
+    <div class="row" id="devs">
+      <button class="chip" data-d="phone">폰</button>
+      <button class="chip" data-d="tablet">태블릿</button>
+      <button class="chip" data-d="laptop">노트북</button>
+      <button class="chip" data-d="tv">TV</button>
+    </div>
+    <p class="hint" id="devHint"></p>
+    <button class="go" id="btnCam">시작하기</button>
+    <div class="row">
+      <button class="chip ghost" id="soundStart">효과음</button>
+      <button class="chip ghost resetbtn" style="display:none">기록 지우기</button>
+    </div>
+    <p class="record" id="bestStart"></p>
+    <div class="err" id="err"></div>
+    <p class="guide">링 안에 공이 들어오면 손으로 맞혀요</p>
+  </div>
 </div>
 
 <div id="readyBar">
@@ -317,7 +358,8 @@ const ICON = {
   fullEnter: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   fullExit: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
 };
-function paintSound(){ const b = $('btnSound'); b.innerHTML = soundOn ? ICON.soundOn : ICON.soundOff; b.classList.toggle('off', !soundOn); }
+function paintSound(){ const b = $('btnSound'); b.innerHTML = soundOn ? ICON.soundOn : ICON.soundOff; b.classList.toggle('off', !soundOn);
+  const c = $('soundStart'); if (c) c.textContent = soundOn ? '효과음 켜짐' : '효과음 꺼짐'; }
 paintSound();
 $('btnSound').addEventListener('click', () => {
   initAudio();
@@ -344,6 +386,31 @@ $('btnFull').addEventListener('click', () => {
 });
 document.addEventListener('fullscreenchange', paintFull);
 document.addEventListener('webkitfullscreenchange', paintFull);
+
+$('soundStart').addEventListener('click', () => $('btnSound').click());
+
+/* ---------- 기기 선택 (첫 화면 글자 크기와 안내 문구만 바뀜. 게임 판정은 모든 기기가 같음) ---------- */
+const DEVS = {
+  phone:  {ui:1,    hint:'폰을 세워 두고 2~3걸음 뒤로 물러나 서 주세요.'},
+  tablet: {ui:1.25, hint:'조금 물러서서 상체가 다 보이게 해 주세요.'},
+  laptop: {ui:1.1,  hint:'노트북을 세워 두고 상체가 다 보이게 서 주세요.'},
+  tv:     {ui:1.2,  hint:'TV에 연결한 노트북 카메라로 실행하면 더 크게 보여요.'}
+};
+function applyDevice(d){
+  document.body.style.setProperty('--ui', DEVS[d].ui);
+  $('devHint').textContent = DEVS[d].hint;
+  document.querySelectorAll('#devs .chip').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+  try { localStorage.setItem('volley-dev', d); } catch(e){}
+}
+document.querySelectorAll('#devs .chip').forEach(b => b.addEventListener('click', () => applyDevice(b.dataset.d)));
+(function(){
+  let d = null; try { d = localStorage.getItem('volley-dev'); } catch(e){}
+  if (!DEVS[d]){
+    const touch = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    d = touch ? (Math.min(innerWidth, innerHeight) >= 600 ? 'tablet' : 'phone') : (innerWidth >= 1600 ? 'tv' : 'laptop');
+  }
+  applyDevice(d);
+})();
 
 /* ---------- 최고 기록 (이 기기에만 저장) ---------- */
 const BEST_KEY = 'volley-motion-best2';
@@ -412,6 +479,7 @@ $('btnCam').addEventListener('click', async () => {
   const btn = $('btnCam'), err = $('err');
   initAudio();
   err.textContent = ''; btn.disabled = true; btn.textContent = '카메라 연결 중…';
+  if (!isFS() && reqFS) { try { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => {}); } catch(e){} }
   try {
     await startCamera();                       // 버튼을 누른 직후에 호출해야 아이폰에서도 허용 팝업이 떠요
     btn.textContent = 'AI 모델 불러오는 중…';
@@ -422,7 +490,7 @@ $('btnCam').addEventListener('click', async () => {
     requestAnimationFrame(loop);
   } catch(e){
     console.error(e);
-    btn.disabled = false; btn.textContent = '📷 카메라 켜기';
+    btn.disabled = false; btn.textContent = '시작하기';
     err.textContent = (e && e.name === 'NotAllowedError')
       ? '카메라 권한이 거부됐어요. 브라우저 설정에서 카메라를 허용해 주세요.'
       : '시작하지 못했어요: ' + (e && e.message ? e.message : e);
