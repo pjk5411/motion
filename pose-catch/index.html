@@ -202,6 +202,34 @@ html{font-size:clamp(20px, calc(min(100vw,100vh) * .03 * var(--ui)), 34px)}
 .roundchip b{font-size:1.45rem}
 .timer{min-width:3.4rem}
 #big{font-size:min(15vw,6rem);white-space:nowrap}
+
+/* 3차: 첫 화면은 스크롤 없이 한 화면에, 전체화면/효과음은 오른쪽 하단 */
+#start{overflow:hidden;gap:.5rem;justify-content:center}
+#start .logo{font-size:2.6rem}
+#start .hint{min-height:0}
+#start .record{min-height:0}
+#start .corner{position:fixed}
+.fsmsg{text-align:center}
+
+/* 4차: 첫 화면이 한 화면 안에 들어오도록 */
+#start{justify-content:flex-start;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.4rem + var(--sab));gap:.4rem}
+#start .logo{font-size:2rem;line-height:1.1}
+#start h1{font-size:2.2rem}
+#start .sub{font-size:1.1rem}
+#start .label{margin-top:0}
+#start .rules{font-size:1.05rem;line-height:1.35}
+#start .fsmsg{font-size:1.1rem}
+#start .record{font-size:1.05rem}
+#start .row{gap:.4rem}
+#start #goBtn{padding:.5rem 2rem}
+#start #modes .chip,#start #devs .chip{padding:.4rem .75rem}
+
+/* 5차: 첫 화면 한 화면 맞춤 (본문만 살짝 축소) */
+#start .sbody{zoom:.88;display:flex;flex-direction:column;align-items:center;gap:.45rem;width:100%}
+#start{justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
+#calib .rules{font-size:1rem;color:var(--yel);max-width:94vw}
+
+@media (max-height:700px){#start .sbody{zoom:.74}}
 </style>
 </head>
 <body>
@@ -210,11 +238,10 @@ html{font-size:clamp(20px, calc(min(100vw,100vh) * .03 * var(--ui)), 34px)}
 
 <!-- 시작 -->
 <section id="start" class="screen on">
+  <div class="sbody">
   <div class="logo">🤸</div>
   <h1>포즈 따라잡기</h1>
   <p class="sub">친목 다지기 · 몸으로 따라 하고 칭호 받기</p>
-  <p class="hint fsmsg">🔍 화면을 크게 켜 주세요 (아래 버튼)</p>
-  <button class="btn ghost" id="fullStart">⛶ 화면 크게 보기 (전체화면)</button>
   <div class="label">인원</div>
   <div class="row nowrap" id="modes">
     <button class="chip on" data-n="1">1인</button>
@@ -230,13 +257,18 @@ html{font-size:clamp(20px, calc(min(100vw,100vh) * .03 * var(--ui)), 34px)}
     <button class="chip" data-d="tv">📺 TV</button>
   </div>
   <p class="hint" id="devHint"></p>
-  <p class="hint rules">📌 카드 포즈를 보고 3초 준비 → "따라 해요!"가 뜨면 4초 동안 맞추기 → 그 4초 중 가장 높았던 점수가 그 라운드 점수예요.</p>
   <button class="btn" id="goBtn">시작하기</button>
   <div class="row">
     <button class="chip ghost" id="soundStart">🔊 효과음</button>
     <button class="chip ghost" id="resetBtn">기록 지우기</button>
   </div>
   <p class="record" id="record"></p>
+  <p class="fsmsg">🔍 오른쪽 아래 ⛶ 버튼으로 화면을 크게 켜 주세요</p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="sSound" aria-label="효과음">🔊</button>
+    <button class="ibtn" id="sFull" aria-label="전체화면">⛶</button>
+  </div>
 </section>
 
 <!-- 몸 위치 맞추기 -->
@@ -244,7 +276,7 @@ html{font-size:clamp(20px, calc(min(100vw,100vh) * .03 * var(--ui)), 34px)}
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라를 준비하고 있어요…</div>
     <div id="zoomHint">발끝부터 손끝까지 화면에 들어와야 점수가 제대로 나와요</div>
-    <div class="fsmsg">🔍 오른쪽 아래 ⛶ 버튼으로 화면을 크게 키워 주세요</div>
+    <p class="rules">📌 카드 포즈 → 3초 준비 → "따라 해요!" 뜨면 4초 동안 맞추기 (그중 가장 높은 점수가 그 라운드 점수)</p>
     <div class="row">
       <button class="btn" id="calibGo" disabled>게임 시작</button>
       <button class="btn ghost" id="flipBtn">🔄 카메라 전환</button>
@@ -327,26 +359,26 @@ const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
 
 /* 기기별 설정 */
 const PROFILES = {
-  phone:  {label:'폰',     tol:45, minVis:0.5, minRatio:0.14, ui:1,    maxN:2, hint:'폰은 1~2명 추천해요. 폰을 세워 두고 상반신이 다 보이게 서 주세요.'},
-  tablet: {label:'태블릿', tol:50, minVis:0.4, minRatio:0.12, ui:1.25, maxN:2, hint:'태블릿은 1~2명 추천해요. 조금 물러서서 전신 가까이 보이게 해 주세요.'},
-  laptop: {label:'노트북', tol:45, minVis:0.5, minRatio:0.10, ui:1.1,  maxN:4, hint:'노트북은 2~4명도 가능해요. 서로 어깨가 겹치지 않게 간격을 두세요.'},
-  tv:     {label:'TV',    tol:50, minVis:0.4, minRatio:0.06, ui:1.2,  maxN:4, hint:'TV는 노트북을 TV에 연결해 노트북 카메라로 실행하면 4명까지 가능해요.'}
+  phone:  {label:'폰',     tol:60, minVis:0.5, minRatio:0.14, ui:1,    maxN:2, hint:'폰은 1~2명 추천해요. 폰을 세워 두고 상반신이 다 보이게 서 주세요.'},
+  tablet: {label:'태블릿', tol:65, minVis:0.4, minRatio:0.12, ui:1.25, maxN:2, hint:'태블릿은 1~2명 추천해요. 조금 물러서서 전신 가까이 보이게 해 주세요.'},
+  laptop: {label:'노트북', tol:60, minVis:0.5, minRatio:0.10, ui:1.1,  maxN:4, hint:'노트북은 2~4명도 가능해요. 서로 어깨가 겹치지 않게 간격을 두세요.'},
+  tv:     {label:'TV',    tol:65, minVis:0.4, minRatio:0.06, ui:1.2,  maxN:4, hint:'TV는 노트북을 TV에 연결해 노트북 카메라로 실행하면 4명까지 가능해요.'}
 };
 
 const CARDS = [
-  {e:'🐧', n:'펭귄 걷기',   d:'팔은 옆에 붙이고 엉덩이는 살짝 뒤로',   t:{shoulderL:15,shoulderR:15,elbowL:170,elbowR:170,kneeL:150,kneeR:150}},
-  {e:'🧟', n:'좀비 등장',   d:'두 팔을 앞으로 쭉 뻗고 비틀비틀',        t:{shoulderL:90,shoulderR:90,elbowL:170,elbowR:170}},
-  {e:'🤖', n:'로봇 댄스',   d:'팔꿈치는 직각, 어깨도 직각으로',         t:{shoulderL:90,shoulderR:90,elbowL:90,elbowR:90}},
-  {e:'🔫', n:'권총 쏘기',   d:'한 팔만 쭉 뻗고 나머지는 직각',          t:{shoulderR:90,elbowR:175,shoulderL:20,elbowL:90}},
-  {e:'🐔', n:'치킨 날개',   d:'팔꿈치를 굽혀서 날개 펄럭',              t:{shoulderL:60,shoulderR:60,elbowL:60,elbowR:60}},
-  {e:'🤴', n:'왕자님 인사', d:'한 팔은 가슴에, 한 팔은 우아하게',      t:{shoulderL:60,elbowL:120,shoulderR:150,elbowR:170}},
-  {e:'🙆', n:'기지개',      d:'두 팔 번쩍 하늘로',                      t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170}},
-  {e:'🦩', n:'학 다리',     d:'한쪽 무릎을 들고 한 다리로 서기',        t:{kneeL:170,kneeR:90,hipL:170,hipR:100}},
-  {e:'🥋', n:'태권 자세',   d:'팔은 앞뒤로, 무릎은 살짝 굽히기',        t:{shoulderL:90,elbowL:90,shoulderR:45,elbowR:90,kneeL:120,kneeR:120}},
-  {e:'🐸', n:'개구리 준비', d:'무릎 굽히고 팔꿈치도 살짝',             t:{kneeL:110,kneeR:110,elbowL:80,elbowR:80,shoulderL:40,shoulderR:40}},
-  {e:'🏃', n:'달리기 자세', d:'팔은 반대 방향으로 흔들기',             t:{elbowL:90,elbowR:90,shoulderL:60,shoulderR:30,kneeL:110,kneeR:160}},
-  {e:'🎸', n:'기타 치기',   d:'한 팔은 가슴 앞, 한 팔은 옆으로',        t:{elbowL:90,shoulderL:60,elbowR:120,shoulderR:40}},
-  {e:'🌳', n:'나무 자세',   d:'양팔 위로, 한쪽 무릎은 굽혀서',          t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170,kneeR:60}}
+  {e:'🐧', n:'펭귄 걷기',   d:'팔은 몸 옆에 붙이고, 무릎은 살짝 굽히기',   t:{shoulderL:15,shoulderR:15,elbowL:170,elbowR:170,kneeL:150,kneeR:150}},
+  {e:'🧟', n:'좀비 등장',   d:'두 팔을 어깨 높이 앞으로 쭉 펴기',        t:{shoulderL:90,shoulderR:90,elbowL:170,elbowR:170}},
+  {e:'🤖', n:'로봇 댄스',   d:'팔꿈치 직각, 팔은 옆으로 직각 들기',         t:{shoulderL:90,shoulderR:90,elbowL:90,elbowR:90}},
+  {e:'🔫', n:'권총 쏘기',   d:'오른팔은 앞으로 쭉, 왼팔은 옆에서 팔꿈치 직각',          t:{shoulderR:90,elbowR:175,shoulderL:20,elbowL:90}},
+  {e:'🐔', n:'치킨 날개',   d:'양 팔꿈치를 60도쯤 굽혀서 옆으로 펄럭',              t:{shoulderL:60,shoulderR:60,elbowL:60,elbowR:60}},
+  {e:'🤴', n:'왕자님 인사', d:'왼팔은 가슴 앞에 팔꿈치 굽히고, 오른팔은 옆으로 펴기',      t:{shoulderL:60,elbowL:120,shoulderR:150,elbowR:170}},
+  {e:'🙆', n:'기지개',      d:'두 팔을 머리 위로 쭉 펴기',                      t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170}},
+  {e:'🦩', n:'학 다리',     d:'한쪽 무릎을 높이 들고 한 다리로 서기',        t:{kneeL:170,kneeR:90,hipL:170,hipR:100}},
+  {e:'🥋', n:'태권 자세',   d:'왼팔은 앞, 오른팔은 뒤로, 무릎 살짝 굽히기',        t:{shoulderL:90,elbowL:90,shoulderR:45,elbowR:90,kneeL:120,kneeR:120}},
+  {e:'🐸', n:'개구리 준비', d:'무릎을 굽히고 팔꿈치도 살짝 굽히기',             t:{kneeL:110,kneeR:110,elbowL:80,elbowR:80,shoulderL:40,shoulderR:40}},
+  {e:'🏃', n:'달리기 자세', d:'팔꿈치 직각, 한 팔은 앞·한 팔은 뒤로',             t:{elbowL:90,elbowR:90,shoulderL:60,shoulderR:30,kneeL:110,kneeR:160}},
+  {e:'🎸', n:'기타 치기',   d:'왼팔은 가슴 앞, 오른팔은 옆으로 살짝',        t:{elbowL:90,shoulderL:60,elbowR:120,shoulderR:40}},
+  {e:'🌳', n:'나무 자세',   d:'양팔 머리 위로 쭉 펴고, 한쪽 무릎 굽히기',          t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170,kneeR:60}}
 ];
 
 const J = {
@@ -363,7 +395,6 @@ const NAMES = ['1P','2P','3P','4P'];
 /* 라운드 구성: 10라운드 중 특수 라운드 배치 */
 const ROUND_KIND = r => {
   if (r === 4 || r === 8) return 'mirror';   // 🪞 거울 라운드: 반대 팔·다리로
-  if (r === 5) return 'praise';              // 👏 칭찬 라운드: 점수 없이 서로 칭찬
   if (r === 6) return 'pick';                // 👑 지목 라운드: 1등이 다음 포즈 고르기 (2명 이상)
   return 'normal';
 };
@@ -420,7 +451,7 @@ function refreshStartUI() {
 const docEl = document.documentElement;
 const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function paintFull() { const f = isFS(); $('#btnFull').textContent = f ? '🗗' : '⛶'; $('#cFull').textContent = f ? '🗗' : '⛶'; $('#fullStart').textContent = f ? '🗗 전체화면 끄기' : '⛶ 화면 크게 보기 (전체화면)'; }
+function paintFull() { const f = isFS(); $('#btnFull').textContent = f ? '🗗' : '⛶'; $('#cFull').textContent = f ? '🗗' : '⛶'; $('#sFull').textContent = f ? '🗗' : '⛶'; }
 const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
 $('#btnFull').addEventListener('click', () => {
   if (!reqFS) { toast(FS_FAIL); return; }
@@ -429,7 +460,6 @@ $('#btnFull').addEventListener('click', () => {
     else { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => toast(FS_FAIL)); }
   } catch (e) { toast(FS_FAIL); }
 });
-$('#fullStart').addEventListener('click', () => $('#btnFull').click());
 document.addEventListener('fullscreenchange', paintFull);
 document.addEventListener('webkitfullscreenchange', paintFull);
 
@@ -456,6 +486,7 @@ function paintSound() {
   $('#btnSound').classList.toggle('off', !soundOn);
   $('#soundStart').textContent = soundOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
   $('#cSound').textContent = soundOn ? '🔊' : '🔇';
+  $('#sSound').textContent = soundOn ? '🔊' : '🔇';
 }
 function toggleSound() {
   soundOn = !soundOn;
@@ -465,6 +496,8 @@ function toggleSound() {
 $('#btnSound').onclick = toggleSound;
 $('#cSound').onclick = toggleSound;
 $('#cFull').onclick = () => $('#btnFull').click();
+$('#sFull').onclick = () => $('#btnFull').click();
+$('#sSound').onclick = toggleSound;
 $('#soundStart').onclick = toggleSound;
 function beep(f = 660, d = .12, type = 'sine') {
   if (!soundOn) return;
@@ -615,12 +648,13 @@ function poseScore(p, c, mirror = false) {
   let best = 0;
   for (const sw of passes) {
     let sum = 0, n = 0;
+    const total = Object.keys(c.t).length;
     for (const k in c.t) {
-      n++;
       const src = sw ? SWAP[k] : k;
-      if (a[src] !== undefined) sum += Math.max(0, 1 - Math.abs(a[src] - c.t[k]) / prof.tol);
+      if (a[src] !== undefined) { n++; sum += Math.max(0, 1 - Math.abs(a[src] - c.t[k]) / prof.tol); }
     }
-    best = Math.max(best, n ? sum / n : 0);
+    // 관절의 절반 이상이 보여야 점수를 매김 (안 보이는 관절은 0점으로 세지 않음)
+    if (n * 2 >= total) best = Math.max(best, sum / n);
   }
   return Math.round(best * 100);
 }
@@ -817,7 +851,7 @@ function gameTick(slots, now) {
     finishPraise();
   } else if (phase === 'count') {
     const n = 3 - Math.floor(el / 1000);
-    if (n >= 1 && n !== lastCount) { lastCount = n; setBig(String(n)); beep(523, .15); }
+    if (n >= 1 && n !== lastCount) { lastCount = n; setBig(String(n)); }
     if (el >= 3000) {
       phase = 'play'; phaseStart = now; $('#game').classList.remove('pv');
       $('#poseBig').classList.add('hidden');
@@ -966,7 +1000,7 @@ $('#goBtn').onclick = () => {
 };
 $('#calibGo').onclick = startGame;
 $('#calibBack').onclick = () => { stopCam(); show('start'); refreshStartUI(); };
-$('#resetBtn').onclick = () => { try { localStorage.removeItem('pf-rec'); } catch (e) {} refreshStartUI(); };
+$('#resetBtn').onclick = () => { if (!confirm('기록을 모두 지울까요? 지운 뒤에는 되돌릴 수 없어요.')) return; try { localStorage.removeItem('pf-rec'); } catch (e) {} refreshStartUI(); };
 
 /* 시작 */
 applyDevice(autoDevice());
