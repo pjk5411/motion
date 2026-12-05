@@ -355,6 +355,34 @@ function beep(f = 660, d = .12, type = 'sine') {
   } catch (e) {}
 }
 const boop = () => beep(170, .4, 'square');
+/* ---------- 단계별 음악 (짧은 멜로디, 효과음 설정을 따름) ---------- */
+const SCALE = [0, 2, 4, 5, 7, 9, 11];                // 장조 음계
+const noteHz = d => 261.63 * Math.pow(2, (SCALE[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7)) / 12);
+const PHRASES = [
+  [0, 2, 4, 2, 4, 5, 4],
+  [4, 2, 0, 2, 4, 4, 2],
+  [0, 4, 2, 5, 4, 2, 0],
+  [2, 4, 5, 7, 5, 4, 2],
+];
+let musicTimers = [];
+function stopMusic() { musicTimers.forEach(clearTimeout); musicTimers = []; }
+function playStageMusic(r) {
+  stopMusic();
+  if (!soundOn) return;
+  const phrase = PHRASES[r % PHRASES.length];
+  const shift = (r % 3) * 2;                          // 단계마다 조금씩 높아짐
+  phrase.forEach((d, i) => {
+    musicTimers.push(setTimeout(() => {
+      beep(noteHz(d + shift), .22, 'triangle');
+    }, i * 220));
+  });
+}
+
+/* 메뉴·버튼을 누르면 짧은 클릭 소리 */
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('button')) beep(740, .06, 'triangle');
+}, true);
+
 
 /* ---------- 카메라 / 모델 ---------- */
 async function ensureCamera() {
@@ -659,6 +687,7 @@ function nextRound() {
   phase = 'preview';
   renderCard();
   $('#game').classList.add('pv');
+  playStageMusic(round);
   if (kind === 'mirror') setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true);
   else if (kind === 'praise') setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true);
   else setMsg('다음 포즈 준비!');
@@ -754,6 +783,7 @@ function endRound() {
 }
 
 function togglePause() {
+  stopMusic();
   if (!paused) {
     paused = true; pausedAt = performance.now();
     $('#pauseOverlay').classList.remove('hidden');
@@ -765,6 +795,7 @@ function togglePause() {
 $('#btnPause').onclick = togglePause;
 $('#resumeBtn').onclick = togglePause;
 function leaveGame() {
+  stopMusic();
   $('#pauseOverlay').classList.add('hidden');
   $('#game').classList.remove('on');
   stopCam(); show('start'); refreshStartUI();
