@@ -45,7 +45,13 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #start .record{font-size:1rem;color:var(--gold)}
 
 /* 몸 위치 맞추기 */
-#calib{justify-content:flex-end;padding-bottom:calc(1.2rem + var(--sab))}
+#calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
+.corner{position:fixed;right:1rem;bottom:calc(1rem + var(--sab));display:flex;gap:.6rem;z-index:6}
+.corner .ibtn{width:2.9rem;height:2.9rem;font-size:1.4rem}
+.fsmsg{color:var(--gold);font-weight:900;font-size:1.1rem;text-shadow:0 0 .6rem rgba(255,213,74,.45)}
+#start>*{flex-shrink:0}
+.row.nowrap{flex-wrap:nowrap}
+#modes .chip{padding:.55rem .85rem}
 #readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
 #readyMsg{font-size:1.2rem;font-weight:900;line-height:1.4;color:#fff}
 #zoomHint{font-size:.95rem;color:var(--gold)}
@@ -122,12 +128,14 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div class="logo">🤸</div>
   <h1>포즈 따라잡기</h1>
   <p class="sub">친목 다지기 · 몸으로 따라 하고 칭호 받기</p>
+  <p class="hint fsmsg">🔍 화면을 크게 켜 주세요 (아래 버튼)</p>
   <button class="btn ghost" id="fullStart">⛶ 화면 크게 보기 (전체화면)</button>
-  <div class="label">몇 명이서?</div>
-  <div class="row" id="modes">
-    <button class="chip on" data-n="1">1명 · 심심풀이</button>
-    <button class="chip" data-n="2">2명 대결</button>
-    <button class="chip" data-n="4">4명 (노트북·TV)</button>
+  <div class="label">인원</div>
+  <div class="row nowrap" id="modes">
+    <button class="chip on" data-n="1">1인</button>
+    <button class="chip" data-n="2">2인</button>
+    <button class="chip" data-n="3">3인</button>
+    <button class="chip" data-n="4">4인</button>
   </div>
   <div class="label">어떤 기기로 하나요?</div>
   <div class="row" id="devs">
@@ -151,11 +159,16 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라를 준비하고 있어요…</div>
     <div id="zoomHint">발끝부터 손끝까지 화면에 들어와야 점수가 제대로 나와요</div>
+    <div class="fsmsg">🔍 오른쪽 아래 ⛶ 버튼으로 화면을 크게 키워 주세요</div>
     <div class="row">
       <button class="btn" id="calibGo" disabled>게임 시작</button>
       <button class="btn ghost" id="flipBtn">🔄 카메라 전환</button>
       <button class="btn ghost" id="calibBack">← 메뉴</button>
     </div>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="cSound" aria-label="효과음">🔊</button>
+    <button class="ibtn" id="cFull" aria-label="전체화면">⛶</button>
   </div>
 </section>
 
@@ -321,7 +334,7 @@ function refreshStartUI() {
 const docEl = document.documentElement;
 const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function paintFull() { const f = isFS(); $('#btnFull').textContent = f ? '🗗' : '⛶'; $('#fullStart').textContent = f ? '🗗 전체화면 끄기' : '⛶ 화면 크게 보기 (전체화면)'; }
+function paintFull() { const f = isFS(); $('#btnFull').textContent = f ? '🗗' : '⛶'; $('#cFull').textContent = f ? '🗗' : '⛶'; $('#fullStart').textContent = f ? '🗗 전체화면 끄기' : '⛶ 화면 크게 보기 (전체화면)'; }
 const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
 $('#btnFull').addEventListener('click', () => {
   if (!reqFS) { toast(FS_FAIL); return; }
@@ -356,6 +369,7 @@ function paintSound() {
   $('#btnSound').textContent = soundOn ? '🔊' : '🔇';
   $('#btnSound').classList.toggle('off', !soundOn);
   $('#soundStart').textContent = soundOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
+  $('#cSound').textContent = soundOn ? '🔊' : '🔇';
 }
 function toggleSound() {
   soundOn = !soundOn;
@@ -363,6 +377,8 @@ function toggleSound() {
   paintSound();
 }
 $('#btnSound').onclick = toggleSound;
+$('#cSound').onclick = toggleSound;
+$('#cFull').onclick = () => $('#btnFull').click();
 $('#soundStart').onclick = toggleSound;
 function beep(f = 660, d = .12, type = 'sine') {
   if (!soundOn) return;
