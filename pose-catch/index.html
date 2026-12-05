@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>포즈 따라잡기 · 친목 다지기</title>
+<script src="../shared/embed.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css">
 <style>
 /* ===== 포즈 따라잡기 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
@@ -12,11 +13,11 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 
 /* 첫 화면 */
-#start{background:radial-gradient(circle at 50% 20%,#1a2a5e 0%,#070b1f 60%,#04060f 100%);overflow:hidden;justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
+#start{background:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(0,229,255,.18),transparent 55%),#06080f;overflow:hidden;justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
 #start .sbody{zoom:.88;display:flex;flex-direction:column;align-items:center;gap:.45rem;width:100%}
 @media (max-height:700px){#start .sbody{zoom:.74}}
 #start .logo{font-size:2rem;line-height:1.1;filter:drop-shadow(0 0 .6rem rgba(63,214,255,.6))}
-#start h1{font-size:2.2rem;font-weight:900;color:#fff;text-shadow:0 .2rem 0 var(--red)}
+#start h1{font-size:2.2rem;font-weight:900;color:#fff;text-shadow:0 0 .8rem var(--cy)}
 #start .sub{font-size:1.1rem;opacity:.9}
 #start .row.nowrap{flex-wrap:nowrap}
 #modes{gap:.4rem}
@@ -55,7 +56,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 
 .footer{display:flex;flex-direction:column;gap:.5rem;min-width:0;padding-bottom:calc(4.4rem + var(--sab))}
 #pickRow{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
-#pickRow button{font:inherit;color:#fff;padding:.6rem .3rem;background:var(--navy2);border:4px solid var(--ink);border-radius:1.1rem;box-shadow:0 .3rem 0 var(--ink);cursor:pointer;pointer-events:auto}
+#pickRow button{font:inherit;color:#fff;padding:.6rem .3rem;background:var(--navy2);border:2px solid rgba(0,229,255,.55);border-radius:1.1rem;box-shadow:0 .3rem 0 var(--ink);cursor:pointer;pointer-events:auto}
 #pickRow .pe{display:block;font-size:2.4rem}
 #pickRow .pn{display:block;font-size:1.2rem;font-weight:900;margin-top:.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #players{display:grid;gap:.5rem}
@@ -73,7 +74,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 .rrow .pn{font-size:1.3rem;font-weight:900;color:var(--c)}
 .rrow .av{font-size:1.5rem;font-weight:900;color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
-.chips b{font-size:1rem;padding:.25rem .75rem;border-radius:999px;background:var(--grn);color:var(--ink);border:3px solid var(--ink)}
+.chips b{font-size:1rem;padding:.25rem .75rem;border-radius:999px;background:var(--grn);color:var(--ink);border:2px solid rgba(0,229,255,.5)}
 #best{font-size:1.1rem;color:var(--yel);font-weight:900}
 
 /* 아이콘 버튼: 아이콘 + 짧은 글자 */

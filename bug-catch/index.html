@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>벌레잡기미션</title>
+<script src="../shared/embed.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css">
 <style>
 /* ===== 벌레잡기미션 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
@@ -12,7 +13,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 
 /* 첫 화면 */
-#start{background:radial-gradient(circle at 50% 20%,#1d3a2a 0%,#070b1f 60%,#04060f 100%);overflow:hidden;justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
+#start{background:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(0,229,255,.18),transparent 55%),#06080f;overflow:hidden;justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
 #start .sbody{display:flex;flex-direction:column;align-items:center;gap:.5rem;width:100%}
 #start h1{font-size:2.2rem;font-weight:900;color:#fff;text-shadow:0 .2rem 0 var(--grn)}
 #start .sub{font-size:1.05rem;opacity:.9}
@@ -32,7 +33,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.4rem;z-index:5;pointer-events:none}
 .hudrow{display:flex;justify-content:space-between;align-items:flex-start}
 .trow{display:flex;align-items:center;gap:.5rem}
-.tbar{flex:1;height:.9rem;border-radius:999px;background:rgba(255,255,255,.18);border:3px solid var(--ink);overflow:hidden}
+.tbar{flex:1;height:.9rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(0,229,255,.5);overflow:hidden}
 .tbar i{display:block;height:100%;width:100%;background:var(--grn)}
 #tSec{min-width:3.2rem;text-align:right;font-size:1.6rem;font-weight:900;color:var(--yel);text-shadow:0 .12rem 0 var(--ink)}
 #hud .guide{align-self:center;font-size:1rem}
@@ -43,14 +44,14 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 
 /* 결과 */
 #titles{width:100%;display:flex;flex-direction:column;gap:.6rem}
-#titles .t{background:var(--navy2);border:4px solid #fff;border-radius:1rem;padding:.6rem .9rem;font-size:1.35rem;font-weight:900;color:var(--yel)}
+#titles .t{background:var(--navy2);border:2px solid var(--cy);border-radius:1rem;padding:.6rem .9rem;font-size:1.35rem;font-weight:900;color:var(--yel)}
 #stats{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem}
-#stats div{background:var(--navy2);border:4px solid var(--ink);border-radius:1rem;padding:.5rem .3rem}
+#stats div{background:var(--navy2);border:2px solid rgba(0,229,255,.55);border-radius:1rem;padding:.5rem .3rem}
 #stats small{display:block;font-size:1rem;font-weight:900;color:var(--yel)}
 #stats b{font-size:2rem;font-weight:900}
 
 /* 최종 점수 크게 + 익충 경고 (화면 가장자리 빨간빛, 짧게) */
-.scorebig{display:flex;flex-direction:column;align-items:center;padding:.5rem 1rem;border:4px solid #fff;border-radius:1rem;background:var(--navy2);box-shadow:0 .3rem 0 var(--ink);min-width:60%}
+.scorebig{display:flex;flex-direction:column;align-items:center;padding:.5rem 1rem;border:2px solid var(--cy);border-radius:1rem;background:var(--navy2);box-shadow:0 .3rem 0 var(--ink);min-width:60%}
 .scorebig small{font-size:1rem;font-weight:900;letter-spacing:.12em;color:var(--yel)}
 .scorebig b{font-size:3.4rem;font-weight:900;line-height:1.1;color:#fff}
 #warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,rgba(255,77,109,0) 45%,rgba(255,77,109,.6) 100%);transition:opacity .08s}

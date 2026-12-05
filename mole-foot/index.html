@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>두더지 발 잡기 (좌우 스텝)</title>
+<script src="../shared/embed.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css">
 <style>
 /* ===== 두더지 발 잡기 전용 배치 (색·버튼·패널·HUD 박스·아이콘 버튼·안내 문구는 shared/game-common.css) ===== */
@@ -15,10 +16,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #game .corner{gap:.5rem}
 
 /* 첫 화면 */
-#start{background:radial-gradient(circle at 50% 20%,#1a2a5e 0%,#070b1f 60%,#04060f 100%);overflow:hidden;justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
+#start{background:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(0,229,255,.18),transparent 55%),#06080f;overflow:hidden;justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
 #start .sbody{zoom:.88;display:flex;flex-direction:column;align-items:center;gap:.45rem;width:100%}
 @media (max-height:700px){#start .sbody{zoom:.74}}
-#start h1{font-size:2rem;font-weight:900;line-height:1.2;color:#fff;text-shadow:0 .2rem 0 var(--red)}
+#start h1{font-size:2rem;font-weight:900;line-height:1.2;color:#fff;text-shadow:0 0 .8rem var(--cy)}
 #start .sub{font-size:1.05rem;opacity:.9}
 #devs{gap:.4rem}
 #devs .chip{padding:.4rem .75rem}
@@ -467,13 +468,19 @@ function drawMole(m) {
   const hy = base + u * 0.7 - u * 1.9 * e;
   ctx.fillStyle = '#7a4f2a';
   [[-0.75, -0.7], [0.75, -0.7]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(cx + dx * u, hy + dy * u, 0.3 * u, 0, Math.PI * 2); ctx.fill(); });
-  ctx.fillStyle = '#b7834f';
+  const hg = ctx.createRadialGradient(cx - 0.35 * u, hy - 0.4 * u, 0.1 * u, cx, hy, 1.05 * u);
+  hg.addColorStop(0, '#e0a56c'); hg.addColorStop(.6, '#b17a45'); hg.addColorStop(1, '#6e4421');
+  ctx.fillStyle = hg;
   ctx.beginPath(); ctx.arc(cx, hy, u, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  ctx.beginPath(); ctx.ellipse(cx - 0.4 * u, hy - 0.62 * u, 0.36 * u, 0.18 * u, -0.45, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff';
   [-0.38, 0.38].forEach(dx => { ctx.beginPath(); ctx.arc(cx + dx * u, hy - 0.15 * u, 0.2 * u, 0, Math.PI * 2); ctx.fill(); });
   ctx.fillStyle = '#05071a';
   [-0.38, 0.38].forEach(dx => { ctx.beginPath(); ctx.arc(cx + dx * u, hy - 0.12 * u, 0.09 * u, 0, Math.PI * 2); ctx.fill(); });
-  ctx.fillStyle = '#ff7a9a';
+  const ng = ctx.createRadialGradient(cx - 0.05 * u, hy + 0.2 * u, 0.02 * u, cx, hy + 0.25 * u, 0.24 * u);
+  ng.addColorStop(0, '#ffb3c7'); ng.addColorStop(1, '#e0507a');
+  ctx.fillStyle = ng;
   ctx.beginPath(); ctx.ellipse(cx, hy + 0.25 * u, 0.2 * u, 0.14 * u, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   // 구멍 앞쪽 테두리

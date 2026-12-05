@@ -4,7 +4,7 @@
    - 게임마다 바뀌는 배치만 각 게임 파일에 둡니다.
    ========================================================== */
 :root{
-  --ink:#05071a; --navy:#161b44; --navy2:#23307a;
+  --ink:#05071a; --navy:#0b1626; --navy2:#10243e;
   --cy:#3fd6ff; --yel:#ffd23f; --red:#ff4d6d; --grn:#6bf178;
   --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
   --ui:1;
@@ -23,34 +23,36 @@ html,body{height:100%;overflow:hidden;background:#060a1c;color:#fff;
 .hint{font-size:1.1rem;line-height:1.4;color:#fff;max-width:92vw}
 
 /* 패널: 남색 바탕 + 흰 테두리 + 아래 그림자 */
-.glass{background:var(--navy);border:4px solid #fff;border-radius:1.3rem;box-shadow:0 .45rem 0 var(--ink)}
+.glass{background:linear-gradient(160deg,rgba(14,26,44,.92),rgba(6,12,22,.92));border:2px solid var(--cy);border-radius:1rem;
+  box-shadow:0 0 .9rem rgba(0,229,255,.35),inset 0 0 1.1rem rgba(0,229,255,.1)}
 
-/* 버튼 */
-.btn{font:inherit;font-size:1.6rem;font-weight:900;color:var(--ink);background:var(--yel);
-  border:4px solid var(--ink);border-radius:999px;padding:.7rem 2.2rem;box-shadow:0 .4rem 0 var(--ink);cursor:pointer}
-.btn:active{transform:translateY(.2rem);box-shadow:0 .2rem 0 var(--ink)}
-.btn:disabled{background:#5a6080;color:#b8bdd6;box-shadow:0 .4rem 0 var(--ink);cursor:default}
-.btn.ghost{background:var(--navy2);color:#fff;border-color:#fff;box-shadow:0 .35rem 0 var(--ink);font-size:1.25rem}
-.chip{font:inherit;font-size:1.3rem;font-weight:900;color:#fff;background:var(--navy2);
-  border:4px solid var(--ink);border-radius:999px;padding:.5rem 1.1rem;box-shadow:0 .3rem 0 var(--ink);cursor:pointer;white-space:nowrap}
-.chip.on{background:var(--cy);color:var(--ink)}
+/* 버튼 (네온) */
+.btn{font:inherit;font-size:1.6rem;font-weight:900;letter-spacing:.04em;color:#031018;background:var(--cy);
+  border:0;border-radius:.9rem;padding:.7rem 2.2rem;box-shadow:0 0 1.1rem rgba(0,229,255,.65);cursor:pointer}
+.btn:active{transform:scale(.97);box-shadow:0 0 .5rem rgba(0,229,255,.6)}
+.btn:disabled{background:#2a3446;color:#7d8aa3;box-shadow:none;cursor:default}
+.btn.ghost{background:rgba(0,229,255,.08);color:var(--cy);border:1.5px solid var(--cy);box-shadow:0 0 .6rem rgba(0,229,255,.3);font-size:1.25rem}
+.chip{font:inherit;font-size:1.3rem;font-weight:900;color:var(--cy);background:rgba(0,229,255,.06);
+  border:1.5px solid var(--cy);border-radius:.8rem;padding:.5rem 1.1rem;box-shadow:0 0 .5rem rgba(0,229,255,.25);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--cy);color:#031018;box-shadow:0 0 .9rem rgba(0,229,255,.6)}
 .chip.ghost{font-size:1.15rem}
 
-/* 오른쪽 하단 아이콘 버튼 (소리·전체화면 등): 작은 밝은 원형 버튼, 닌텐도 스위치 느낌 */
-.ibtn{font:inherit;width:2.3rem;height:2.3rem;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:.05rem;line-height:1;padding:0;background:#ececf1;border:0;color:#3a3b4d;cursor:pointer;
-  box-shadow:0 .15rem 0 #8d8fa3,0 .35rem .6rem rgba(0,0,0,.35)}
-.ibtn:active{transform:translateY(.1rem);box-shadow:0 .05rem 0 #8d8fa3,0 .15rem .3rem rgba(0,0,0,.3)}
+/* 오른쪽 하단 아이콘 버튼 (소리·전체화면 등): 작은 네온 사각 버튼 */
+.ibtn{font:inherit;width:2.3rem;height:2.3rem;border-radius:.6rem;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.05rem;line-height:1;padding:0;background:rgba(0,229,255,.1);border:1px solid var(--cy);color:var(--cy);cursor:pointer;
+  box-shadow:0 0 .7rem rgba(0,229,255,.4)}
+.ibtn:active{background:rgba(0,229,255,.3)}
 .ibtn svg{width:1.05rem;height:1.05rem;display:block}
-.ibtn.off{color:#e60012}
-.ibtn:has(.cap){width:2.9rem;height:3.1rem;border-radius:1rem}
-.ibtn .cap{font-size:.6rem;font-weight:900;color:#3a3b4d;white-space:nowrap}
+.ibtn.off{color:#ff4d6d;border-color:#ff4d6d;background:rgba(255,77,109,.1);box-shadow:0 0 .7rem rgba(255,77,109,.4)}
+.ibtn:has(.cap){width:2.9rem;height:3.1rem;border-radius:.7rem}
+.ibtn .cap{font-size:.6rem;font-weight:900;color:var(--cy);white-space:nowrap}
+.ibtn.off .cap{color:#ff4d6d}
 .corner{position:fixed;right:1rem;bottom:calc(1rem + var(--sab));display:flex;gap:.5rem;z-index:6}
 
 /* 점수 박스 · 스테이지 박스 (배구 HUD와 같은 규격: 왼쪽 점수, 오른쪽 단계) */
 .hud-box{padding:.35rem .9rem;text-align:center;min-width:5.6rem}
 .hud-box b{display:block;font-size:2rem;font-weight:900;line-height:1.1;color:#fff}
-.hud-box small{display:block;font-size:.95rem;font-weight:900;letter-spacing:.12em;color:var(--yel)}
+.hud-box small{display:block;font-size:.95rem;font-weight:900;letter-spacing:.14em;color:var(--cy)}
 
 /* 한 줄 안내 문구 (모든 게임 공통: 노란 글씨, 한 줄, 넘치면 …) */
 .guide{font-size:1.2rem;font-weight:900;color:var(--yel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -59,7 +61,7 @@ html,body{height:100%;overflow:hidden;background:#060a1c;color:#fff;
 /* 알림 / 일시정지 / 결과 */
 #toast{position:fixed;left:50%;bottom:calc(5.5rem + var(--sab));transform:translateX(-50%);z-index:40;max-width:88vw;
   padding:.8rem 1.2rem;font-size:1.3rem;line-height:1.4;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;
-  background:var(--navy);border:4px solid #fff;border-radius:1rem;box-shadow:0 .35rem 0 var(--ink)}
+  background:#0b1626;border:1.5px solid var(--cy);border-radius:.8rem;box-shadow:0 0 .8rem rgba(0,229,255,.35)}
 #toast.show{opacity:1}
 .overlay{position:fixed;inset:0;background:rgba(4,6,15,.72);display:flex;align-items:center;justify-content:center;z-index:9;padding:1rem}
 .panel{padding:1.3rem;width:min(94vw,44rem);max-height:92vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:.9rem}
