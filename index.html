@@ -139,11 +139,6 @@
 </div>
 
 <div id="readyBar">
-  <div class="pc"><span>인원</span>
-    <div id="pcount">
-      <button class="seg on" data-n="1">1인</button><button class="seg" data-n="2">2인</button><button class="seg" data-n="3">3인</button><button class="seg" data-n="4">4인</button>
-    </div>
-  </div>
   <div id="readyMsg">몸을 인식하는 중…</div>
   <div id="zoomHint">🔍 오른쪽 아래 ⛶ 버튼으로 화면을 크게 키워 주세요</div>
   <div class="row2">
@@ -501,7 +496,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /* ---------- 게임 상태 ---------- */
 let nPlayers = 1, curP = 0, players = [];
-try { nPlayers = Math.min(4, Math.max(1, +localStorage.getItem('volley-players') || 1)); } catch(e){}
+nPlayers = 1;   // 1인 전용
 let score = 0, combo = 0, maxCombo = 0, nOk = 0, nMiss = 0, hearts = CFG.MAX_HEARTS, stageIdx = 0, stageOk = 0;
 let balls = [], fx = [], cdT = 0, introT = 0, clearT = 0, spawnT = 0, lastCd = 0, lastType = 'receive';
 let clearInfo = { bonus: 0, healed: false }, heartFlash = 0, lostT = 0;
