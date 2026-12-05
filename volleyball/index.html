@@ -305,6 +305,16 @@ function tone({ f = 440, f2 = null, dur = 0.15, type = 'sine', vol = 0.25, delay
   o.connect(g); g.connect(audioCtx.destination);
   o.start(t0); o.stop(t0 + dur + 0.03);
 }
+
+/* 모든 버튼을 누르면 짧은 클릭 소리 */
+document.addEventListener('click', e => {
+  if (!(e.target.closest && e.target.closest('button'))) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    tone({ f: 740, dur: .06, type: 'triangle', vol: .12 });
+  } catch (err) {}
+}, true);
 function noise({ dur = 0.12, vol = 0.3, delay = 0, freq = 1500 }){
   if (!soundOn || !audioCtx) return;
   if (!noiseBuf){

@@ -135,6 +135,20 @@ window.addEventListener('popstate', () => {
   if (GAMES.includes(g)) openGame(g, false); else closeGame(false);
 });
 if (GAMES.includes(location.hash.slice(1))) openGame(location.hash.slice(1), false);
+
+/* 탭 효과음 */
+let hctx = null;
+document.addEventListener('click', e => {
+  if (!(e.target.closest && e.target.closest('button'))) return;
+  try {
+    hctx = hctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (hctx.state === 'suspended') hctx.resume();
+    const t = hctx.currentTime, o = hctx.createOscillator(), g = hctx.createGain();
+    o.type = 'triangle'; o.frequency.value = 740;
+    g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .08);
+    o.connect(g); g.connect(hctx.destination); o.start(t); o.stop(t + .09);
+  } catch (err) {}
+}, true);
 </script>
 </body>
 </html>
