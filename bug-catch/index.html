@@ -112,7 +112,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
       <div class="tbar"><i id="tFill"></i></div>
       <b id="tSec">30</b>
     </div>
-    <p class="guide">해충 +10 · 익충 −20 · 연속 보너스</p>
+    <p class="guide">두 손 동시에 잡기 · 해충 +10 · 익충 −20</p>
   </div>
   <div id="banner" class="glass"></div>
   <div class="corner">
@@ -769,11 +769,13 @@ function updateBugs(dt) {
   }
   g.bugs = g.bugs.filter(b => !(b.dead && b.deadT > .45));
 }
+/* 두 손목이 "동시에" 같은 벌레 위에 있어야 잡힘 (한 손만 닿으면 안 잡힘) */
 function checkHits() {
-  const ws = wristsCSS(); if (!ws.length) return;
+  const ws = wristsCSS(); if (ws.length < 2) return;
   for (const b of g.bugs) {
     if (b.dead) continue;
-    if (ws.some(w => Math.hypot(w.x - b.x, w.y - b.y) < prof.hit + b.r * .6)) catchBug(b);
+    const lim = prof.hit + b.r * .6;
+    if (ws.every(w => Math.hypot(w.x - b.x, w.y - b.y) < lim)) catchBug(b);
   }
 }
 function catchBug(b) {
