@@ -75,6 +75,12 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
 .chips b{font-size:1rem;padding:.25rem .75rem;border-radius:999px;background:var(--grn);color:var(--ink);border:3px solid var(--ink)}
 #best{font-size:1.1rem;color:var(--yel);font-weight:900}
+
+/* 아이콘 버튼: 아이콘 + 짧은 글자 */
+.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;line-height:1}
+.ibtn .cap{font-size:.72rem;font-weight:900;color:var(--yel);white-space:nowrap}
+#game .ibtn{width:3.5rem;height:3.7rem}
+#game .corner{gap:.5rem}
 </style>
 </head>
 <body>
@@ -111,8 +117,8 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <p class="guide">🔍 오른쪽 아래 ⛶ 눌러 화면 키우기</p>
   </div>
   <div class="corner">
-    <button class="ibtn" id="sSound" aria-label="효과음">🔊</button>
-    <button class="ibtn" id="sFull" aria-label="전체화면">⛶</button>
+    <button class="ibtn" id="sSound" aria-label="효과음"></button>
+    <button class="ibtn" id="sFull" aria-label="전체화면"></button>
   </div>
 </section>
 
@@ -129,8 +135,8 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   </div>
   <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
   <div class="corner">
-    <button class="ibtn" id="cSound" aria-label="효과음">🔊</button>
-    <button class="ibtn" id="cFull" aria-label="전체화면">⛶</button>
+    <button class="ibtn" id="cSound" aria-label="효과음"></button>
+    <button class="ibtn" id="cFull" aria-label="전체화면"></button>
   </div>
 </section>
 
@@ -161,10 +167,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <div id="players"></div>
   </footer>
   <div class="corner">
-    <button class="ibtn" id="btnPause" aria-label="일시정지">⏸</button>
-    <button class="ibtn" id="btnFit" aria-label="화면 맞추기">👁</button>
-    <button class="ibtn" id="btnSound" aria-label="효과음">🔊</button>
-    <button class="ibtn" id="btnFull" aria-label="전체화면">⛶</button>
+    <button class="ibtn" id="btnPause" aria-label="일시정지"></button>
+    <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
+    <button class="ibtn" id="btnSound" aria-label="효과음"></button>
+    <button class="ibtn" id="btnFull" aria-label="전체화면"></button>
   </div>
 </section>
 
@@ -296,7 +302,12 @@ function refreshStartUI() {
 const docEl = document.documentElement;
 const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function paintFull() { const f = isFS(); $('#btnFull').textContent = f ? '🗗' : '⛶'; $('#cFull').textContent = f ? '🗗' : '⛶'; $('#sFull').textContent = f ? '🗗' : '⛶'; }
+function paintFull() {
+  const f = isFS();
+  setIcon('#btnFull', f ? 'exit' : 'full', f ? '원래대로' : '전체화면');
+  setIcon('#cFull', f ? 'exit' : 'full');
+  setIcon('#sFull', f ? 'exit' : 'full');
+}
 const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
 $('#btnFull').addEventListener('click', () => {
   if (!reqFS) { toast(FS_FAIL); return; }
@@ -327,11 +338,11 @@ function saveRecord(P) {
 
 /* ---------- 소리 ---------- */
 function paintSound() {
-  $('#btnSound').textContent = soundOn ? '🔊' : '🔇';
+  setIcon('#btnSound', soundOn ? 'sound' : 'mute', soundOn ? '소리' : '무음');
   $('#btnSound').classList.toggle('off', !soundOn);
   $('#soundStart').textContent = soundOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
-  $('#cSound').textContent = soundOn ? '🔊' : '🔇';
-  $('#sSound').textContent = soundOn ? '🔊' : '🔇';
+  setIcon('#cSound', soundOn ? 'sound' : 'mute');
+  setIcon('#sSound', soundOn ? 'sound' : 'mute');
 }
 function toggleSound() {
   soundOn = !soundOn;
@@ -355,6 +366,21 @@ function beep(f = 660, d = .12, type = 'sine') {
   } catch (e) {}
 }
 const boop = () => beep(170, .4, 'square');
+/* ---------- 아이콘 (SVG: 기기마다 깨지지 않음) ---------- */
+const ICON = {
+  pause:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>',
+  full:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  exit:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg>',
+  sound:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  fitAll:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>',
+  fitFill:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="6" width="18" height="12" rx="2" fill="currentColor"/></svg>',
+};
+function setIcon(sel, name, cap) {
+  const el = $(sel); if (!el) return;
+  el.innerHTML = ICON[name] + (cap ? `<span class="cap">${cap}</span>` : '');
+}
+
 /* ---------- 단계별 음악 (짧은 멜로디, 효과음 설정을 따름) ---------- */
 const SCALE = [0, 2, 4, 5, 7, 9, 11];                // 장조 음계
 const noteHz = d => 261.63 * Math.pow(2, (SCALE[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7)) / 12);
@@ -424,7 +450,7 @@ async function flipCam() {
   try { await ensureCamera(); } catch (e) { toast('카메라를 바꾸지 못했어요. 권한을 확인해 주세요.'); }
 }
 $('#flipBtn').onclick = flipCam;
-function paintFit() { $('#btnFit').textContent = fit === 'contain' ? '👁' : '🔍'; }
+function paintFit() { if (fit === 'contain') setIcon('#btnFit', 'fitAll', '전체'); else setIcon('#btnFit', 'fitFill', '꽉 참'); }
 $('#btnFit').onclick = () => {
   fit = fit === 'contain' ? 'cover' : 'contain'; paintFit();
   toast(fit === 'contain' ? '발끝부터 손끝까지 전부 보여요' : '화면을 꽉 채워서 크게 봐요');
@@ -724,6 +750,7 @@ function gameTick(slots, now) {
       setMsg('서로 칭찬해 주세요! (점수 없음)', true);
     } else {
       phase = 'count'; phaseStart = now; lastCount = 0; setMsg('');
+      $('#poseBig').classList.add('hidden');
     }
   } else if (phase === 'praise' && el >= 4000) {
     finishPraise();
@@ -881,6 +908,8 @@ $('#goBtn').onclick = () => {
 };
 $('#calibGo').onclick = startGame;
 $('#calibBack').onclick = () => { stopCam(); show('start'); refreshStartUI(); };
+setIcon('#btnPause', 'pause', '멈춤');
+paintSound(); paintFull(); paintFit();
 $('#resetBtn').onclick = () => { if (!confirm('기록을 모두 지울까요? 지운 뒤에는 되돌릴 수 없어요.')) return; try { localStorage.removeItem('pf-rec'); } catch (e) {} refreshStartUI(); };
 
 /* 시작 */
