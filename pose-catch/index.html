@@ -93,13 +93,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div class="logo">🤸</div>
   <h1>포즈 따라잡기</h1>
   <p class="sub">친목 다지기 · 몸으로 따라 하고 칭호 받기</p>
-  <div class="label">인원</div>
-  <div class="row nowrap" id="modes">
-    <button class="chip on" data-n="1">1인</button>
-    <button class="chip" data-n="2">2인</button>
-    <button class="chip" data-n="3">3인</button>
-    <button class="chip" data-n="4">4인</button>
-  </div>
   <div class="label">어떤 기기로 하나요?</div>
   <div class="row" id="devs">
     <button class="chip" data-d="phone">📱 폰</button>
@@ -210,10 +203,10 @@ const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
 
 /* 기기별 설정 */
 const PROFILES = {
-  phone:  {label:'폰',     tol:60, minVis:0.5, minRatio:0.14, ui:1,    maxN:2, hint:'폰은 1~2명 추천해요. 폰을 세워 두고 상반신이 다 보이게 서 주세요.'},
-  tablet: {label:'태블릿', tol:65, minVis:0.4, minRatio:0.12, ui:1.25, maxN:2, hint:'태블릿은 1~2명 추천해요. 조금 물러서서 전신 가까이 보이게 해 주세요.'},
-  laptop: {label:'노트북', tol:60, minVis:0.5, minRatio:0.10, ui:1.1,  maxN:4, hint:'노트북은 2~4명도 가능해요. 서로 어깨가 겹치지 않게 간격을 두세요.'},
-  tv:     {label:'TV',    tol:65, minVis:0.4, minRatio:0.06, ui:1.2,  maxN:4, hint:'TV는 노트북을 TV에 연결해 노트북 카메라로 실행하면 4명까지 가능해요.'}
+  phone:  {label:'폰',     tol:60, minVis:0.5, minRatio:0.14, ui:1,    maxN:2, hint:'폰을 세워 두고 상반신이 다 보이게 서 주세요.'},
+  tablet: {label:'태블릿', tol:65, minVis:0.4, minRatio:0.12, ui:1.25, maxN:2, hint:'조금 물러서서 발끝까지 보이게 해 주세요.'},
+  laptop: {label:'노트북', tol:60, minVis:0.5, minRatio:0.10, ui:1.1,  maxN:4, hint:'노트북을 세워 두고 발끝까지 보이게 서 주세요.'},
+  tv:     {label:'TV',    tol:65, minVis:0.4, minRatio:0.06, ui:1.2,  maxN:4, hint:'TV에 연결한 노트북 카메라로 실행하면 더 크게 보여요.'}
 };
 
 const CARDS = [
@@ -289,7 +282,7 @@ function toast(t) {
   clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
 }
 function refreshStartUI() {
-  const over = mode > prof.maxN;
+  const over = false;
   $('#goBtn').disabled = over;
   $('#devHint').textContent = over
     ? `${prof.label}에서는 ${prof.maxN}명까지 추천해요. 인원을 줄이거나 노트북·TV를 골라 주세요.`
