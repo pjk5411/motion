@@ -66,3 +66,19 @@ html,body{height:100%;overflow:hidden;background:#060a1c;color:#fff;
 .overlay{position:fixed;inset:0;background:rgba(4,6,15,.72);display:flex;align-items:center;justify-content:center;z-index:9;padding:1rem}
 .panel{padding:1.3rem;width:min(94vw,44rem);max-height:92vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:.9rem}
 .panel h2{font-size:2.3rem}
+
+/* ==========================================================
+   첫 화면 (모든 게임 공통)
+   순서: 게임 이름 · 짧은 설명 · 기기 선택 · 기기별 안내 · 시작하기 · 기록 지우기 · 게임 방법
+   각 게임 첫 화면 섹션에 class="first" 를 붙이고, 아래 구조를 그대로 씁니다.
+   ========================================================== */
+.first{background:linear-gradient(rgba(63,214,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(63,214,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(63,214,255,.18),transparent 55%),#06080f;
+  overflow:hidden;justify-content:center;padding:calc(.5rem + var(--sat)) 1rem calc(4.6rem + var(--sab))}
+.first .sbody{display:flex;flex-direction:column;align-items:center;gap:.5rem;width:100%;max-width:min(94vw,40rem)}
+.first h1{font-size:2.2rem;font-weight:900;line-height:1.2;color:#fff;text-shadow:0 0 .8rem var(--cy)}
+.first .sub{font-size:1.1rem;color:#fff;opacity:.9}
+.first .label{font-size:1.35rem;font-weight:900;color:var(--yel)}
+.first .hint{font-size:1.1rem;line-height:1.4;color:#fff;max-width:92vw;min-height:1.4em}
+.first .record{font-size:1.05rem;color:var(--yel);min-height:1.4em}
+.first .howto{font-size:1.15rem;font-weight:900;color:var(--yel);line-height:1.4;max-width:92vw;margin-top:.3rem}
+.first .err{font-size:1rem}

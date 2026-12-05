@@ -12,14 +12,6 @@
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 
-/* 첫 화면 */
-#start{background:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(0,229,255,.18),transparent 55%),#06080f;overflow:hidden;justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
-#start .sbody{display:flex;flex-direction:column;align-items:center;gap:.5rem;width:100%}
-#start h1{font-size:2.2rem;font-weight:900;color:#fff;text-shadow:0 0 .8rem var(--cy)}
-#start .sub{font-size:1.05rem;opacity:.9}
-#devs{gap:.4rem}
-#devs .chip{font-size:1.1rem;padding:.4rem .6rem}
-#start .record{font-size:1.05rem;color:var(--yel)}
 
 /* 준비 화면 */
 #calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
@@ -63,10 +55,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 <canvas id="c"></canvas>
 
 <!-- 시작 -->
-<section id="start" class="screen on">
+<section id="start" class="screen on first">
   <div class="sbody">
     <h1>벌레잡기미션</h1>
-    <p class="sub">손목으로 해충을 잡고, 익충은 피하세요</p>
+    <p class="sub">팔 · 손목</p>
     <div class="label">어떤 기기로 하나요?</div>
     <div class="row" id="devs">
       <button class="chip" data-d="phone">폰</button>
@@ -76,10 +68,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     </div>
     <p class="hint" id="devHint"></p>
     <button class="btn" id="goBtn">시작하기</button>
-    <div class="row">
-      <button class="chip ghost" id="resetBtn">기록 지우기</button>
-    </div>
+    <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
     <p class="record" id="record"></p>
+    <p class="howto">손목으로 해충을 잡고, 익충은 피하세요</p>
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>

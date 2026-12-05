@@ -15,15 +15,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 /* 아이콘 버튼: 아이콘 + 짧은 글자 */
 #game .corner{gap:.5rem}
 
-/* 첫 화면 */
-#start{background:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(0,229,255,.18),transparent 55%),#06080f;overflow:hidden;justify-content:center;padding-top:calc(.5rem + var(--sat));padding-bottom:calc(4.6rem + var(--sab))}
-#start .sbody{zoom:.88;display:flex;flex-direction:column;align-items:center;gap:.45rem;width:100%}
-@media (max-height:700px){#start .sbody{zoom:.74}}
-#start h1{font-size:2rem;font-weight:900;line-height:1.2;color:#fff;text-shadow:0 0 .8rem var(--cy)}
-#start .sub{font-size:1.05rem;opacity:.9}
-#devs{gap:.4rem}
-#devs .chip{padding:.4rem .75rem}
-#start .record{font-size:1.05rem;color:var(--yel);min-height:1.4em}
 
 /* 준비 화면 */
 #calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
@@ -55,10 +46,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 <canvas id="c"></canvas>
 
 <!-- 첫 화면 -->
-<section id="start" class="screen on">
+<section id="start" class="screen on first">
   <div class="sbody">
     <h1>두더지 발 잡기</h1>
-    <p class="sub">1인 전용 · 하체 운동 · 좌우 스텝</p>
+    <p class="sub">하체 · 좌우 스텝</p>
     <div class="label">어떤 기기로 하나요?</div>
     <div class="row" id="devs">
       <button class="chip" data-d="phone">폰</button>
@@ -68,11 +59,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     </div>
     <p class="hint" id="devHint"></p>
     <button class="btn" id="goBtn">시작하기</button>
-    <div class="row">
-      <button class="chip ghost" id="resetBtn">기록 지우기</button>
-    </div>
+    <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
     <p class="record" id="record"></p>
-    <p class="guide">두더지가 올라온 쪽 바닥을 옆으로 밟아 잡아요</p>
+    <p class="howto">두더지가 올라온 쪽 바닥을 옆으로 밟아 잡아요</p>
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>

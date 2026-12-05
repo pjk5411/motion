@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#05060f">
 <script src="../shared/embed.js"></script>
 <title>배구 모션 게임</title>
+<link rel="stylesheet" href="../shared/game-common.css">
 <style>
  @keyframes blink{0%,100%{opacity:1;text-shadow:0 0 14px #c78bff}50%{opacity:.4;text-shadow:none}}
 .blink{animation:blink 1s ease-in-out infinite}
@@ -96,30 +97,6 @@
   #toast.show{opacity:1}
 
 
-  /* ---------- 첫 화면: 다른 모션 게임(shared/game-common.css)과 같은 모양 ---------- */
-  body{--ui:1;--rem:clamp(20px,calc(min(100vw,100vh)*.03*var(--ui)),34px)}
-  #startScreen{font-size:var(--rem);gap:.45rem;padding:calc(.5rem + env(safe-area-inset-top)) 1rem calc(4.6rem + env(safe-area-inset-bottom));
-    background:linear-gradient(rgba(63,214,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(63,214,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(63,214,255,.18),transparent 55%),#06080f;overflow:hidden}
-  #startScreen .sbody{zoom:.88;display:flex;flex-direction:column;align-items:center;gap:.45rem;width:100%}
-  @media (max-height:700px){#startScreen .sbody{zoom:.74}}
-  #startScreen h1{font-size:2rem;font-weight:900;line-height:1.2;letter-spacing:0;color:#fff;text-shadow:0 0 .8rem #3fd6ff}
-  #startScreen h1 span{color:inherit}
-  #startScreen .sub{font-size:1.05rem;color:#fff;opacity:.9}
-  #startScreen .label{font-size:1.35rem;font-weight:900;color:#3fd6ff}
-  #startScreen .hint{font-size:1.1rem;line-height:1.4;color:#fff;max-width:92vw}
-  #startScreen .row{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;align-items:center}
-  #startScreen .chip{font:inherit;font-size:1.3rem;font-weight:900;color:#3fd6ff;background:rgba(63,214,255,.06);border:1.5px solid #3fd6ff;
-    border-radius:.8rem;padding:.4rem .75rem;box-shadow:0 0 .5rem rgba(63,214,255,.25);cursor:pointer;white-space:nowrap}
-  #startScreen .chip.on{background:#3fd6ff;color:#031018;box-shadow:0 0 .9rem rgba(63,214,255,.6)}
-  #startScreen .chip.ghost{font-size:1.15rem;padding:.5rem 1.1rem}
-  #startScreen .go{font:inherit;font-size:1.6rem;font-weight:900;letter-spacing:.04em;color:#031018;background:#3fd6ff;border:0;
-    border-radius:.9rem;padding:.7rem 2.2rem;box-shadow:0 0 1.1rem rgba(63,214,255,.65);cursor:pointer}
-  #startScreen .go:active{transform:scale(.97)}
-  #startScreen .go:disabled{background:#2a3446;color:#7d8aa3;box-shadow:none;opacity:1}
-  #startScreen .record{font-size:1.05rem;font-weight:700;color:#ffd23f;min-height:1.4em}
-  #startScreen .guide{font-size:1.2rem;font-weight:900;color:#ffd23f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    max-width:94vw;text-shadow:0 .12rem 0 #05071a}
-  #startScreen .err{font-size:1rem}
   body:has(#startScreen.show) .privacy{display:none}
 
   /* ---------- 결과 화면 ---------- */
@@ -150,10 +127,10 @@
   <div class="box" id="bStage"><b id="prog">0/5</b><small id="stageLbl">STAGE 1</small></div>
 </div>
 
-<div class="screen show" id="startScreen">
+<div class="screen show first" id="startScreen">
   <div class="sbody">
     <h1>배구</h1>
-    <p class="sub">1인 전용 · 팔·상체 · 스파이크와 리시브</p>
+    <p class="sub">팔 · 상체</p>
     <div class="label">어떤 기기로 하나요?</div>
     <div class="row" id="devs">
       <button class="chip" data-d="phone">폰</button>
@@ -162,13 +139,11 @@
       <button class="chip" data-d="tv">TV</button>
     </div>
     <p class="hint" id="devHint"></p>
-    <button class="go" id="btnCam">시작하기</button>
-    <div class="row">
-      <button class="chip ghost resetbtn" style="display:none">기록 지우기</button>
-    </div>
+    <button class="btn" id="btnCam">시작하기</button>
+    <div class="row"><button class="chip ghost resetbtn keep" id="startReset">기록 지우기</button></div>
     <p class="record" id="bestStart"></p>
     <div class="err" id="err"></div>
-    <p class="guide">링 안에 공이 들어오면 손으로 맞혀요</p>
+    <p class="howto">링 안에 공이 들어오면 손으로 맞혀요</p>
   </div>
 </div>
 
@@ -428,7 +403,7 @@ function bestText(){ const b = getBest(); return b.score ? `🏆 최고 기록 $
 function refreshBest(){
   const has = getBest().score > 0;
   $('bestStart').textContent = bestText();
-  document.querySelectorAll('.resetbtn').forEach(b => { b.style.display = has ? '' : 'none'; });
+  document.querySelectorAll('.resetbtn:not(.keep)').forEach(b => { b.style.display = has ? '' : 'none'; });
 }
 let resetArm = 0;
 const paintReset = t => document.querySelectorAll('.resetbtn').forEach(b => { b.textContent = t; });
