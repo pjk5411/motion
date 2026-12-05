@@ -20,8 +20,9 @@
   video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
 
   .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
-    gap:14px;padding:24px;text-align:center;background:rgba(5,6,15,.8);z-index:10}
+    gap:14px;padding:24px;text-align:center;z-index:10}
   .screen.show{display:flex}
+  #turnScreen,#overScreen,#pauseScreen{background:rgba(5,6,15,.8)}
   h1{margin:0;font-size:32px;letter-spacing:-.5px}
   h1 span{color:#c78bff}
   p{margin:0;line-height:1.5;color:#c9cbe0;font-size:15px}
@@ -58,17 +59,8 @@
   #combo.show{opacity:1}
 
   /* ---------- 준비 화면 ---------- */
-  #readyBar{position:fixed;left:0;right:0;bottom:0;padding:18px 20px calc(56px + env(safe-area-inset-bottom));
-    display:none;flex-direction:column;align-items:center;gap:11px;z-index:8;
-    background:linear-gradient(transparent,rgba(5,6,15,.94) 38%)}
-  #readyBar.show{display:flex}
-  #readyMsg{font-size:17px;font-weight:900;color:#fff;text-align:center;line-height:1.4;max-width:92vw;
-    padding:10px 18px;border-radius:16px;border:2px solid rgba(255,255,255,.6);letter-spacing:-.2px;
-    background:linear-gradient(110deg,#7c3aed,#ec4899,#f59e0b,#7c3aed);background-size:300% 100%;
-    text-shadow:0 0 8px rgba(255,255,255,.75),0 2px 0 rgba(0,0,0,.4);
-    animation:neonPulse 1.1s ease-in-out infinite,neonSlide 3s linear infinite}
-  #readyMsg.ok{background:linear-gradient(110deg,#059669,#22c55e,#84cc16,#059669);background-size:300% 100%;
-    animation:neonPulse .8s ease-in-out infinite,neonSlide 2s linear infinite}
+  #readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
+  #readyMsg{font-size:1.5rem;font-weight:900;line-height:1.35;color:#fff;text-align:center}
   @keyframes neonPulse{
     0%,100%{transform:scale(1);box-shadow:0 0 10px 2px rgba(168,85,247,.55),0 0 26px rgba(236,72,153,.35)}
     50%{transform:scale(1.06);box-shadow:0 0 22px 6px rgba(168,85,247,.95),0 0 48px 12px rgba(236,72,153,.6)}}
@@ -98,7 +90,7 @@
   #toast.show{opacity:1}
 
 
-  body:has(#startScreen.show) .privacy{display:none}
+  body:has(#start.show) .privacy{display:none}
 
   /* ---------- 결과 화면 ---------- */
   .stat{display:flex;gap:26px;justify-content:center;font-size:14px;color:#c9cbe0}
@@ -128,7 +120,7 @@
   <div class="box" id="bStage"><b id="prog">0/5</b><small id="stageLbl">STAGE 1</small></div>
 </div>
 
-<div class="screen show first" id="startScreen">
+<div class="screen show first" id="start">
   <div class="sbody">
     <h1>배구</h1>
     <p class="sub">팔 · 상체</p>
@@ -140,20 +132,21 @@
       <button class="chip" data-d="tv">TV</button>
     </div>
     <p class="hint" id="devHint"></p>
-    <button class="btn" id="btnCam">시작하기</button>
-    <div class="row"><button class="chip ghost resetbtn keep" id="startReset">기록 지우기</button></div>
-    <p class="record" id="bestStart"></p>
-    <div class="err" id="err"></div>
+    <button class="btn" id="goBtn">시작하기</button>
+    <div class="row"><button class="chip ghost resetbtn keep" id="resetBtn">기록 지우기</button></div>
+    <p class="record" id="record"></p>
     <p class="howto">링 안에 공이 들어오면 손으로 맞혀요</p>
   </div>
 </div>
 
-<div id="readyBar">
-  <div id="readyMsg">몸을 인식하는 중…</div>
-  <div id="zoomHint">🔍 오른쪽 아래 ⛶ 버튼으로 화면을 크게 키워 주세요</div>
-  <div class="row2">
-    <button class="btn ghost" id="btnFlip">카메라 전환</button>
-    <button class="btn" id="btnStart" disabled>게임 시작</button>
+<div class="screen" id="calib">
+  <div id="readyBar" class="glass">
+    <div id="readyMsg">카메라와 몸 인식을 준비하고 있어요…</div>
+    <div class="row2">
+      <button class="btn ghost" id="btnFlip">카메라 전환</button>
+      <button class="btn ghost" id="calibBack">메뉴</button>
+      <button class="btn" id="btnStart" disabled>게임 시작</button>
+    </div>
   </div>
 </div>
 
@@ -403,7 +396,7 @@ function saveBest(sc, stg){
 function bestText(){ const b = getBest(); return b.score ? `🏆 최고 기록 ${b.score}점 · STAGE ${b.stage}` : ''; }
 function refreshBest(){
   const has = getBest().score > 0;
-  $('bestStart').textContent = bestText();
+  $('record').textContent = bestText();
   document.querySelectorAll('.resetbtn:not(.keep)').forEach(b => { b.style.display = has ? '' : 'none'; });
 }
 let resetArm = 0;
@@ -453,31 +446,44 @@ async function loadModel(){
   catch(e){ landmarker = await make('CPU'); }
 }
 
-$('btnCam').addEventListener('click', async () => {
-  const btn = $('btnCam'), err = $('err');
+/* 화면 전환: 시작 → 준비(calib) → 게임. 다른 게임과 같은 흐름 */
+function showCalib(){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+  $('calib').classList.add('show');
+}
+let rdyOn = false, rdyEnd = 0, loopOn = false;   // 준비 완료 후 4초 카운트다운 상태
+$('goBtn').addEventListener('click', async () => {
+  const btn = $('goBtn');
   initAudio();
-  err.textContent = ''; btn.disabled = true; btn.textContent = '카메라 연결 중…';
+  btn.disabled = true; btn.textContent = '카메라 연결 중…';
   if (!isFS() && reqFS) { try { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => {}); } catch(e){} }
   try {
     await startCamera();                       // 버튼을 누른 직후에 호출해야 아이폰에서도 허용 팝업이 떠요
     btn.textContent = 'AI 모델 불러오는 중…';
     if (!landmarker) await loadModel();
-    $('startScreen').classList.remove('show');
-    $('readyBar').classList.add('show');
-    state = 'ready';
-    requestAnimationFrame(loop);
+    btn.disabled = false; btn.textContent = '시작하기';
+    showCalib();
+    state = 'ready'; bodyStable = 0; rdyOn = false;
+    if (!loopOn){ loopOn = true; requestAnimationFrame(loop); }
   } catch(e){
     console.error(e);
     btn.disabled = false; btn.textContent = '시작하기';
-    err.textContent = (e && e.name === 'NotAllowedError')
+    toast((e && e.name === 'NotAllowedError')
       ? '카메라 권한이 거부됐어요. 브라우저 설정에서 카메라를 허용해 주세요.'
-      : '시작하지 못했어요: ' + (e && e.message ? e.message : e);
+      : '시작하지 못했어요: ' + (e && e.message ? e.message : e));
   }
 });
 
 $('btnFlip').addEventListener('click', async () => {
   facing = facing === 'user' ? 'environment' : 'user';
   try { await startCamera(); } catch(e){ facing = facing === 'user' ? 'environment' : 'user'; }
+});
+$('calibBack').addEventListener('click', () => {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  state = 'idle'; bodyStable = 0; rdyOn = false;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+  $('start').classList.add('show');
+  refreshBest();
 });
 
 /* ---------- 화면 좌표 변환 (카메라 영상을 화면에 꽉 채워 그림) ---------- */
@@ -571,7 +577,8 @@ document.querySelectorAll('#pcount .seg').forEach(b => b.addEventListener('click
 }));
 paintPlayers();
 
-function startPlayer(p){
+// fromReady: 준비 화면에서 바로 시작 (4초 카운트다운은 준비 화면에서 이미 했음)
+function startPlayer(p, fromReady){
   initAudio();
   curP = p;
   score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0; hearts = CFG.MAX_HEARTS; stageIdx = 0; stageOk = 0;
@@ -579,20 +586,21 @@ function startPlayer(p){
   joinedT = 0; hist[15].length = 0; hist[16].length = 0;
   const badge = $('pBadge'); badge.textContent = (p + 1) + 'P'; badge.style.color = PCOL[p];
   updateHud();
-  ['readyBar', 'turnScreen', 'overScreen'].forEach(id => $(id).classList.remove('show'));
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
   $('hud').classList.add('show');
-  cdT = 3.99; lastCd = 0; state = 'countdown';
+  if (fromReady){ rdyOn = false; beginStage(); }
+  else { cdT = 3.99; lastCd = 0; state = 'countdown'; }
 }
 function beginStage(){
   stageOk = 0; balls = []; fx = []; spawnT = 1.0; introT = 2.3; lastType = 'receive';
   state = 'intro'; updateHud(); play('stage');
 }
 
-$('btnStart').addEventListener('click', () => { players = []; startPlayer(0); });
+$('btnStart').addEventListener('click', () => { players = []; startPlayer(0, true); });
 $('btnNext').addEventListener('click', () => startPlayer(curP + 1));
-$('btnAgain').addEventListener('click', () => { players = []; startPlayer(0); });
+$('btnAgain').addEventListener('click', () => { players = []; startPlayer(0, true); });
 $('btnMenu').addEventListener('click', () => {
-  $('overScreen').classList.remove('show'); $('readyBar').classList.add('show'); state = 'ready'; bodyStable = 0;
+  showCalib(); state = 'ready'; bodyStable = 0; rdyOn = false;
 });
 
 /* ---------- 일시정지 / 게임 나가기 ---------- */
@@ -612,9 +620,8 @@ function exitToMenu(){
   setPause(false);
   players = []; balls = []; fx = []; lostT = 0; heartFlash = 0;
   $('hud').classList.remove('show');
-  ['turnScreen', 'overScreen'].forEach(id => $(id).classList.remove('show'));
-  $('readyBar').classList.add('show');
-  state = 'ready'; bodyStable = 0; refreshBest();
+  showCalib();
+  state = 'ready'; bodyStable = 0; rdyOn = false; refreshBest();
 }
 $('btnPause').addEventListener('click', () => setPause(true));
 $('btnResume').addEventListener('click', () => setPause(false));
@@ -1008,10 +1015,19 @@ function loop(now){
     const good = bodyOK();
     bodyStable = good ? bodyStable + fdt : Math.max(0, bodyStable - fdt * 1.5);     // 잠깐 놓쳐도 바로 0이 되지 않게
     const msg = $('readyMsg'), btn = $('btnStart');
-    msg.classList.toggle('ok', bodyStable > 0.8);
-    if (bodyStable > 0.8){ setText(msg, '✅ 좋아요! 시작 버튼을 눌러 주세요'); btn.disabled = false; }
-    else if (bodyStable > 0.15){ setText(msg, '자세를 유지해 주세요…'); btn.disabled = true; }
-    else { setText(msg, '2~3걸음 뒤로 물러나 머리~다리가 보이게 서 주세요'); btn.disabled = true; }
+    btn.disabled = bodyStable <= 0.8;
+    if (bodyStable > 1.2){                       // 자세가 안정되면 4초 뒤 자동 시작 (다른 게임과 같음)
+      const now = performance.now();
+      if (!rdyOn){ rdyOn = true; rdyEnd = now + 4000; }
+      const left = Math.ceil((rdyEnd - now) / 1000);
+      if (left <= 0) startPlayer(0, true);
+      else setText(msg, `좋아요! ${left}초 뒤에 시작해요`);
+    } else {
+      rdyOn = false;
+      if (bodyStable > 0.8) setText(msg, '좋아요! 그대로 있어 주세요');
+      else if (bodyStable > 0.15) setText(msg, '자세를 유지해 주세요…');
+      else setText(msg, '2~3걸음 뒤로 물러나 머리~다리가 보이게 서 주세요');
+    }
   } else if (state === 'countdown'){
     cdT -= fdt;
     const n = Math.ceil(cdT);
