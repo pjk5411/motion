@@ -24,9 +24,9 @@
   h1 span{color:#c78bff}
   p{margin:0;line-height:1.5;color:#c9cbe0;font-size:15px}
   .btn{border:0;border-radius:18px;padding:16px 34px;font-size:19px;font-weight:800;color:#fff;
-    background:#00e5ff;color:#031018;box-shadow:0 0 18px rgba(0,229,255,.6);cursor:pointer}
+    background:#3fd6ff;color:#031018;box-shadow:0 0 18px rgba(63,214,255,.6);cursor:pointer}
   .btn:disabled{opacity:.4;box-shadow:none}
-  .btn.ghost{background:rgba(0,229,255,.08);color:#00e5ff;border:1.5px solid #00e5ff;box-shadow:0 0 10px rgba(0,229,255,.3);font-size:15px;padding:11px 20px;font-weight:700}
+  .btn.ghost{background:rgba(63,214,255,.08);color:#3fd6ff;border:1.5px solid #3fd6ff;box-shadow:0 0 10px rgba(63,214,255,.3);font-size:15px;padding:11px 20px;font-weight:700}
   .best{color:#ffd54a;font-weight:700}
   .err{color:#ff7b8a;font-size:14px;min-height:20px}
   #btnPause{position:fixed;top:calc(88px + env(safe-area-inset-top));right:14px;z-index:30;display:none}
@@ -83,9 +83,9 @@
 
   /* ---------- 모서리 아이콘 버튼 (소리 / 전체화면) ---------- */
   .corner{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:8px}
-  .iconbtn{width:40px;height:40px;padding:0;border-radius:10px;display:grid;place-items:center;cursor:pointer;border:1px solid #00e5ff;
-    background:rgba(0,229,255,.1);color:#00e5ff;box-shadow:0 0 12px rgba(0,229,255,.4)}
-  .iconbtn:active{background:rgba(0,229,255,.3)}
+  .iconbtn{width:40px;height:40px;padding:0;border-radius:10px;display:grid;place-items:center;cursor:pointer;border:1px solid #3fd6ff;
+    background:rgba(63,214,255,.1);color:#3fd6ff;box-shadow:0 0 12px rgba(63,214,255,.4)}
+  .iconbtn:active{background:rgba(63,214,255,.3)}
   .iconbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .iconbtn.off{color:#ff4d6d;border-color:#ff4d6d;background:rgba(255,77,109,.1);box-shadow:0 0 12px rgba(255,77,109,.4)}
   .privacy{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:14px;right:96px;text-align:left;
@@ -99,21 +99,21 @@
   /* ---------- 첫 화면: 다른 모션 게임(shared/game-common.css)과 같은 모양 ---------- */
   body{--ui:1;--rem:clamp(20px,calc(min(100vw,100vh)*.03*var(--ui)),34px)}
   #startScreen{font-size:var(--rem);gap:.45rem;padding:calc(.5rem + env(safe-area-inset-top)) 1rem calc(4.6rem + env(safe-area-inset-bottom));
-    background:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(0,229,255,.18),transparent 55%),#06080f;overflow:hidden}
+    background:linear-gradient(rgba(63,214,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(63,214,255,.06) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(circle at 50% 0,rgba(63,214,255,.18),transparent 55%),#06080f;overflow:hidden}
   #startScreen .sbody{zoom:.88;display:flex;flex-direction:column;align-items:center;gap:.45rem;width:100%}
   @media (max-height:700px){#startScreen .sbody{zoom:.74}}
-  #startScreen h1{font-size:2rem;font-weight:900;line-height:1.2;letter-spacing:0;color:#fff;text-shadow:0 0 .8rem #00e5ff}
+  #startScreen h1{font-size:2rem;font-weight:900;line-height:1.2;letter-spacing:0;color:#fff;text-shadow:0 0 .8rem #3fd6ff}
   #startScreen h1 span{color:inherit}
   #startScreen .sub{font-size:1.05rem;color:#fff;opacity:.9}
-  #startScreen .label{font-size:1.35rem;font-weight:900;color:#00e5ff}
+  #startScreen .label{font-size:1.35rem;font-weight:900;color:#3fd6ff}
   #startScreen .hint{font-size:1.1rem;line-height:1.4;color:#fff;max-width:92vw}
   #startScreen .row{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;align-items:center}
-  #startScreen .chip{font:inherit;font-size:1.3rem;font-weight:900;color:#00e5ff;background:rgba(0,229,255,.06);border:1.5px solid #00e5ff;
-    border-radius:.8rem;padding:.4rem .75rem;box-shadow:0 0 .5rem rgba(0,229,255,.25);cursor:pointer;white-space:nowrap}
-  #startScreen .chip.on{background:#00e5ff;color:#031018;box-shadow:0 0 .9rem rgba(0,229,255,.6)}
+  #startScreen .chip{font:inherit;font-size:1.3rem;font-weight:900;color:#3fd6ff;background:rgba(63,214,255,.06);border:1.5px solid #3fd6ff;
+    border-radius:.8rem;padding:.4rem .75rem;box-shadow:0 0 .5rem rgba(63,214,255,.25);cursor:pointer;white-space:nowrap}
+  #startScreen .chip.on{background:#3fd6ff;color:#031018;box-shadow:0 0 .9rem rgba(63,214,255,.6)}
   #startScreen .chip.ghost{font-size:1.15rem;padding:.5rem 1.1rem}
-  #startScreen .go{font:inherit;font-size:1.6rem;font-weight:900;letter-spacing:.04em;color:#031018;background:#00e5ff;border:0;
-    border-radius:.9rem;padding:.7rem 2.2rem;box-shadow:0 0 1.1rem rgba(0,229,255,.65);cursor:pointer}
+  #startScreen .go{font:inherit;font-size:1.6rem;font-weight:900;letter-spacing:.04em;color:#031018;background:#3fd6ff;border:0;
+    border-radius:.9rem;padding:.7rem 2.2rem;box-shadow:0 0 1.1rem rgba(63,214,255,.65);cursor:pointer}
   #startScreen .go:active{transform:scale(.97)}
   #startScreen .go:disabled{background:#2a3446;color:#7d8aa3;box-shadow:none;opacity:1}
   #startScreen .record{font-size:1.05rem;font-weight:700;color:#ffd23f;min-height:1.4em}
@@ -152,8 +152,8 @@
 
 <div class="screen show" id="startScreen">
   <div class="sbody">
+    <h1>배구</h1>
     <p class="sub">1인 전용 · 팔·상체 · 스파이크와 리시브</p>
-    <h1>배구 모션 게임</h1>
     <div class="label">어떤 기기로 하나요?</div>
     <div class="row" id="devs">
       <button class="chip" data-d="phone">폰</button>
