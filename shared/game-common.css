@@ -1,0 +1,61 @@
+/* ==========================================================
+   공통 게임 스타일 (모든 모션 게임이 함께 씀)
+   - 색·버튼·패널·HUD 박스·오른쪽 하단 아이콘·한 줄 안내 문구
+   - 게임마다 바뀌는 배치만 각 게임 파일에 둡니다.
+   ========================================================== */
+:root{
+  --ink:#05071a; --navy:#161b44; --navy2:#23307a;
+  --cy:#3fd6ff; --yel:#ffd23f; --red:#ff4d6d; --grn:#6bf178;
+  --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
+  --ui:1;
+}
+/* 글자 기준: 폰 약 20px, 태블릿·노트북 22~27px, TV 최대 34px */
+html{font-size:clamp(20px, calc(min(100vw,100vh) * .03 * var(--ui)), 34px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#060a1c;color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  user-select:none;font-size:1rem}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:1rem}
+.screen.on{display:flex}
+.hidden{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center}
+.label{font-size:1.35rem;font-weight:900;color:var(--yel)}
+.hint{font-size:1.1rem;line-height:1.4;color:#fff;max-width:92vw}
+
+/* 패널: 남색 바탕 + 흰 테두리 + 아래 그림자 */
+.glass{background:var(--navy);border:4px solid #fff;border-radius:1.3rem;box-shadow:0 .45rem 0 var(--ink)}
+
+/* 버튼 */
+.btn{font:inherit;font-size:1.6rem;font-weight:900;color:var(--ink);background:var(--yel);
+  border:4px solid var(--ink);border-radius:999px;padding:.7rem 2.2rem;box-shadow:0 .4rem 0 var(--ink);cursor:pointer}
+.btn:active{transform:translateY(.2rem);box-shadow:0 .2rem 0 var(--ink)}
+.btn:disabled{background:#5a6080;color:#b8bdd6;box-shadow:0 .4rem 0 var(--ink);cursor:default}
+.btn.ghost{background:var(--navy2);color:#fff;border-color:#fff;box-shadow:0 .35rem 0 var(--ink);font-size:1.25rem}
+.chip{font:inherit;font-size:1.3rem;font-weight:900;color:#fff;background:var(--navy2);
+  border:4px solid var(--ink);border-radius:999px;padding:.5rem 1.1rem;box-shadow:0 .3rem 0 var(--ink);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--cy);color:var(--ink)}
+.chip.ghost{font-size:1.15rem}
+
+/* 오른쪽 하단 아이콘 버튼 (배구와 같은 위치: ⏸ 👁 🔊 ⛶) */
+.ibtn{font:inherit;width:3.1rem;height:3.1rem;border-radius:1rem;display:grid;place-items:center;padding:0;
+  background:var(--navy);border:4px solid #fff;box-shadow:0 .3rem 0 var(--ink);font-size:1.6rem;color:#fff;cursor:pointer}
+.ibtn.off{opacity:.45}
+.corner{position:fixed;right:1rem;bottom:calc(1rem + var(--sab));display:flex;gap:.6rem;z-index:6}
+
+/* 점수 박스 · 스테이지 박스 (배구 HUD와 같은 규격: 왼쪽 점수, 오른쪽 단계) */
+.hud-box{padding:.35rem .9rem;text-align:center;min-width:5.6rem}
+.hud-box b{display:block;font-size:2rem;font-weight:900;line-height:1.1;color:#fff}
+.hud-box small{display:block;font-size:.95rem;font-weight:900;letter-spacing:.12em;color:var(--yel)}
+
+/* 한 줄 안내 문구 (모든 게임 공통: 노란 글씨, 한 줄, 넘치면 …) */
+.guide{font-size:1.2rem;font-weight:900;color:var(--yel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:94vw;text-shadow:0 .12rem 0 var(--ink)}
+
+/* 알림 / 일시정지 / 결과 */
+#toast{position:fixed;left:50%;bottom:calc(5.5rem + var(--sab));transform:translateX(-50%);z-index:40;max-width:88vw;
+  padding:.8rem 1.2rem;font-size:1.3rem;line-height:1.4;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;
+  background:var(--navy);border:4px solid #fff;border-radius:1rem;box-shadow:0 .35rem 0 var(--ink)}
+#toast.show{opacity:1}
+.overlay{position:fixed;inset:0;background:rgba(4,6,15,.72);display:flex;align-items:center;justify-content:center;z-index:9;padding:1rem}
+.panel{padding:1.3rem;width:min(94vw,44rem);max-height:92vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:.9rem}
+.panel h2{font-size:2.3rem}
