@@ -273,6 +273,7 @@ let fit = 'contain';
 let soundOn = localStorage.getItem('pf-sound') !== 'off';
 let landmarker = null, lmN = 0, stream = null, running = false, loopId = 0;
 let allPoses = [], screen = 'start';
+let calibLatched = false, calibReadyAt = 0;
 let phase = '', phaseStart = 0, pausedAt = 0, paused = false, lastT = -1, lastNow = 0, calibHold = 0;
 let round = 0, deck = [], card = null, kind = 'normal', pickOpts = [], ema = [], roundMax = [];
 let history = [], combo = [], lastCx = [], lastCount = 0;
@@ -544,24 +545,36 @@ function frame(now, my) {
 /* ---------- 몸 위치 맞추기 ---------- */
 function calibTick(now) {
   const dt = Math.min(100, now - lastNow); lastNow = now;
-  const st = allPoses.map(bodyState);
-  const ok = st.filter(x => x === 'ok').length;
-  let msg;
-  if (!allPoses.length) msg = '몸이 안 보여요. 카메라 앞에서 상반신을 보여 주세요.';
-  else if (ok >= mode) msg = '좋아요! 준비되면 게임 시작을 눌러 주세요.';
-  else if (st.includes('feet')) msg = '발끝이 화면 밖이에요. 조금 뒤로 물러나 주세요.';
-  else if (st.includes('hand')) msg = '양손이 화면 안에 들어오게 해 주세요.';
-  else if (st.includes('far')) msg = '조금 더 가까이 와 주세요.';
-  else if (st.includes('near')) msg = '조금 뒤로 물러나 주세요.';
-  else msg = `${mode}명 모두 상반신이 보여야 해요. (지금 ${ok}명)`;
-  calibHold = ok >= mode ? calibHold + dt : 0;
-  $('#readyMsg').textContent = msg;
-  $('#calibGo').disabled = calibHold < 800;
+  // 한 번 준비 완료되면 계속 유지: 뒤로 물러나도 버튼이 꺼지지 않음
+  if (!calibLatched) {
+    const st = allPoses.map(bodyState);
+    const ok = st.filter(x => x === 'ok').length;
+    calibHold = ok >= mode ? calibHold + dt : 0;
+    if (calibHold >= 800) { calibLatched = true; calibReadyAt = now; }
+    let msg;
+    if (!allPoses.length) msg = '몸이 안 보여요. 카메라 앞에서 상반신을 보여 주세요.';
+    else if (ok >= mode) msg = '좋아요! 발끝까지 보이는 위치에서 잠시 멈춰 주세요.';
+    else if (st.includes('feet')) msg = '발끝이 화면 밖이에요. 조금 뒤로 물러나 주세요.';
+    else if (st.includes('hand')) msg = '양손이 화면 안에 들어오게 해 주세요.';
+    else if (st.includes('far')) msg = '조금 더 가까이 와 주세요.';
+    else if (st.includes('near')) msg = '조금 뒤로 물러나 주세요.';
+    else msg = `${mode}명 모두 상반신이 보여야 해요. (지금 ${ok}명)`;
+    if (!calibLatched) {
+      $('#readyMsg').textContent = msg;
+      $('#calibGo').disabled = true;
+      return;
+    }
+  }
+  // 준비 완료 상태: 4초 뒤 자동 시작 (버튼을 누르면 바로 시작)
+  const left = Math.max(0, 4 - (now - calibReadyAt) / 1000);
+  $('#readyMsg').textContent = `준비 완료! ${Math.ceil(left)}초 뒤에 자동으로 시작해요 (그 자리에서 기다리세요)`;
+  $('#calibGo').disabled = false;
+  if (left <= 0) startGame();
 }
 
 async function enterCalib() {
   show('calib');
-  calibHold = 0; $('#calibGo').disabled = true;
+  calibHold = 0; calibLatched = false; $('#calibGo').disabled = true;
   $('#readyMsg').textContent = '카메라와 인식 모델을 준비하고 있어요…';
   try {
     await ensureCamera();
@@ -617,6 +630,7 @@ function renderCard(c = card) {
 function setRoundLabel() { $('#roundNum').textContent = `${round}/10`; }
 
 function startGame() {
+  calibLatched = false;
   show('game');
   $('#game').classList.add('on');
   paused = false; $('#pauseOverlay').classList.add('hidden');
