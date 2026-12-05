@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>두더지 발 잡기</title>
 <script src="../shared/embed.js"></script>
+<script src="../shared/feedback.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
 /* ===== 두더지 발 잡기 전용 배치 (색·버튼·패널·HUD 박스·아이콘 버튼·안내 문구는 shared/game-common.css) ===== */
@@ -61,7 +62,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <button class="btn" id="goBtn">시작하기</button>
     <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
     <p class="record" id="record"></p>
-    <p class="howto">두더지가 올라온 쪽 바닥을 옆으로 밟아 잡아요</p>
+    <p class="howto">두더지는 옆으로 밟아 잡고, 병아리는 밟지 마세요</p>
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>
@@ -131,7 +132,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
       <button class="btn" id="againBtn">다시 하기</button>
       <button class="btn ghost" id="menuBtn">처음으로</button>
     </div>
-    <a class="btn ghost" href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=%EB%91%90%EB%8D%94%EC%A7%80%20%EB%B0%9C%20%EC%9E%A1%EA%B8%B0" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
+    <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=%EB%91%90%EB%8D%94%EC%A7%80%20%EB%B0%9C%20%EC%9E%A1%EA%B8%B0" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
   </div>
 </section>
 
@@ -163,10 +164,12 @@ const PROFILES = {
 let prof = PROFILES.phone;
 
 /* 단계별 속도 (ms): gap = 두더지가 사라진 뒤 다음이 나오기까지, stay = 올라와 있는 시간 */
-const stageGap  = s => Math.max(450, 1600 - (s - 1) * 170);
-const stageStay = s => Math.max(900, 2600 - (s - 1) * 260);
+const stageGap  = s => Math.max(330, 1600 - (s - 1) * 190);
+const stageStay = s => Math.max(650, 2600 - (s - 1) * 290);
 /* 점수: 잡을 때마다 1점 + 연속 보너스 (콤보 2~3은 +1, 4~5는 +2, 6 이상 +3 추가 가능) */
 const catchPts = c => 1 + Math.min(3, Math.floor((c - 1) / 2));
+const CHICK_PENALTY = 3;      // 병아리를 밟으면 감점
+const CHICK_CHANCE = 0.25;    // 2단계부터 나오는 확률
 
 const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const SCALE = [0, 2, 4, 5, 7, 9, 11];
@@ -184,7 +187,7 @@ let G = {ox: 0, oy: 0, dw: 1, dh: 1, m: true};
 let actx = null, musicTimers = [], toastT = 0, resetArmed = 0;
 
 /* 한 판 상태 */
-let gt = 0, timeLeft = PLAY_SEC * 1000, stage = 1, stageCatches = 0;
+let gt = 0, timeLeft = PLAY_SEC * 1000, stageT = 0, warnUntil = 0, stage = 1, stageCatches = 0;
 let score = 0, catches = 0, combo = 0, maxCombo = 0;
 let mole = null, nextSpawn = 0, lastSide = null, prevZone = [null, null];
 let baseMsg = '', warnShown = false, fx = [];
@@ -456,10 +459,12 @@ function drawMole(m) {
   ctx.beginPath(); ctx.ellipse(cx, base, u * 1.3, u * 0.42, 0, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.rect(0, 0, cv.width, base); ctx.clip();
   const hy = base + u * 0.7 - u * 1.9 * e;
-  ctx.fillStyle = '#7a4f2a';
+  ctx.fillStyle = chick ? '#ffd23f' : '#7a4f2a';
   [[-0.75, -0.7], [0.75, -0.7]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(cx + dx * u, hy + dy * u, 0.3 * u, 0, Math.PI * 2); ctx.fill(); });
   const hg = ctx.createRadialGradient(cx - 0.35 * u, hy - 0.4 * u, 0.1 * u, cx, hy, 1.05 * u);
-  hg.addColorStop(0, '#e0a56c'); hg.addColorStop(.6, '#b17a45'); hg.addColorStop(1, '#6e4421');
+  const chick = m.kind === 'chick';
+  if (chick) { hg.addColorStop(0, '#fff6b0'); hg.addColorStop(.6, '#ffd23f'); hg.addColorStop(1, '#c99a00'); }
+  else { hg.addColorStop(0, '#e0a56c'); hg.addColorStop(.6, '#b17a45'); hg.addColorStop(1, '#6e4421'); }
   ctx.fillStyle = hg;
   ctx.beginPath(); ctx.arc(cx, hy, u, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.35)';
@@ -468,10 +473,15 @@ function drawMole(m) {
   [-0.38, 0.38].forEach(dx => { ctx.beginPath(); ctx.arc(cx + dx * u, hy - 0.15 * u, 0.2 * u, 0, Math.PI * 2); ctx.fill(); });
   ctx.fillStyle = '#05071a';
   [-0.38, 0.38].forEach(dx => { ctx.beginPath(); ctx.arc(cx + dx * u, hy - 0.12 * u, 0.09 * u, 0, Math.PI * 2); ctx.fill(); });
-  const ng = ctx.createRadialGradient(cx - 0.05 * u, hy + 0.2 * u, 0.02 * u, cx, hy + 0.25 * u, 0.24 * u);
-  ng.addColorStop(0, '#ffb3c7'); ng.addColorStop(1, '#e0507a');
-  ctx.fillStyle = ng;
-  ctx.beginPath(); ctx.ellipse(cx, hy + 0.25 * u, 0.2 * u, 0.14 * u, 0, 0, Math.PI * 2); ctx.fill();
+  if (chick) {
+    ctx.fillStyle = '#ff8c1a';
+    ctx.beginPath(); ctx.moveTo(cx - 0.22 * u, hy + 0.12 * u); ctx.lineTo(cx + 0.22 * u, hy + 0.12 * u); ctx.lineTo(cx, hy + 0.38 * u); ctx.closePath(); ctx.fill();
+  } else {
+    const ng = ctx.createRadialGradient(cx - 0.05 * u, hy + 0.2 * u, 0.02 * u, cx, hy + 0.25 * u, 0.24 * u);
+    ng.addColorStop(0, '#ffb3c7'); ng.addColorStop(1, '#e0507a');
+    ctx.fillStyle = ng;
+    ctx.beginPath(); ctx.ellipse(cx, hy + 0.25 * u, 0.2 * u, 0.14 * u, 0, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
   // 구멍 앞쪽 테두리
   ctx.save();
@@ -489,7 +499,7 @@ function drawFx() {
     ctx.globalAlpha = 1 - k;
     ctx.font = `900 ${Math.round(48 * S)}px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = 8 * S; ctx.strokeStyle = '#05071a'; ctx.fillStyle = '#ffd23f';
+    ctx.lineWidth = 8 * S; ctx.strokeStyle = '#05071a'; ctx.fillStyle = f.color || '#ffd23f';
     const y = f.y - 60 * S * k;
     ctx.strokeText(f.text, f.x, y); ctx.fillText(f.text, f.x, y);
     ctx.restore();
@@ -605,7 +615,7 @@ function startGame() {
   show('game');
   calibLatched = false;
   paused = false; $('#pauseOverlay').classList.add('hidden');
-  gt = 0; timeLeft = PLAY_SEC * 1000; stage = 1; stageCatches = 0;
+  gt = 0; stageT = 0; warnUntil = 0; timeLeft = PLAY_SEC * 1000; stage = 1; stageCatches = 0;
   score = 0; catches = 0; combo = 0; maxCombo = 0;
   mole = null; nextSpawn = 900; lastSide = null; prevZone = [null, null];
   warnShown = false; fx = [];
@@ -619,9 +629,12 @@ function spawn() {
   const opp = lastSide === 'L' ? 'R' : lastSide === 'R' ? 'L' : null;
   const side = opp && Math.random() < 0.7 ? opp : (Math.random() < 0.5 ? 'L' : 'R');
   lastSide = side;
-  mole = {side, age: 0, stay: stageStay(stage)};
-  baseMsg = `${SIDE[side]}에서 두더지 등장! ${SIDE[side]} 바닥으로 발을 옮겨 밟아요`;
-  if (!warnShown) showMsg(baseMsg);
+  const kind = stage >= 2 && Math.random() < CHICK_CHANCE ? 'chick' : 'mole';
+  mole = {side, age: 0, stay: stageStay(stage), kind};
+  baseMsg = kind === 'chick'
+    ? `${SIDE[side]}에 병아리가 나왔어요! 밟으면 ${CHICK_PENALTY}점 감점이에요`
+    : `${SIDE[side]}에서 두더지 등장! ${SIDE[side]} 바닥으로 발을 옮겨 밟아요`;
+  if (!warnShown && gt >= warnUntil) showMsg(baseMsg);
   beep(520, .08, 'sine');
 }
 
@@ -636,11 +649,24 @@ function onCatch() {
   nextSpawn = gt + stageGap(stage);
   baseMsg = combo >= 3 ? `${combo}연속! 잘 잡았어요` : '잘 잡았어요! 다음 두더지를 기다려요';
   if (stageCatches >= CATCH_PER_STAGE && stage < STAGE_MAX) {
-    stage += 1; stageCatches = 0;
+    stage += 1; stageCatches = 0; stageT = 0; timeLeft = PLAY_SEC * 1000;
     baseMsg = `${stage}단계! 두더지가 더 빨라져요`;
     playStageMusic(stage);
   }
-  if (!warnShown) showMsg(baseMsg);
+  if (!warnShown && gt >= warnUntil) showMsg(baseMsg);
+  setHud();
+}
+
+function onChick() {
+  const z = zoneRect(mole.side);
+  score = Math.max(0, score - CHICK_PENALTY); combo = 0;
+  fx.push({x: z.x + z.w / 2, y: z.y + z.h * 0.45, born: gt, text: `-${CHICK_PENALTY}`, color: '#ff4d6d'});
+  beep(180, .25, 'sawtooth');
+  mole = null;
+  nextSpawn = gt + stageGap(stage);
+  baseMsg = `병아리를 밟았어요! −${CHICK_PENALTY}점`;
+  warnUntil = gt + 1600;
+  showMsg(baseMsg, true);
   setHud();
 }
 
@@ -648,7 +674,7 @@ function onMiss() {
   mole = null; combo = 0;
   nextSpawn = gt + stageGap(stage);
   baseMsg = '놓쳤어요. 콤보만 끊기고 감점은 없어요';
-  if (!warnShown) showMsg(baseMsg);
+  if (!warnShown && gt >= warnUntil) showMsg(baseMsg);
   setHud();
 }
 
@@ -665,9 +691,10 @@ function gameTick(dt) {
   }
   if (warnShown) { warnShown = false; showMsg(baseMsg); }
 
-  gt += dt;
-  timeLeft = PLAY_SEC * 1000 - gt;
-  if (timeLeft <= 0) { finish(); return; }
+  gt += dt; stageT += dt;
+  timeLeft = PLAY_SEC * 1000 - stageT;          // 단계마다 30초
+  if (timeLeft <= 0) { finish(); return; }     // 한 단계 안에 6마리를 못 잡으면 끝
+  if (warnUntil && gt >= warnUntil) { warnUntil = 0; showMsg(baseMsg); }
   setTimeNum();
 
   // 발목 위치는 두더지가 없을 때도 항상 기록 (이전 판정이 남지 않게)
@@ -684,7 +711,7 @@ function gameTick(dt) {
   mole.age += dt;
   // 발목 점이 두더지 쪽 구역으로 "들어가는 순간"을 잡음 (옆으로 밟기)
   const caught = cur.some((z, k) => z === mole.side && before[k] !== z);
-  if (caught) onCatch();
+  if (caught) { if (mole.kind === 'chick') onChick(); else onCatch(); }
   else if (mole.age >= mole.stay) onMiss();
 }
 
@@ -693,7 +720,8 @@ function finish() {
   mole = null; paused = false;
   show('none');
   const rec = saveRecord();
-  $('#resSub').textContent = `이번 판 ${catches}마리 잡았어요 · 도달 단계 ${stage}`;
+  const cleared = stage >= STAGE_MAX && stageCatches >= CATCH_PER_STAGE;
+  $('#resSub').textContent = `${cleared ? '마지막 단계까지 클리어! ' : ''}이번 판 ${catches}마리 잡았어요 · 도달 단계 ${stage}`;
   $('#resScore').textContent = score;
   $('#resBest').textContent = rec.best;
   $('#resCombo').textContent = rec.bestCombo;
