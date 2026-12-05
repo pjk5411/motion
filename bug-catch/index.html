@@ -51,6 +51,13 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #stats div{background:var(--navy2);border:4px solid var(--ink);border-radius:1rem;padding:.5rem .3rem}
 #stats small{display:block;font-size:1rem;font-weight:900;color:var(--yel)}
 #stats b{font-size:2rem;font-weight:900}
+
+/* 최종 점수 크게 + 익충 경고 (화면 가장자리 빨간빛, 짧게) */
+.scorebig{display:flex;flex-direction:column;align-items:center;padding:.5rem 1rem;border:4px solid #fff;border-radius:1rem;background:var(--navy2);box-shadow:0 .3rem 0 var(--ink);min-width:60%}
+.scorebig small{font-size:1rem;font-weight:900;letter-spacing:.12em;color:var(--yel)}
+.scorebig b{font-size:3.4rem;font-weight:900;line-height:1.1;color:#fff}
+#warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,rgba(255,77,109,0) 45%,rgba(255,77,109,.6) 100%);transition:opacity .08s}
+#warnFlash.on{opacity:.45}
 </style>
 </head>
 <body>
@@ -138,6 +145,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 <section id="result" class="overlay" style="display:none">
   <div class="panel glass">
     <h2>미션 결과</h2>
+    <div class="scorebig"><small>최종 점수</small><b id="resScore">0</b></div>
     <div id="stats">
       <div><small>해충 잡음</small><b id="resPest">0</b></div>
       <div><small>익충 잡음</small><b id="resBen">0</b></div>
@@ -152,6 +160,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 </section>
 
 <div id="toast" class="glass hidden"></div>
+<div id="warnFlash"></div>
 
 <script type="module">
 import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
@@ -693,6 +702,7 @@ function finishGame() {
   g.state = 'over';
   stopMusic(); stopAllVoices(); g.bugs = [];
   saveRecord(g.score);
+  $('#resScore').textContent = g.score;
   $('#resPest').textContent = g.pest;
   $('#resBen').textContent = g.ben;
   $('#resCombo').textContent = g.bestCombo;
@@ -778,6 +788,12 @@ function checkHits() {
     if (ws.every(w => Math.hypot(w.x - b.x, w.y - b.y) < lim)) catchBug(b);
   }
 }
+let warnT = 0;
+function flashWarn() {
+  const el = $('#warnFlash');
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(warnT); warnT = setTimeout(() => el.classList.remove('on'), 320);
+}
 function catchBug(b) {
   b.dead = 1; b.deadT = 0; stopVoice(b);
   if (TYPES[b.type].pest) {
@@ -788,6 +804,7 @@ function catchBug(b) {
     beep(880, .1, 'sine');
   } else {
     g.ben++; g.combo = 0; g.score = Math.max(0, g.score - 20);
+    flashWarn();
     g.pops.push({x: b.x, y: b.y, t: 0, col: '#ff4d6d', txt: '-20 익충!'});
     beep(190, .3, 'sawtooth');
   }
