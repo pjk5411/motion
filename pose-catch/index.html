@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>포즈 따라잡기 · 친목 다지기</title>
+<style>
+:root{
+  --u:min(1vw,1vh);
+  --ui:1;
+  --s:calc(var(--u) * var(--ui));
+  --ink:#2b2140; --coral:#ff6b6b; --pink:#ff8fb1; --yellow:#ffd23f;
+  --shadow:0 calc(var(--s)*0.5) 0 rgba(43,33,64,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#1d1433;font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);user-select:none}
+video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center}
+.screen.on{display:flex}
+.dim{background:rgba(29,20,51,.6)}
+.hidden{display:none!important}
+
+#start{background:linear-gradient(160deg,#ffe3d8 0%,#ffd6e7 50%,#d7f5ee 100%);padding:calc(var(--s)*3);overflow:auto;gap:calc(var(--s)*1.4)}
+.logo{font-size:calc(var(--s)*9)}
+#start h1{font-size:calc(var(--s)*6.5);font-weight:900;letter-spacing:-0.02em}
+.sub{font-size:calc(var(--s)*2.2);opacity:.75}
+.row-label{font-size:calc(var(--s)*2.2);font-weight:800;margin-top:calc(var(--s)*0.6)}
+.row{display:flex;flex-wrap:wrap;gap:calc(var(--s)*1.2);justify-content:center;align-items:center}
+.chip{font:inherit;font-size:calc(var(--s)*2.3);font-weight:800;color:var(--ink);background:#fff;border:0;border-radius:999px;padding:calc(var(--s)*1.4) calc(var(--s)*2.4);box-shadow:var(--shadow);cursor:pointer}
+.chip.on{background:var(--coral);color:#fff}
+.chip.ghost{background:rgba(255,255,255,.6);box-shadow:none;font-size:calc(var(--s)*2)}
+.hint{font-size:calc(var(--s)*2);min-height:2.6em;max-width:90vw;line-height:1.5}
+.big-btn{font:inherit;font-size:calc(var(--s)*3.2);font-weight:900;color:#fff;background:linear-gradient(90deg,var(--coral),var(--pink));border:0;border-radius:999px;padding:calc(var(--s)*2) calc(var(--s)*5);box-shadow:var(--shadow);cursor:pointer}
+.big-btn:disabled{background:#c9c3d6;cursor:default}
+.record{font-size:calc(var(--s)*2);opacity:.8}
+
+#calib .top-panel{position:fixed;top:calc(var(--s)*2);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.93);border-radius:calc(var(--s)*2.5);padding:calc(var(--s)*1.5) calc(var(--s)*3);box-shadow:var(--shadow);min-width:min(90vw,calc(var(--s)*40))}
+.tp-title{font-size:calc(var(--s)*3);font-weight:900}
+.tp-msg{font-size:calc(var(--s)*2.3);margin-top:calc(var(--s)*.6);line-height:1.4}
+#calib .bottom-col{position:fixed;bottom:calc(var(--s)*2);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*1.2)}
+
+#topbar{position:fixed;top:calc(var(--s)*1.5);left:calc(var(--s)*1.5);right:calc(var(--s)*1.5);display:flex;justify-content:space-between;align-items:center;z-index:5}
+.pill{font:inherit;font-size:calc(var(--s)*2.2);font-weight:900;background:rgba(255,255,255,.93);color:var(--ink);border:0;border-radius:999px;padding:calc(var(--s)*1) calc(var(--s)*2.2);box-shadow:var(--shadow);cursor:pointer}
+#topbar .row{gap:calc(var(--s)*.8)}
+#cardBox{position:fixed;top:calc(var(--s)*7);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.94);border-radius:calc(var(--s)*2.5);padding:calc(var(--s)*1.2) calc(var(--s)*2.5);box-shadow:var(--shadow);min-width:calc(var(--s)*30);z-index:4}
+#cardE{font-size:calc(var(--s)*6)}
+#cardN{font-size:calc(var(--s)*3.2);font-weight:900}
+#cardD{font-size:calc(var(--s)*2);opacity:.8}
+#big{position:fixed;top:44%;left:50%;transform:translate(-50%,-50%);font-size:calc(var(--s)*12);font-weight:900;color:#fff;text-shadow:0 calc(var(--s)*0.6) 0 var(--coral),0 0 calc(var(--s)*2) rgba(0,0,0,.4);z-index:4;pointer-events:none;white-space:nowrap}
+#msg{position:fixed;bottom:calc(var(--s)*13);left:50%;transform:translateX(-50%);background:rgba(43,33,64,.88);color:#fff;font-size:calc(var(--s)*2.6);font-weight:900;padding:calc(var(--s)*1.2) calc(var(--s)*2.5);border-radius:calc(var(--s)*2);white-space:nowrap;z-index:4}
+#players{position:fixed;bottom:calc(var(--s)*1.5);left:calc(var(--s)*1.5);right:calc(var(--s)*1.5);display:flex;gap:calc(var(--s)*1.2);z-index:4}
+.pl{flex:1;background:rgba(255,255,255,.94);border-radius:calc(var(--s)*2);padding:calc(var(--s)*1.2);box-shadow:var(--shadow);font-size:calc(var(--s)*2)}
+.pl .nm{font-weight:900;font-size:calc(var(--s)*2.4)}
+.bar{height:calc(var(--s)*1.4);border-radius:999px;background:#eee;margin:calc(var(--s)*0.6) 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--c);transition:width .15s}
+
+.overlay{position:fixed;inset:0;background:rgba(29,20,51,.7);display:flex;align-items:center;justify-content:center;z-index:9}
+.panel{background:#fff;border-radius:calc(var(--s)*3);padding:calc(var(--s)*3);box-shadow:var(--shadow);max-width:90vw;max-height:90vh;overflow:auto}
+.panel h2{font-size:calc(var(--s)*3.4);font-weight:900;margin-bottom:calc(var(--s)*1.5)}
+.tlist{display:flex;flex-direction:column;gap:calc(var(--s)*1.2);margin-bottom:calc(var(--s)*2.5);align-items:stretch}
+.tcard{background:#fff;border-left:calc(var(--s)*1.2) solid var(--c);border-radius:calc(var(--s)*2);padding:calc(var(--s)*1.5) calc(var(--s)*2);text-align:left;box-shadow:var(--shadow);min-width:min(80vw,calc(var(--s)*44))}
+.tn{font-size:calc(var(--s)*2.8);font-weight:900}
+.tn span{font-size:calc(var(--s)*2);opacity:.7;margin-left:calc(var(--s)*1)}
+.tchips b{display:inline-block;margin:calc(var(--s)*.6) calc(var(--s)*.6) 0 0;padding:calc(var(--s)*.6) calc(var(--s)*1.4);background:#fff3c4;border-radius:999px;font-size:calc(var(--s)*2)}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted></video>
+<canvas id="c"></canvas>
+
+<section id="start" class="screen on">
+  <div class="logo">🤸</div>
+  <h1>포즈 따라잡기</h1>
+  <p class="sub">친목 다지기 · 몸으로 따라 하고 칭호 받기</p>
+  <div class="row-label">몇 명이서?</div>
+  <div class="row" id="modes">
+    <button class="chip on" data-n="1">1명 · 심심풀이</button>
+    <button class="chip" data-n="2">2명 대결</button>
+    <button class="chip" data-n="4">4명 (노트북·TV)</button>
+  </div>
+  <div class="row-label">어떤 기기로 하나요?</div>
+  <div class="row" id="devs">
+    <button class="chip" data-d="phone">📱 폰</button>
+    <button class="chip" data-d="tablet">📟 태블릿</button>
+    <button class="chip" data-d="laptop">💻 노트북</button>
+    <button class="chip" data-d="tv">📺 TV</button>
+  </div>
+  <p class="hint" id="devHint"></p>
+  <button class="big-btn" id="goBtn">시작하기</button>
+  <div class="row">
+    <button class="chip ghost" id="soundBtn">🔊 효과음</button>
+    <button class="chip ghost" id="resetBtn">기록 지우기</button>
+  </div>
+  <p class="record" id="record"></p>
+</section>
+
+<section id="calib" class="screen">
+  <div class="top-panel">
+    <div class="tp-title">몸 위치 맞추기</div>
+    <div id="calibMsg" class="tp-msg">카메라를 준비하고 있어요…</div>
+  </div>
+  <div class="bottom-col">
+    <button class="big-btn" id="calibGo" disabled>준비 완료!</button>
+    <div class="row">
+      <button class="chip ghost" id="calibSkip">그냥 시작</button>
+      <button class="chip ghost" id="calibBack">← 메뉴</button>
+    </div>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <div id="topbar">
+    <div class="pill" id="roundPill">라운드 1/10</div>
+    <div class="row">
+      <button class="pill" id="soundBtn2">🔊</button>
+      <button class="pill" id="pauseBtn">⏸</button>
+      <button class="pill" id="quitBtn">✕</button>
+    </div>
+  </div>
+  <div id="cardBox"><div id="cardE"></div><div id="cardN"></div><div id="cardD"></div></div>
+  <div id="big"></div>
+  <div id="msg" class="hidden"></div>
+  <div id="players"></div>
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="panel">
+      <h2>잠깐 멈춤 ⏸</h2>
+      <div class="row">
+        <button class="big-btn" id="resumeBtn">계속하기</button>
+        <button class="chip" id="quitBtn2">그만하기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="screen dim">
+  <div class="panel">
+    <h2>오늘의 칭호 🎉</h2>
+    <div id="titles" class="tlist"></div>
+    <div class="row">
+      <button class="big-btn" id="againBtn">한 판 더</button>
+      <button class="chip" id="shareBtn">📸 결과 카드 저장</button>
+      <button class="chip" id="menuBtn">메뉴로</button>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+
+const $ = s => document.querySelector(s);
+const video = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+
+/* 기기별 설정: 판정 허용 각도, 관절 인식 최소 신뢰도, 최소 몸 크기, UI 배율, 최대 인원 */
+const PROFILES = {
+  phone:  {label:'폰',    tol:45, minVis:0.5, minRatio:0.14, ui:1,    maxN:2, hint:'폰은 1~2명 추천해요. 폰을 세워 두고 상반신이 다 보이게 서 주세요.'},
+  tablet: {label:'태블릿', tol:50, minVis:0.4, minRatio:0.12, ui:1.25, maxN:2, hint:'태블릿은 1~2명 추천해요. 조금 물러서서 전신 가까이 보이게 해 주세요.'},
+  laptop: {label:'노트북', tol:45, minVis:0.5, minRatio:0.10, ui:1.1,  maxN:4, hint:'노트북은 2~4명도 가능해요. 서로 어깨가 겹치지 않게 간격을 두세요.'},
+  tv:     {label:'TV',    tol:50, minVis:0.4, minRatio:0.06, ui:1.5,  maxN:4, hint:'TV는 노트북을 TV에 연결해 노트북 카메라로 실행하면 4명까지 가능해요.'}
+};
+
+/* 포즈 카드: t = 관절 각도(도). 키 이름: elbow/shoulder/hip/knee + L/R */
+const CARDS = [
+  {e:'🐧', n:'펭귄 걷기',       d:'팔은 옆에 붙이고 엉덩이는 살짝 뒤로',       t:{shoulderL:15,shoulderR:15,elbowL:170,elbowR:170,kneeL:150,kneeR:150}},
+  {e:'🧟', n:'좀비 등장',       d:'두 팔을 앞으로 쭉 뻗고 비틀비틀',            t:{shoulderL:90,shoulderR:90,elbowL:170,elbowR:170}},
+  {e:'🤖', n:'로봇 댄스',       d:'팔꿈치는 직각, 어깨도 직각으로',             t:{shoulderL:90,shoulderR:90,elbowL:90,elbowR:90}},
+  {e:'🔫', n:'권총 쏘기',       d:'한 팔만 쭉 뻗고 나머지는 직각',              t:{shoulderR:90,elbowR:175,shoulderL:20,elbowL:90}},
+  {e:'🐔', n:'치킨 날개',       d:'팔꿈치를 굽혀서 날개 펄럭',                  t:{shoulderL:60,shoulderR:60,elbowL:60,elbowR:60}},
+  {e:'🤴', n:'왕자님 인사',     d:'한 팔은 가슴에, 한 팔은 우아하게 펼치기',    t:{shoulderL:60,elbowL:120,shoulderR:150,elbowR:170}},
+  {e:'🙆', n:'기지개',          d:'두 팔 번쩍 하늘로',                          t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170}},
+  {e:'🦩', n:'학 다리',         d:'한쪽 무릎을 들고 한 다리로 서기',            t:{kneeL:170,kneeR:90,hipL:170,hipR:100}},
+  {e:'🥋', n:'태권 자세',       d:'팔은 앞뒤로, 무릎은 살짝 굽히기',            t:{shoulderL:90,elbowL:90,shoulderR:45,elbowR:90,kneeL:120,kneeR:120}},
+  {e:'🐸', n:'개구리 준비',     d:'무릎 굽히고 팔꿈치도 살짝',                  t:{kneeL:110,kneeR:110,elbowL:80,elbowR:80,shoulderL:40,shoulderR:40}},
+  {e:'🏃', n:'달리기 자세',     d:'팔은 반대 방향으로 흔들기',                  t:{elbowL:90,elbowR:90,shoulderL:60,shoulderR:30,kneeL:110,kneeR:160}},
+  {e:'🎸', n:'기타 치기',       d:'한 팔은 가슴 앞, 한 팔은 옆으로',            t:{elbowL:90,shoulderL:60,elbowR:120,shoulderR:40}},
+  {e:'🌳', n:'나무 자세',       d:'양팔 위로, 한쪽 무릎은 굽혀서',              t:{shoulderL:170,shoulderR:170,elbowL:170,elbowR:170,kneeR:60}}
+];
+
+/* 관절 인덱스 (MediaPipe Pose): 11·12 어깨, 13·14 팔꿈치, 15·16 손목, 23·24 골반, 25·26 무릎, 27·28 발목 */
+const J = {
+  elbowL:[11,13,15], elbowR:[12,14,16],
+  shoulderL:[13,11,23], shoulderR:[14,12,24],
+  hipL:[11,23,25], hipR:[12,24,26],
+  kneeL:[23,25,27], kneeR:[24,26,28]
+};
+const SWAP = {elbowL:'elbowR',elbowR:'elbowL',shoulderL:'shoulderR',shoulderR:'shoulderL',hipL:'hipR',hipR:'hipL',kneeL:'kneeR',kneeR:'kneeL'};
+const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+const COLORS = ['#ff6b6b','#5aa9ff','#3fcfb0','#ffd23f'];
+const NAMES = ['🔴 1P','🔵 2P','🟢 3P','🟡 4P'];
+
+/* 상태 */
+let dev = 'phone', mode = 1, prof = PROFILES.phone;
+let soundOn = localStorage.getItem('pf-sound') !== 'off';
+let landmarker = null, lmN = 0, stream = null, running = false, loopId = 0;
+let allPoses = [], screen = 'start';
+let phase = '', phaseStart = 0, pausedAt = 0, paused = false, lastT = -1, lastNow = 0, calibHold = 0;
+let round = 0, deck = [], card = null, ema = [], roundMax = [], history = [], lastCx = [], lastCount = 0;
+let G = {ox:0, oy:0, dw:1, dh:1};
+let lastResult = [], actx = null;
+
+/* ---------- 기기 설정 ---------- */
+function autoDevice() {
+  const touch = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (touch) return Math.min(innerWidth, innerHeight) >= 600 ? 'tablet' : 'phone';
+  return innerWidth >= 1600 ? 'tv' : 'laptop';
+}
+function applyDevice(d) {
+  dev = d; prof = PROFILES[d];
+  document.documentElement.style.setProperty('--ui', prof.ui);
+  document.querySelectorAll('#devs .chip').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+}
+function markMode(n) {
+  mode = n;
+  document.querySelectorAll('#modes .chip').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+}
+function refreshStartUI() {
+  const over = mode > prof.maxN;
+  $('#goBtn').disabled = over;
+  $('#devHint').textContent = over
+    ? `${prof.label}에서는 ${prof.maxN}명까지 추천해요. 인원을 줄이거나 노트북·TV를 골라 주세요.`
+    : prof.hint;
+  $('#soundBtn').textContent = soundOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
+  $('#soundBtn2').textContent = soundOn ? '🔊' : '🔇';
+  showRecord();
+}
+function show(id) {
+  screen = id;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+}
+
+/* ---------- 기록 ---------- */
+const loadRec = () => JSON.parse(localStorage.getItem('pf-rec') || '{}');
+function showRecord() {
+  const r = loadRec();
+  $('#record').textContent = r.plays
+    ? `내 최고 평균 ${r.best ? r.best.avg : '-'}점 · 총 ${r.plays}판`
+    : '아직 기록이 없어요. 한 판 해 볼까요?';
+}
+function saveRecord(P) {
+  const r = loadRec();
+  r.plays = (r.plays || 0) + 1;
+  if (P.length === 1 && (!r.best || P[0].avg > r.best.avg)) {
+    r.best = {avg: P[0].avg, date: new Date().toLocaleDateString('ko-KR')};
+  }
+  localStorage.setItem('pf-rec', JSON.stringify(r));
+}
+
+/* ---------- 소리 ---------- */
+function beep(f = 660, d = .12, type = 'sine') {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+const boop = () => beep(170, .4, 'square'); // 살짝 웃긴 낮은 효과음
+
+/* ---------- 카메라 / 모델 ---------- */
+async function ensureCamera() {
+  if (!stream) {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: 'user', width: {ideal: 1280}, height: {ideal: 720}}, audio: false
+    });
+    video.srcObject = stream;
+  }
+  await video.play();
+  if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+}
+async function ensureModel(n) {
+  if (landmarker && lmN === n) return;
+  if (landmarker) { landmarker.close(); landmarker = null; }
+  const vision = await FilesetResolver.forVisionTasks(WASM);
+  const opts = {runningMode: 'VIDEO', numPoses: n, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5};
+  try {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'GPU'}});
+  } catch (e) {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'CPU'}});
+  }
+  lmN = n;
+}
+function stopCam() {
+  running = false;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+}
+function startLoop() {
+  running = true;
+  const my = ++loopId;
+  lastNow = performance.now();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 그리기 ---------- */
+function resize() {
+  const D = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+function drawVideo() {
+  const W = cv.width, H = cv.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#1d1433'; ctx.fillRect(0, 0, W, H);
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return;
+  const s = Math.max(W / vw, H / vh);
+  const dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  G = {ox, oy, dw, dh};
+  ctx.save();
+  ctx.translate(W, 0); ctx.scale(-1, 1); // 셀카처럼 좌우 반전
+  ctx.drawImage(video, W - ox - dw, oy, dw, dh);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(40,30,70,.35)'; ctx.fillRect(0, 0, W, H); // HUD 글씨가 잘 보이도록 살짝 어둡게
+}
+const toC = p => ({x: G.ox + (1 - p.x) * G.dw, y: G.oy + p.y * G.dh});
+function drawSkeletons(list) {
+  const D = cv.width / innerWidth;
+  list.forEach((p, s) => {
+    if (!p) return;
+    ctx.globalAlpha = .9;
+    ctx.strokeStyle = COLORS[s]; ctx.lineWidth = 4 * D; ctx.lineCap = 'round';
+    LINKS.forEach(([a, b]) => {
+      if (!vis(p, a) || !vis(p, b)) return;
+      const A = toC(p[a]), B = toC(p[b]);
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    });
+    ctx.fillStyle = '#fff';
+    [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => {
+      if (!vis(p, i)) return;
+      const A = toC(p[i]);
+      ctx.beginPath(); ctx.arc(A.x, A.y, 6 * D, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 인식 / 사람 배정 ---------- */
+const vis = (p, i) => p && p[i] && (p[i].visibility === undefined || p[i].visibility >= prof.minVis);
+
+// 화면에 보이는 좌→우 순서로 1P, 2P... 를 배정. 사람이 잠깐 가려져도 가까운 위치의 사람을 이어서 따라감
+function assignSlots(poses, n) {
+  const cands = poses
+    .filter(p => p[23] && p[24])
+    .map(p => ({p, cx: 1 - (p[23].x + p[24].x) / 2}));
+  const out = Array(n).fill(null), used = new Set();
+  for (let s = 0; s < n; s++) {
+    if (lastCx[s] === undefined) lastCx[s] = (s + .5) / n;
+    let best = -1, bd = Infinity;
+    cands.forEach((c, i) => {
+      if (used.has(i)) return;
+      const d = Math.abs(c.cx - lastCx[s]);
+      if (d < bd) { bd = d; best = i; }
+    });
+    if (best >= 0 && bd < .4) {
+      used.add(best); out[s] = cands[best].p; lastCx[s] = cands[best].cx;
+    }
+  }
+  return out;
+}
+
+// 세 점의 각도 (가로·세로 비율 보정: 카메라가 세로로 긴지 가로로 긴지에 상관없이 실제 모양 기준)
+function angleAt(p, a, b, c, AR) {
+  const A = {x: p[a].x * AR, y: p[a].y}, B = {x: p[b].x * AR, y: p[b].y}, C = {x: p[c].x * AR, y: p[c].y};
+  const v1 = {x: A.x - B.x, y: A.y - B.y}, v2 = {x: C.x - B.x, y: C.y - B.y};
+  return Math.atan2(Math.abs(v1.x * v2.y - v1.y * v2.x), v1.x * v2.x + v1.y * v2.y) * 180 / Math.PI;
+}
+
+// 카드 대비 점수 (0~100). 좌우 반대로 해도 인정 (더 잘 맞는 쪽 채택)
+function poseScore(p, c) {
+  const AR = (video.videoWidth / video.videoHeight) || 1.78;
+  const a = {};
+  for (const k in J) {
+    const [i, j, m] = J[k];
+    if (vis(p, i) && vis(p, j) && vis(p, m)) a[k] = angleAt(p, i, j, m, AR);
+  }
+  let best = 0;
+  for (const sw of [false, true]) {
+    let sum = 0, n = 0;
+    for (const k in c.t) {
+      n++;
+      const src = sw ? SWAP[k] : k;
+      if (a[src] !== undefined) sum += Math.max(0, 1 - Math.abs(a[src] - c.t[k]) / prof.tol);
+    }
+    best = Math.max(best, n ? sum / n : 0);
+  }
+  return Math.round(best * 100);
+}
+
+// 몸 상태: 상반신이 보이는지, 너무 멀거나 가까운지 (어깨 너비 / 화면 너비)
+function bodyState(p) {
+  if (![11, 12, 23, 24].every(i => vis(p, i))) return null;
+  const r = Math.abs(p[11].x - p[12].x);
+  return r < prof.minRatio ? 'far' : r > .6 ? 'near' : 'ok';
+}
+
+function drawAndTrack(now, my) {}
+
+/* ---------- 메인 루프 ---------- */
+function frame(now, my) {
+  if (!running || my !== loopId) return;
+  resize();
+  if (landmarker && video.readyState >= 2 && screen !== 'result') {
+    const t = performance.now();
+    if (t > lastT) { lastT = t; allPoses = landmarker.detectForVideo(video, t).landmarks || []; }
+  }
+  drawVideo();
+  const slots = assignSlots(allPoses, mode);
+  if (screen === 'calib') {
+    drawSkeletons(allPoses);
+    calibTick(now);
+  } else if (screen === 'game') {
+    drawSkeletons(slots);
+    if (!paused) gameTick(slots, now);
+  }
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 몸 위치 맞추기 ---------- */
+function calibTick(now) {
+  const dt = Math.min(100, now - lastNow); lastNow = now;
+  const st = allPoses.map(bodyState);
+  const ok = st.filter(x => x === 'ok').length;
+  let msg;
+  if (!allPoses.length) msg = '몸이 안 보여요. 카메라 앞에서 상반신을 보여 주세요.';
+  else if (ok >= mode) msg = '좋아요! 준비되면 아래 버튼을 눌러 주세요.';
+  else if (st.includes('far')) msg = '조금 더 가까이 와 주세요.';
+  else if (st.includes('near')) msg = '조금 뒤로 물러나 주세요.';
+  else msg = `${mode}명 모두 상반신이 보여야 해요. (지금 ${ok}명)`;
+  calibHold = ok >= mode ? calibHold + dt : 0;
+  $('#calibMsg').textContent = msg;
+  $('#calibGo').disabled = calibHold < 800;
+}
+
+async function enterCalib() {
+  show('calib');
+  calibHold = 0; $('#calibGo').disabled = true;
+  $('#calibMsg').textContent = '카메라와 인식 모델을 준비하고 있어요…';
+  try {
+    await ensureCamera();
+    await ensureModel(mode);
+  } catch (e) {
+    console.error(e);
+    $('#calibMsg').textContent = '카메라나 인식 모델을 불러오지 못했어요. 카메라 권한과 인터넷 연결을 확인해 주세요.';
+    return;
+  }
+  lastCx = [];
+  startLoop();
+}
+
+/* ---------- 게임 흐름 ---------- */
+const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+function buildPanels() {
+  $('#players').innerHTML = Array.from({length: mode}, (_, s) =>
+    `<div class="pl" style="--c:${COLORS[s]}"><div class="nm">${NAMES[s]}</div><div class="bar"><i id="pb${s}"></i></div><div id="pt${s}">준비</div></div>`
+  ).join('');
+}
+function setPanel(s, v) {
+  const b = $('#pb' + s), t = $('#pt' + s);
+  if (!b) return;
+  if (v === null) { t.textContent = '👀 안 보여요'; b.style.width = '0%'; return; }
+  b.style.width = Math.round(v) + '%';
+  t.textContent = Math.round(v) + '점';
+}
+function setBig(t) { $('#big').textContent = t; }
+function setMsg(t) { $('#msg').textContent = t; $('#msg').classList.toggle('hidden', !t); }
+function renderCard() {
+  $('#cardE').textContent = card.e;
+  $('#cardN').textContent = card.n;
+  $('#cardD').textContent = card.d;
+  $('#roundPill').textContent = `라운드 ${round}/10`;
+}
+
+function startGame() {
+  show('game');
+  paused = false; $('#pauseOverlay').classList.add('hidden');
+  round = 0; deck = shuffle(CARDS).slice(0, 10);
+  history = Array.from({length: mode}, () => []);
+  ema = []; roundMax = []; lastCx = [];
+  buildPanels();
+  nextRound();
+}
+
+function nextRound() {
+  round++;
+  if (round > 10) return finish();
+  card = deck[round - 1];
+  phase = 'preview'; phaseStart = performance.now();
+  setMsg(''); setBig('');
+  renderCard();
+}
+
+const reaction = sc => sc >= 90 ? '완벽해요! 🎯' : sc >= 75 ? '꽤 잘했어요! 😆' : sc >= 55 ? '좋은 시도예요! 👏' : '그 포즈도 개성이에요 😂';
+
+function gameTick(slots, now) {
+  const el = now - phaseStart;
+  if (phase === 'preview' && el >= 2200) {
+    phase = 'count'; phaseStart = now; lastCount = 0;
+  } else if (phase === 'count') {
+    const n = 3 - Math.floor(el / 1000);
+    if (n >= 1 && n !== lastCount) { lastCount = n; setBig(String(n)); beep(523, .15); }
+    if (el >= 3000) {
+      phase = 'play'; phaseStart = now;
+      setBig('따라 해요!'); beep(880, .25);
+      ema = []; roundMax = Array(mode).fill(0);
+    }
+  } else if (phase === 'play') {
+    if (el > 900) setBig('');
+    slots.forEach((p, s) => {
+      if (!p) { setPanel(s, null); return; }
+      const sc = poseScore(p, card);
+      ema[s] = ema[s] === undefined ? sc : .35 * sc + .65 * ema[s];
+      roundMax[s] = Math.max(roundMax[s], ema[s]);
+      setPanel(s, ema[s]);
+    });
+    if (el >= 4000) endRound();
+  } else if (phase === 'result' && el >= 2600) {
+    nextRound();
+  }
+}
+
+function endRound() {
+  phase = 'result'; phaseStart = performance.now();
+  const sc = [];
+  for (let s = 0; s < mode; s++) {
+    const v = Math.round(roundMax[s] || 0);
+    sc.push(v);
+    history[s].push({card, score: v});
+    setPanel(s, v);
+  }
+  if (mode === 1) {
+    setMsg(reaction(sc[0]));
+    if (sc[0] < 50) boop();
+  } else {
+    const top = sc.indexOf(Math.max(...sc));
+    setMsg(`이번 라운드 1등은 ${NAMES[top]}! · ` + sc.map((v, s) => `${NAMES[s].split(' ')[1]} ${v}`).join(' · '));
+  }
+  setBig('');
+}
+
+function togglePause() {
+  if (!paused) {
+    paused = true; pausedAt = performance.now();
+    $('#pauseOverlay').classList.remove('hidden');
+  } else {
+    paused = false; phaseStart += performance.now() - pausedAt;
+    $('#pauseOverlay').classList.add('hidden');
+  }
+}
+
+/* ---------- 칭호 (칭찬 위주) ---------- */
+function computeTitles() {
+  const P = history.map((h, s) => {
+    const sc = h.map(x => x.score);
+    const avg = Math.round(sc.reduce((a, b) => a + b, 0) / (sc.length || 1));
+    const best = h.reduce((b, x) => x.score > b.score ? x : b, {score: -1, card: null});
+    return {name: NAMES[s], color: COLORS[s], avg, best, good: sc.filter(x => x >= 80).length, titles: []};
+  });
+  const add = (p, t) => { if (!p.titles.includes(t)) p.titles.push(t); };
+  const order = [...P].sort((a, b) => b.avg - a.avg);
+
+  if (P.length === 1) {
+    add(P[0], P[0].avg >= 80 ? '칼각왕 📐' : '끝까지 해낸 용사 🫡');
+  } else {
+    add(order[0], '오늘의 포즈 장인 👑');
+    if (order[0].avg - order[1].avg <= 3) { add(order[0], '찰떡 콤비 💞'); add(order[1], '찰떡 콤비 💞'); }
+    add([...P].sort((a, b) => b.best.score - a.best.score)[0], '한 방 천재 ⚡');
+    const steady = [...P].sort((a, b) => b.good - a.good)[0];
+    if (steady.good > 0) add(steady, '꾸준함 왕 🐢');
+    const last = order[order.length - 1];
+    if (last !== order[0]) add(last, '끝까지 해낸 용사 🫡');
+  }
+  P.forEach(p => {
+    if (p.best.card && p.best.score >= 90) add(p, `${p.best.card.n} 장인 ${p.best.card.e}`);
+    if (!p.titles.length) add(p, '오늘의 주인공 🌟');
+  });
+  return P;
+}
+
+function finish() {
+  show('result');
+  const P = computeTitles();
+  lastResult = P;
+  $('#titles').innerHTML = P.map(p =>
+    `<div class="tcard" style="--c:${p.color}"><div class="tn">${p.name}<span>평균 ${p.avg}점</span></div>` +
+    `<div class="tchips">${p.titles.map(t => `<b>${t}</b>`).join('')}</div></div>`
+  ).join('');
+  saveRecord(P);
+}
+
+function shareCard(P) {
+  const c = document.createElement('canvas');
+  c.width = 900; c.height = 1100 + (P.length > 2 ? 200 : 0);
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, c.height);
+  grd.addColorStop(0, '#ffe3d8'); grd.addColorStop(1, '#d7f5ee');
+  g.fillStyle = grd; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#2b2140'; g.textAlign = 'center';
+  g.font = '900 80px sans-serif'; g.fillText('포즈 따라잡기', 450, 130);
+  g.font = '500 36px sans-serif'; g.fillText('친목 다지기 · ' + new Date().toLocaleDateString('ko-KR'), 450, 190);
+  let y = 300;
+  P.forEach(p => {
+    g.fillStyle = p.color; g.fillRect(90, y - 60, 20, 120);
+    g.fillStyle = '#2b2140'; g.textAlign = 'left';
+    g.font = '900 52px sans-serif'; g.fillText(`${p.name}  평균 ${p.avg}점`, 140, y);
+    g.font = '600 40px sans-serif';
+    p.titles.forEach((t, i) => g.fillText(t, 140, y + 60 + i * 50));
+    y += 250;
+  });
+  c.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = '포즈따라잡기.png'; a.click();
+  });
+}
+
+/* ---------- 이벤트 연결 ---------- */
+document.querySelectorAll('#modes .chip').forEach(b => b.onclick = () => { markMode(+b.dataset.n); refreshStartUI(); });
+document.querySelectorAll('#devs .chip').forEach(b => b.onclick = () => { applyDevice(b.dataset.d); refreshStartUI(); });
+
+$('#goBtn').onclick = enterCalib;
+$('#calibGo').onclick = startGame;
+$('#calibSkip').onclick = startGame;
+$('#calibBack').onclick = () => { stopCam(); show('start'); refreshStartUI(); };
+
+$('#pauseBtn').onclick = togglePause;
+$('#resumeBtn').onclick = togglePause;
+$('#quitBtn').onclick = () => { stopCam(); show('start'); refreshStartUI(); };
+$('#quitBtn2').onclick = $('#quitBtn').onclick;
+const toggleSound = () => { soundOn = !soundOn; localStorage.setItem('pf-sound', soundOn ? 'on' : 'off'); refreshStartUI(); };
+$('#soundBtn').onclick = toggleSound;
+$('#soundBtn2').onclick = toggleSound;
+
+$('#againBtn').onclick = () => { if (running && landmarker) startGame(); else enterCalib(); };
+$('#menuBtn').onclick = () => { stopCam(); show('start'); refreshStartUI(); };
+$('#shareBtn').onclick = () => shareCard(lastResult);
+
+$('#resetBtn').onclick = () => { localStorage.removeItem('pf-rec'); refreshStartUI(); };
+
+/* ---------- 시작 ---------- */
+applyDevice(autoDevice());
+document.querySelectorAll('#devs .chip').forEach(b => b.classList.toggle('on', b.dataset.d === dev));
+refreshStartUI();
+</script>
+</body>
+</html>
