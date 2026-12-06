@@ -81,7 +81,6 @@
   .seg{border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#dfe2f5;border-radius:12px;
     padding:8px 15px;font-size:15px;font-weight:800;cursor:pointer}
   .seg.on{background:linear-gradient(135deg,#7c3aed,#a855f7);border-color:transparent;color:#fff;box-shadow:0 0 14px rgba(168,85,247,.5)}
-  .row2{display:flex;gap:10px;align-items:center}
 
   /* ---------- 모서리 아이콘 버튼 (소리 / 전체화면) ---------- */
   .corner{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:8px}
@@ -90,15 +89,13 @@
   .iconbtn:active{background:rgba(63,214,255,.3)}
   .iconbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .iconbtn.off{color:#ff4d6d;border-color:#ff4d6d;background:rgba(255,77,109,.1);box-shadow:0 0 12px rgba(255,77,109,.4)}
-  .privacy{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:14px;right:96px;text-align:left;
-    font-size:10.5px;line-height:1.35;color:#7d809c;z-index:9;pointer-events:none}
+  #readyBar .privacy{margin:0;text-align:center;font-size:.95rem;line-height:1.35;color:#fff;opacity:.85}
   #toast{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;
     max-width:86vw;padding:10px 16px;border-radius:14px;background:rgba(20,22,40,.92);border:1px solid rgba(255,255,255,.18);
     font-size:13px;line-height:1.45;color:#e9eaf6;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
   #toast.show{opacity:1}
 
 
-  body:has(#start.show) .privacy{display:none}
 
   /* ---------- 결과 화면 ---------- */
   .stat{display:flex;gap:26px;justify-content:center;font-size:14px;color:#c9cbe0}
@@ -150,11 +147,12 @@
 <div class="screen" id="calib">
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라와 몸 인식을 준비하고 있어요…</div>
-    <div class="row2">
-      <button class="btn ghost" id="btnFlip">카메라 전환</button>
-      <button class="btn ghost" id="calibBack">메뉴</button>
+    <div class="row">
       <button class="btn" id="btnStart" disabled>게임 시작</button>
+      <button class="chip ghost" id="btnFlip">카메라 전환</button>
+      <button class="chip ghost" id="calibBack">메뉴</button>
     </div>
+    <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
   </div>
 </div>
 
@@ -193,7 +191,6 @@
   <button class="iconbtn" id="btnSound" aria-label="효과음 켜기/끄기"></button>
   <button class="iconbtn" id="btnFull" aria-label="전체화면"></button>
 </div>
-<div class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</div>
 <div id="toast"></div>
 
 <script type="module">
@@ -1037,9 +1034,9 @@ function loop(now){
 
   if (state === 'ready'){
     const good = bodyOK();
-    bodyStable = good ? bodyStable + fdt : Math.max(0, bodyStable - fdt * 1.5);     // 잠깐 놓쳐도 바로 0이 되지 않게
+    bodyStable = good ? Math.min(1.5, bodyStable + fdt) : Math.max(0, bodyStable - fdt * 1.5);     // 잠깐 놓쳐도 바로 0이 되지 않게
     const msg = $('readyMsg'), btn = $('btnStart');
-    btn.disabled = bodyStable <= 0.8;
+    btn.disabled = false;
     if (bodyStable > 1.2){                       // 자세가 안정되면 4초 뒤 자동 시작 (다른 게임과 같음)
       const now = performance.now();
       if (!rdyOn){ rdyOn = true; rdyEnd = now + 4000; }
@@ -1048,9 +1045,8 @@ function loop(now){
       else setText(msg, `좋아요! ${left}초 뒤에 시작해요`);
     } else {
       rdyOn = false;
-      if (bodyStable > 0.8) setText(msg, '좋아요! 그대로 있어 주세요');
-      else if (bodyStable > 0.15) setText(msg, '자세를 유지해 주세요…');
-      else setText(msg, '2~3걸음 뒤로 물러나 머리~다리가 보이게 서 주세요');
+      if (bodyStable > 0.15) setText(msg, '그대로 있어 주세요');
+      else setText(msg, pose[11] ? '머리부터 다리까지 보이게 2~3걸음 뒤로 서 주세요' : '카메라에 몸이 보이도록 서 주세요');
     }
   } else if (state === 'countdown'){
     cdT -= fdt;

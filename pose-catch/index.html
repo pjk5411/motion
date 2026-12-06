@@ -22,7 +22,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
 #readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
 #readyMsg{font-size:1.55rem;font-weight:900;line-height:1.35;color:#fff}
-.privacy{position:fixed;left:1rem;bottom:calc(1.3rem + var(--sab));max-width:calc(100vw - 9.5rem);text-align:left;font-size:1.05rem;color:#fff;z-index:6}
+#readyBar .privacy{margin:0;text-align:center;font-size:.95rem;line-height:1.35;color:#fff;opacity:.85}
 
 /* 게임 화면: [상단 HUD] → [포즈 카드 줄] → [가운데 무대] → [하단 선택지·플레이어] (오른쪽 하단 아이콘) */
 #game{display:none;grid-template-rows:auto auto 1fr auto;gap:.6rem;padding:calc(.6rem + var(--sat)) .5rem calc(.6rem + var(--sab));position:fixed;inset:0;z-index:3}
@@ -106,14 +106,13 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 <section id="calib" class="screen">
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라를 준비하고 있어요…</div>
-    <div id="zoomHint" class="guide">📌 3초 준비 → 4초 동안 맞추기</div>
     <div class="row">
       <button class="btn" id="calibGo" disabled>게임 시작</button>
-      <button class="btn ghost" id="flipBtn">🔄 카메라 전환</button>
-      <button class="btn ghost" id="calibBack">← 메뉴</button>
+      <button class="chip ghost" id="flipBtn">카메라 전환</button>
+      <button class="chip ghost" id="calibBack">메뉴</button>
     </div>
+    <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
   </div>
-  <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
   <div class="corner">
     <button class="ibtn" id="cSound" aria-label="효과음"></button>
     <button class="ibtn" id="cFull" aria-label="전체화면"></button>
@@ -554,31 +553,29 @@ function frame(now, my) {
 /* ---------- 몸 위치 맞추기 ---------- */
 function calibTick(now) {
   const dt = Math.min(100, now - lastNow); lastNow = now;
-  // 한 번 준비 완료되면 계속 유지: 뒤로 물러나도 버튼이 꺼지지 않음
-  if (!calibLatched) {
-    const st = allPoses.map(bodyState);
-    const ok = st.filter(x => x === 'ok').length;
-    calibHold = ok >= mode ? calibHold + dt : 0;
-    if (calibHold >= 800) { calibLatched = true; calibReadyAt = now; }
-    let msg;
-    if (!allPoses.length) msg = '몸이 안 보여요. 카메라 앞에서 상반신을 보여 주세요.';
-    else if (ok >= mode) msg = '좋아요! 발끝까지 보이는 위치에서 잠시 멈춰 주세요.';
-    else if (st.includes('feet')) msg = '발끝이 화면 밖이에요. 조금 뒤로 물러나 주세요.';
-    else if (st.includes('hand')) msg = '양손이 화면 안에 들어오게 해 주세요.';
-    else if (st.includes('far')) msg = '조금 더 가까이 와 주세요.';
-    else if (st.includes('near')) msg = '조금 뒤로 물러나 주세요.';
-    else msg = `${mode}명 모두 상반신이 보여야 해요. (지금 ${ok}명)`;
-    if (!calibLatched) {
-      $('#readyMsg').textContent = msg;
-      $('#calibGo').disabled = true;
+  const st = allPoses.map(bodyState), ok = st.filter(x => x === 'ok').length, msg = $('#readyMsg');
+  const all = ok >= mode;
+  if (calibLatched) {                                  /* 4초 카운트다운 중: 몸을 놓치면 취소 */
+    if (!all) { calibLatched = false; calibHold = 0; }
+    else {
+      const left = Math.ceil(4 - (now - calibReadyAt) / 1000);
+      if (left <= 0) { calibLatched = false; startGame(); return; }
+      msg.textContent = `좋아요! ${left}초 뒤에 시작해요`;
       return;
     }
   }
-  // 준비 완료 상태: 4초 뒤 자동 시작 (버튼을 누르면 바로 시작)
-  const left = Math.max(0, 4 - (now - calibReadyAt) / 1000);
-  $('#readyMsg').textContent = `준비 완료! ${Math.ceil(left)}초 뒤에 자동으로 시작해요 (그 자리에서 기다리세요)`;
-  $('#calibGo').disabled = false;
-  if (left <= 0) startGame();
+  calibHold = all ? calibHold + dt : 0;
+  if (!all) {
+    if (!allPoses.length) msg.textContent = '카메라에 몸이 보이도록 서 주세요';
+    else if (st.includes('feet')) msg.textContent = '발끝까지 보이게 조금 뒤로 서 주세요';
+    else if (st.includes('hand')) msg.textContent = '양손이 화면 안에 들어오게 서 주세요';
+    else if (st.includes('far')) msg.textContent = '조금 더 가까이 와 주세요';
+    else if (st.includes('near')) msg.textContent = '조금 뒤로 물러나 주세요';
+    else msg.textContent = `${mode}명 모두 몸이 보이게 서 주세요 (지금 ${ok}명)`;
+    return;
+  }
+  if (calibHold >= 1200) { calibLatched = true; calibReadyAt = now; msg.textContent = '좋아요! 4초 뒤에 시작해요'; }
+  else msg.textContent = '그대로 있어 주세요';
 }
 
 async function enterCalib() {
@@ -593,6 +590,7 @@ async function enterCalib() {
     $('#readyMsg').textContent = '카메라나 인식 모델을 불러오지 못했어요. 카메라 권한과 인터넷 연결을 확인해 주세요.';
     return;
   }
+  $('#calibGo').disabled = false;
   lastCx = [];
   startLoop();
 }

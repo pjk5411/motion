@@ -23,7 +23,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
 #readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
 #readyMsg{font-size:1.5rem;font-weight:900;line-height:1.35;color:#fff;word-break:keep-all}
-.privacy{position:fixed;left:1rem;bottom:calc(1.3rem + var(--sab));max-width:calc(100vw - 9.5rem);font-size:1.05rem;color:#fff;z-index:6}
+#readyBar .privacy{margin:0;text-align:center;font-size:.95rem;line-height:1.35;color:#fff;opacity:.85}
 
 /* 게임 화면: 위쪽 HUD, 가운데 안내 한 줄, 아래 오른쪽 아이콘 (바닥 판정 구역은 캔버스에 그림) */
 #game.on{z-index:3}
@@ -78,11 +78,11 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <div id="readyMsg">카메라를 준비하고 있어요…</div>
     <div class="row">
       <button class="btn" id="calibGo" disabled>게임 시작</button>
-      <button class="btn ghost" id="flipBtn">카메라 전환</button>
-      <button class="btn ghost" id="calibBack">← 메뉴</button>
+      <button class="chip ghost" id="flipBtn">카메라 전환</button>
+      <button class="chip ghost" id="calibBack">메뉴</button>
     </div>
+    <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
   </div>
-  <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
   <div class="corner">
     <button class="ibtn" id="cSound" aria-label="효과음"></button>
     <button class="ibtn" id="cFull" aria-label="전체화면"></button>
@@ -570,28 +570,27 @@ function frame(now, my) {
 
 /* ---------- 준비 (전신 맞추기 → 4초 뒤 자동 시작) ---------- */
 const CALIB_MSG = {
-  none:  '몸이 안 보여요. 카메라 앞에 서 주세요.',
-  body:  '상반신이 화면 안에 들어오게 해 주세요.',
-  feet:  '발끝이 안 보여요. 뒤로 물러서서 발끝까지 보이게 해 주세요.',
-  far:   '조금 더 가까이 와 주세요.',
-  near:  '조금 뒤로 물러나 주세요.',
-  ok:    '좋아요! 그대로 서 계세요.'
+  none:  '카메라에 몸이 보이도록 서 주세요',
+  body:  '어깨와 엉덩이가 보이게 서 주세요',
+  feet:  '발끝까지 보이게 조금 뒤로 서 주세요',
+  far:   '조금 더 가까이 와 주세요',
+  near:  '조금 뒤로 물러나 주세요'
 };
 function calibTick(dt) {
-  const st = bodyState(pose);
-  if (!calibLatched) {
-    calibHold = st === 'ok' ? calibHold + dt : 0;
-    if (calibHold >= 800) { calibLatched = true; calibReadyAt = performance.now(); }
+  const st = bodyState(pose), msg = $('#readyMsg');
+  if (calibLatched) {                                  /* 4초 카운트다운 중: 몸을 놓치면 취소 */
+    if (st !== 'ok') { calibLatched = false; calibHold = 0; }
+    else {
+      const left = Math.ceil(4 - (performance.now() - calibReadyAt) / 1000);
+      if (left <= 0) { calibLatched = false; startGame(); return; }
+      msg.textContent = `좋아요! ${left}초 뒤에 시작해요`;
+      return;
+    }
   }
-  if (!calibLatched) {
-    $('#readyMsg').textContent = CALIB_MSG[st];
-    $('#calibGo').disabled = true;
-    return;
-  }
-  const left = Math.max(0, 4 - (performance.now() - calibReadyAt) / 1000);
-  $('#readyMsg').textContent = `준비 완료! ${Math.ceil(left)}초 뒤에 자동으로 시작해요`;
-  $('#calibGo').disabled = false;
-  if (left <= 0) startGame();
+  calibHold = st === 'ok' ? calibHold + dt : 0;
+  if (st !== 'ok') { msg.textContent = CALIB_MSG[st]; return; }
+  if (calibHold >= 1200) { calibLatched = true; calibReadyAt = performance.now(); msg.textContent = '좋아요! 4초 뒤에 시작해요'; }
+  else msg.textContent = '그대로 있어 주세요';
 }
 
 async function enterCalib() {
@@ -606,6 +605,7 @@ async function enterCalib() {
     $('#readyMsg').textContent = '카메라나 인식 모델을 불러오지 못했어요. 카메라 권한과 인터넷 연결을 확인해 주세요.';
     return;
   }
+  $('#calibGo').disabled = false;
   startLoop();
 }
 

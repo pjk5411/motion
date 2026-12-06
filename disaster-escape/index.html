@@ -18,7 +18,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
 #readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
 #readyMsg{font-size:1.5rem;font-weight:900;line-height:1.35;color:#fff}
-.privacy{position:fixed;left:1rem;bottom:calc(1.3rem + var(--sab));max-width:calc(100vw - 9.5rem);text-align:left;font-size:1.05rem;color:#fff;z-index:6}
+#readyBar .privacy{margin:0;text-align:center;font-size:.95rem;line-height:1.35;color:#fff;opacity:.85}
 
 /* 게임 화면: 위쪽 HUD, 가운데 카메라(캔버스), 오른쪽 아래 아이콘 */
 #game{display:none;position:fixed;inset:0;z-index:3}
@@ -86,8 +86,8 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
       <button class="chip ghost" id="flipBtn">카메라 전환</button>
       <button class="chip ghost" id="calibBack">메뉴</button>
     </div>
+    <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
   </div>
-  <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
   <div class="corner">
     <button class="ibtn" id="cSound" aria-label="효과음"></button>
     <button class="ibtn" id="cFull" aria-label="전체화면"></button>

@@ -1,5 +1,6 @@
-/* 멀리서 보기: 게임을 시작한 뒤(첫 화면이 아닐 때)에는 글자와 숫자를 크게 보여 줍니다.
-   폰을 세워 두고 뒤로 물러서서 해도 시원시원하게 읽히도록 html 에 class="far" 를 붙였다 뗍니다. */
+/* 멀리서 보기: 게임을 시작한 뒤(첫 화면과 결과 화면이 아닐 때)에는 글자와 숫자를 크게 보여 줍니다.
+   폰을 세워 두고 뒤로 물러서서 해도 시원시원하게 읽히도록 html 에 class="far" 를 붙였다 뗍니다.
+   결과 화면은 한 화면에 다 보이도록 크게 키우지 않고, 그래도 넘치면 통째로 줄여서 맞춥니다. */
 (function () {
   var st = document.createElement('style');
   st.textContent =
@@ -8,14 +9,42 @@
     'html.far .hud-box b{font-size:1.8rem}' +
     'html.far .hud-box small{font-size:.8rem;letter-spacing:.08em}';
   document.head.appendChild(st);
+
+  function shown(el) {
+    if (!el) return false;
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    if (el.classList.contains('screen')) return el.classList.contains('on') || el.classList.contains('show');
+    return true;
+  }
   function sync() {
-    var s = document.getElementById('start');
-    var onStart = !s || s.classList.contains('on') || s.classList.contains('show');
-    document.documentElement.classList.toggle('far', !onStart);
+    var onStart = shown(document.getElementById('start')) || !document.getElementById('start');
+    var onResult = ['result', 'overScreen', 'turnScreen'].some(function (id) { return shown(document.getElementById(id)); });
+    document.documentElement.classList.toggle('far', !onStart && !onResult);
+  }
+  /* 결과 패널이 화면보다 크면 통째로 줄여서 한 화면에 다 보이게 */
+  function fit() {
+    var avail = window.innerHeight * .94;
+    Array.prototype.forEach.call(document.querySelectorAll('.panel'), function (p) {
+      if (!p.getClientRects().length) { p.style.zoom = ''; return; }
+      p.style.zoom = ''; p.style.maxHeight = 'none'; p.style.overflow = 'visible';
+      var h = p.getBoundingClientRect().height;
+      if (h > avail) p.style.zoom = Math.max(.45, avail / h).toFixed(3);
+    });
+  }
+  var raf = 0, mo = null, OPT = { attributes: true, childList: true, subtree: true, attributeFilter: ['class', 'style'] };
+  function later() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      if (mo) mo.disconnect();                 /* 우리가 바꾸는 값 때문에 다시 호출되지 않게 잠시 끔 */
+      sync(); fit();
+      if (mo) mo.observe(document.body, OPT);
+    });
   }
   document.addEventListener('DOMContentLoaded', function () {
-    var s = document.getElementById('start');
-    if (s && window.MutationObserver) new MutationObserver(sync).observe(s, { attributes: true, attributeFilter: ['class'] });
+    if (window.MutationObserver) { mo = new MutationObserver(later); mo.observe(document.body, OPT); }
+    window.addEventListener('resize', later);
     sync();
   });
 })();
