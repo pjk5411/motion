@@ -254,6 +254,33 @@
       c.pot = { x: 0, y: -3.3 + 3.3 * Math.min(1, p2 / .8) * Math.min(1, p2 / .8), on: p2 > .3 && p2 < .85 };
       c.redArrow = p2 <= .3 ? { x: 0, y: -2.9 } : null;
       return j;
+    },
+    /* 쌍성 궤도: 두 손을 모을수록 중력이 세져 구체가 가운데 코어로 빨려 들어감 */
+    orbit_pull: function (t, c) {
+      var p = (t * .32) % 1, j = base();
+      var close = sm(Math.min(1, Math.max(0, (p - .12) / .42)));          /* 0=넓게 벌림 → 1=모음 */
+      var k = 1.45 - .5 * close;                                          /* 두 손의 벌어짐 */
+      j.lw = [-k, -1.15]; j.rw = [k, -1.15];
+      j.le = [-k * 1.22, -.92]; j.re = [k * 1.22, -.92];
+      var ox = 3.4 - 3.05 * sm(Math.min(1, Math.max(0, (p - .26) / .46)));
+      c.corev = { x: 0, y: -1.15, r: .44, power: close, pop: p > .78 && p < .9 };
+      c.sat = [{ x: j.lw[0], y: j.lw[1], col: '#7ce8ff' }, { x: j.rw[0], y: j.rw[1], col: '#ff8adf' }];
+      c.orbs2 = [{ x: ox, y: -1.15 + .32 * Math.sin(p * 12), r: .18 }];
+      c.tether = close;
+      c.check = p > .78 && p < .9;
+      return j;
+    },
+    /* 쌍성 궤도: 두 손이 부딪힐 만큼 가까워지면 위성 충돌 — 하트를 잃음 */
+    orbit_guard: function (t, c) {
+      var p = (t * .26) % 1, j = base();
+      var close = sm(Math.min(1, Math.max(0, (p - .18) / .4)));
+      var k = Math.max(.08, 1.15 - .95 * close);
+      j.lw = [-k, -1.15]; j.rw = [k, -1.15];
+      j.le = [-Math.max(.12, k * 1.3), -.92]; j.re = [Math.max(.12, k * 1.3), -.92];
+      c.corev = { x: 0, y: -1.15, r: .44, power: close, pop: false };
+      c.sat = [{ x: j.lw[0], y: j.lw[1], col: '#7ce8ff' }, { x: j.rw[0], y: j.rw[1], col: '#ff8adf' }];
+      c.warn = close > .6;
+      return j;
     }
   };
 
@@ -389,6 +416,47 @@
         if (bb.hits != null) { ctx.fillStyle = '#ffd23f'; ctx.font = '900 ' + Math.round(S * .5) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('● '.repeat(bb.hits).trim() + ' ○'.repeat(3 - bb.hits), bbx, y0 - 6); }
       }
     }
+    if (c.corev) {                                     /* 쌍성 궤도: 가운데 코어 + 두 위성(손) + 인력선 */
+      var K = c.corev, kx = cx + K.x * S, ky = cy + K.y * S, kr = K.r * S;
+      (c.sat || []).forEach(function (h) {
+        var hx = cx + h.x * S, hy = cy + h.y * S, R2 = .4 * S;
+        if (c.tether) {
+          ctx.strokeStyle = h.col; ctx.globalAlpha = .16 + .5 * c.tether; ctx.lineWidth = 3; ctx.setLineDash([7, 9]);
+          ctx.lineDashOffset = -(t * 70) % 16;
+          ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
+          ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = h.col; ctx.globalAlpha = .85; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(hx, hy, R2, R2 * .45, t * 1.4, 0, 7); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = h.col; ctx.beginPath(); ctx.arc(hx, hy, .1 * S, 0, 7); ctx.fill();
+      });
+      var fgr = ctx.createRadialGradient(kx, ky, kr * .2, kx, ky, kr * (2.3 + 1.5 * K.power));
+      fgr.addColorStop(0, 'rgba(120,240,255,' + (.3 + .3 * K.power).toFixed(2) + ')');
+      fgr.addColorStop(1, 'rgba(60,180,255,0)');
+      ctx.fillStyle = fgr; ctx.beginPath(); ctx.arc(kx, ky, kr * (2.3 + 1.5 * K.power), 0, 7); ctx.fill();
+      ctx.strokeStyle = CY; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(kx, ky, kr * 1.5, kr * .5, t * .8, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#05071a'; ctx.beginPath(); ctx.arc(kx, ky, kr, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#bff6ff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(kx, ky, kr * 1.06, 0, 7); ctx.stroke();
+      (c.orbs2 || []).forEach(function (o) {
+        var bx = cx + o.x * S, by = cy + o.y * S, br = o.r * S;
+        var og = ctx.createRadialGradient(bx - br * .3, by - br * .35, br * .15, bx, by, br);
+        og.addColorStop(0, '#fff6d0'); og.addColorStop(.6, '#ffd166'); og.addColorStop(1, '#c8841a');
+        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill();
+      });
+      if (K.pop) { ctx.globalAlpha = .85; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(kx, ky, kr * 1.8, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      if (c.warn) {
+        ctx.save();
+        ctx.globalAlpha = .55 + .45 * Math.abs(Math.sin(t * 7));
+        ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.setLineDash([7, 7]); ctx.lineDashOffset = -t * 40;
+        ctx.beginPath(); ctx.arc(kx, ky, kr * 1.4, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = RED; ctx.font = '900 ' + Math.round(S * .85) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('!', kx + 1.55 * S, ky - 1.0 * S);
+        ctx.restore();
+      }
+    }
     if (c.arrow) { ctx.fillStyle = YEL; ctx.font = '900 ' + Math.round(S * .8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', cx + c.arrow.x * S - .6 * S, cy - .4 * S); }
     if (c.watch) {
       var wx = cx + c.watch.x * S, wy = cy + c.watch.y * S;
@@ -493,7 +561,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'body-chaos': 'chaos'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'body-chaos': 'chaos', 'binary-orbit': 'orbit'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');
