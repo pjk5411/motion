@@ -7,6 +7,7 @@
 <title>벌레잡기미션</title>
 <script src="../shared/embed.js"></script>
 <script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
 <script src="../shared/feedback.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
@@ -26,7 +27,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #game.on{display:block}
 #hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.4rem;z-index:5;pointer-events:none}
 .hudrow{display:flex;justify-content:space-between;align-items:flex-start}
-.hearts{display:flex;gap:.25rem;padding:.45rem .7rem;align-items:center}
+.hearts{align-self:center;display:flex;gap:.25rem;padding:.45rem .7rem;align-items:center}
 .hearts svg{width:1.45rem;height:1.45rem;display:block}
 .trow{display:flex;align-items:center;gap:.5rem}
 .tbar{flex:1;height:.9rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(0,229,255,.5);overflow:hidden}
@@ -104,9 +105,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div id="hud">
     <div class="hudrow">
       <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
-      <div class="hearts glass" id="hHearts"></div>
       <div class="hud-box glass"><small>STAGE</small><b id="hStage">1/5</b></div>
     </div>
+    <div class="hearts glass" id="hHearts"></div>
     <div class="trow">
       <div class="tbar"><i id="tFill"></i></div>
       <b id="tSec">30</b>
@@ -583,7 +584,7 @@ function drawFrame() {
       const y = p.y - p.t * 60, a = 1 - p.t / .9;
       ctx.save();
       ctx.globalAlpha = Math.max(0, a);
-      ctx.font = `900 ${Math.round(24 * prof.ui)}px sans-serif`;
+      ctx.font = `900 ${Math.round(24 * prof.ui * (document.documentElement.classList.contains('far') ? 1.25 : 1))}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 5; ctx.strokeStyle = '#05071a'; ctx.strokeText(p.txt, p.x, y);
       ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, y);
@@ -677,6 +678,7 @@ function startStage(i) {
   g.bugs = []; g.pops = [];
   g.stage = i; g.left = STAGE_SEC; g.acc = 0; g.state = 'play';
   paintHUD();
+  GS.say(i === 0 ? '1단계, 해충만 잡아요' : `${i + 1}단계, 익충은 잡지 마요`);
   banner(i === 0 ? 'STAGE 1 · 해충만 나와요' : `STAGE ${i + 1} · 익충이 섞여 나와요! 잡으면 하트가 줄어요`, 2200);
   playStageMusic(i);
 }
@@ -711,6 +713,7 @@ function finishGame(win) {
   if (win) g.score += g.lives * 30;
   const best = saveRecord(g.score);
   if (win) GS.win(); else GS.over();
+  setTimeout(() => GS.say(win ? '미션 성공!' : '해충에게 졌어요'), 900);
   $('#resTitle').textContent = win ? '미션 성공!' : '해충에게 졌어요';
   $('#resScore').textContent = g.score;
   $('#resPest').textContent = g.pest;
@@ -772,6 +775,7 @@ function spawnBug() {
     b.y = rand(top + b.r, Math.max(top + b.r + 1, bot - b.r));   /* 옆에서 들어오는 자리는 그대로, 높이만 바꿈 */
   }
   startVoice(b);
+  if (type === 'gold') GS.say('황금벌레!', {gap: 4000});
 }
 function pickTarget(b) {
   const [top, bot] = playfield();
@@ -824,7 +828,7 @@ function flashWarn() {
 function loseHeart(txt, x, y) {
   if (g.state !== 'play') return;
   g.lives--; g.combo = 0;
-  flashWarn(); GS.fail();
+  flashWarn(); GS.fail(); GS.say('익충이에요!');
   g.pops.push({x, y, t: 0, col: '#ff4d6d', txt: `${txt} 하트 −1`});
   paintHUD();
   if (g.lives <= 0) finishGame(false);
@@ -838,9 +842,10 @@ function catchBug(b) {
     g.score += pts;
     g.pops.push({x: b.x, y: b.y, t: 0, col: T.gold ? '#ffd23f' : '#6bf178', txt: `+${pts} ${T.name}` + (g.combo >= 2 ? ` ${g.combo}연속` : '')});
     GS.success(T.gold ? 8 : g.combo);
+    if (T.gold) GS.say('황금벌레 잡았다!');
     if (g.combo % 8 === 0 && g.lives < LIVES) {                       /* 8연속마다 하트 회복 */
       g.lives++;
-      g.pops.push({x: b.x, y: b.y - 40, t: 0, col: '#ff8fb1', txt: '하트 +1'});
+      g.pops.push({x: b.x, y: b.y - 40, t: 0, col: '#ff8fb1', txt: '하트 +1'}); GS.say('하트 회복!');
     }
     paintHUD();
   } else {

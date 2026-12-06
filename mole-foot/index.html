@@ -7,6 +7,7 @@
 <title>두더지 발 잡기</title>
 <script src="../shared/embed.js"></script>
 <script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
 <script src="../shared/feedback.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
@@ -370,7 +371,7 @@ async function flipCam() {
 $('#flipBtn').onclick = flipCam;
 
 /* ---------- 그리기 ---------- */
-const unit = () => Math.min(cv.width, cv.height) / 400;   // 화면 크기에 맞춘 단위
+const unit = () => Math.min(cv.width, cv.height) / 400 * (document.documentElement.classList.contains('far') ? 1.25 : 1);   // 화면 크기에 맞춘 단위
 function resize() {
   const D = Math.min(devicePixelRatio || 1, 2);
   const w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
@@ -634,6 +635,7 @@ function spawn() {
     : `${SIDE[side]}에서 두더지 등장! ${SIDE[side]} 바닥으로 발을 옮겨 밟아요`;
   if (!warnShown && gt >= warnUntil) showMsg(baseMsg);
   beep(520, .08, 'sine');
+  GS.say(kind === 'chick' ? '병아리 조심!' : side === 'L' ? '왼쪽!' : '오른쪽!', {gap: 300});
 }
 
 function onCatch() {
@@ -649,7 +651,7 @@ function onCatch() {
   if (stageCatches >= CATCH_PER_STAGE && stage < STAGE_MAX) {
     stage += 1; stageCatches = 0; stageT = 0; timeLeft = PLAY_SEC * 1000;
     baseMsg = `${stage}단계! 두더지가 더 빨라져요`;
-    setTimeout(() => GS.stage(), 350);
+    setTimeout(() => { GS.stage(); GS.say(`${stage}단계!`); }, 350);
     playStageMusic(stage);
   }
   if (!warnShown && gt >= warnUntil) showMsg(baseMsg);
@@ -685,7 +687,7 @@ function gameTick(dt) {
   if (warn) {
     // 발끝이 안 보이면 시간·두더지 모두 멈추고 점수도 주지 않음
     warnShown = true; prevZone = [null, null];
-    showMsg(warn, true);
+    showMsg(warn, true); GS.say(warn, {gap: 5000});
     return;
   }
   if (warnShown) { warnShown = false; showMsg(baseMsg); }
@@ -719,7 +721,7 @@ function finish() {
   mole = null; paused = false;
   show('none');
   const rec = saveRecord();
-  { const clr = stage >= STAGE_MAX && stageCatches >= CATCH_PER_STAGE; if (clr) GS.win(); else GS.over(); }
+  { const clr = stage >= STAGE_MAX && stageCatches >= CATCH_PER_STAGE; if (clr) GS.win(); else GS.over(); setTimeout(() => GS.say('게임 끝!'), 900); }
   const cleared = stage >= STAGE_MAX && stageCatches >= CATCH_PER_STAGE;
   $('#resSub').textContent = `${cleared ? '마지막 단계까지 클리어! ' : ''}이번 판 ${catches}마리 잡았어요 · 병아리 ${chickHits}번 밟음 · 도달 단계 ${stage}`;
   $('#resScore').textContent = score;

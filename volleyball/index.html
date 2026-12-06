@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#05060f">
 <script src="../shared/embed.js"></script>
 <script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
 <script src="../shared/feedback.js"></script>
 <title>배구</title>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
@@ -45,6 +46,12 @@
     background:rgba(8,14,34,.72);border:1.5px solid rgba(80,200,255,.45);text-align:center}
   .box b{display:block;font-size:30px;line-height:1.1}
   .box small{font-size:11px;letter-spacing:2px;color:#7fd8ff;font-weight:700}
+  html.far .box{min-width:104px}
+  html.far .box b{font-size:38px}
+  html.far .box small{font-size:14px}
+  html.far #hearts{font-size:34px}
+  html.far #pBadge{font-size:17px}
+  html.far #combo{font-size:22px}
   #bScore{left:14px}
   #bStage{right:14px;border-color:rgba(255,213,74,.55)}
   #bStage b{color:#ffd54a}
@@ -199,7 +206,7 @@ const CFG = {
   SPIKE_Y: 0.27,       // 스파이크 링 높이 (화면 높이 비율)
   RECV_Y: 0.74,        // 리시브 링 높이 (화면 높이 비율)
   RING_BASE: 1.9,      // 링 반지름 = 공 반지름 × 이 값 × 단계별 ring  (공 중심이 링 안 = 공 절반 이상이 링 안)
-  HAND_R_RATIO: 0.28,  // 손 판정 원 반지름 = 어깨너비 × 이 값 (22~40px)
+  HAND_R_RATIO: 0.36,  // 손 판정 원 반지름 = 어깨너비 × 이 값 (28~52px)
   WINDUP: 0.2,         // 스파이크: 직전 0.7초 안에 손이 공보다 (어깨너비 × 이 값) 이상 위에 있었어야 함
   SWING_DROP: 0.55,     // 스파이크: 최근 0.3초 안에 손이 (어깨너비 × 이 값) 이상 내려와야 '내려치기'로 인정
   SWING_MS: 300,
@@ -537,7 +544,7 @@ function computeHands(dt, tms){
       curV[w] = curV[w] * 0.5 + vy * 0.5;
       downV[w] = Math.max(vy, downV[w] * Math.pow(0.001, dt));      // 최근 0.1~0.2초 안의 최대 속도 기억
     }
-    hand[w] = { x: hx, y: hy, v: pose[w].v };
+    hand[w] = { x: hx, y: hy, v: pose[w].v, px: prev ? prev.x : hx, py: prev ? prev.y : hy };   // px, py: 바로 전 위치 (스치고 지나가도 잡히게)
     hist[w].push({ t: tms, y: hy });
     while (hist[w].length && tms - hist[w][0].t > 700) hist[w].shift();
   }
@@ -599,7 +606,7 @@ function startPlayer(p, fromReady){
 }
 function beginStage(){
   stageOk = 0; balls = []; fx = []; spawnT = 1.0; introT = 2.3; lastType = 'receive';
-  state = 'intro'; updateHud(); play('stage');
+  state = 'intro'; updateHud(); play('stage'); GS.say(`${stageIdx + 1}단계!`);
   if (soundOn) GS.music('volleyball', stageIdx);
 }
 
@@ -653,6 +660,7 @@ function pushBall(type, zx, o = {}){
     age: 0, dur: st.t, ring: st.ring, done: false, wrong: false, entered: false, hinted: false, spin: Math.random() * 6,
     gold: !!o.gold, fake: !!o.fake
   });
+  if (!o.fake) GS.say(type === 'spike' ? '스파이크!' : '리시브!', {gap: 700});
 }
 function trySpawn(){
   const st = STAGES[stageIdx];
@@ -735,7 +743,7 @@ const ringR = b => CFG.BALL_R * CFG.RING_BASE * b.ring;
 const inRing = (b, pos) => { const z = zoneOf(b); return Math.hypot(pos.x - z.x, pos.y - z.y) <= ringR(b); };
 function handR(){
   const sw = (ok(11) && ok(12)) ? dist(pose[11], pose[12]) : 80;
-  return Math.min(40, Math.max(22, sw * CFG.HAND_R_RATIO));
+  return Math.min(52, Math.max(28, sw * CFG.HAND_R_RATIO));
 }
 function bodyGeom(){
   const sw = Math.max(60, dist(pose[11], pose[12]));
@@ -763,16 +771,22 @@ function swingOf(i){                        // 최근 SWING_MS 동안 가장 높
   const drop = last.y - hi.y, sec = Math.max(0.05, (last.t - hi.t) / 1000);
   return { drop, speed: drop / H / sec };
 }
+/* 손이 지난 프레임에서 지금 프레임까지 움직인 선분과 공 사이의 가장 가까운 거리 (빨리 스쳐도 잡힘) */
+function handDist(h, pos){
+  const px = h.px ?? h.x, py = h.py ?? h.y, dx = h.x - px, dy = h.y - py, L = dx * dx + dy * dy;
+  const t = L > 0 ? Math.max(0, Math.min(1, ((pos.x - px) * dx + (pos.y - py) * dy) / L)) : 1;
+  return Math.hypot(pos.x - (px + dx * t), pos.y - (py + dy * t));
+}
 function tryHit(b, pos){
   const g = bodyGeom(), reach = CFG.BALL_R + handR(), st = STAGES[stageIdx];
   if (b.fake){                                             // 가짜 공: 링 안에서 손이 닿으면 감점
-    for (const i of [15, 16]){ const h = hand[i]; if (h && dist(h, pos) <= reach){ fakeTouched(b, pos); return; } }
+    for (const i of [15, 16]){ const h = hand[i]; if (h && handDist(h, pos) <= reach){ fakeTouched(b, pos); return; } }
     return;
   }
   if (b.type === 'spike'){
     for (const i of [15, 16]){
       const h = hand[i];
-      if (!h || dist(h, pos) > reach) continue;
+      if (!h || handDist(h, pos) > reach) continue;
       const top = hist[i].length ? Math.min(...hist[i].map(p => p.y)) : Infinity;
       const wound = top <= pos.y - g.sw * CFG.WINDUP;      // 손을 공보다 위로 올렸었는가
       const sw2 = swingOf(i);
@@ -784,7 +798,7 @@ function tryHit(b, pos){
     const hl = hand[15], hr = hand[16];
     if (!hl || !hr) return;
     const mid = { x: (hl.x + hr.x) / 2, y: (hl.y + hr.y) / 2 };
-    if (![hl, hr, mid].some(p => dist(p, pos) <= reach)) return;
+    if (![hl, hr].some(p => handDist(p, pos) <= reach) && dist(mid, pos) > reach) return;
     if (joinedT >= CFG.JOIN_HOLD) hit(b, pos, '리시브');
     else flagWrong(b, pos, '두 손을 모아 낮게 받아요!');
   }
@@ -815,7 +829,7 @@ function endRun(all){
   const isNew = saveBest(score, reach);
   players[curP] = { score, stage: reach, all, ok: nOk, miss: nMiss, combo: maxCombo, isNew };
   $('hud').classList.remove('show'); GS.stopMusic();
-  if (!all) play('over');
+  if (!all){ play('over'); setTimeout(() => GS.say('게임 끝!'), 900); }
   if (curP < nPlayers - 1) showTurn(); else showFinal();
 }
 function showTurn(){
@@ -915,8 +929,8 @@ function drawSkeleton(){
     for (const i of [15, 16]){
       const h = hand[i]; if (!h) continue;
       ctx.beginPath(); ctx.arc(h.x, h.y, hr, 0, 7);
-      ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,210,63,.18)'; ctx.fill();
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,210,63,.95)'; ctx.stroke();
     }
   }
   ctx.restore();
@@ -983,6 +997,7 @@ function drawFx(){
 
 function drawText(text, size, color, yFrac, glow = 'rgba(160,80,255,.9)'){
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  size = Math.round(size * (document.documentElement.classList.contains('far') ? 1.25 : 1));
   ctx.font = `900 ${size}px sans-serif`; ctx.fillStyle = color;
   ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size / 8); ctx.strokeStyle = 'rgba(20,10,40,.75)';
   ctx.strokeText(text, W / 2, H * yFrac, W - 30);

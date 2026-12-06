@@ -7,6 +7,7 @@
 <title>재난 탈출</title>
 <script src="../shared/embed.js"></script>
 <script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
 /* ===== 재난 탈출 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
@@ -24,7 +25,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #game.on{display:block}
 #hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.4rem;z-index:5;pointer-events:none}
 .hudrow{display:flex;justify-content:space-between;align-items:flex-start}
-.hearts{display:flex;gap:.3rem;padding:.45rem .8rem;align-items:center}
+.hearts{align-self:center;display:flex;gap:.3rem;padding:.45rem .8rem;align-items:center}
 .hearts svg{width:1.6rem;height:1.6rem;display:block}
 .trow{display:flex;align-items:center;gap:.5rem}
 .tbar{flex:1;height:.9rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(0,229,255,.5);overflow:hidden}
@@ -98,9 +99,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div id="hud">
     <div class="hudrow">
       <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
-      <div class="hearts glass" id="hHearts"></div>
       <div class="hud-box glass"><small>STAGE</small><b id="hStage">1/4</b></div>
     </div>
+    <div class="hearts glass" id="hHearts"></div>
     <div class="trow">
       <div class="tbar"><i id="tFill"></i></div>
       <b id="tSec">30</b>
@@ -561,7 +562,7 @@ function drawFrame() {
       const y = p.y - p.t * 60, a = 1 - p.t / .9;
       ctx.save();
       ctx.globalAlpha = Math.max(0, a);
-      ctx.font = `900 ${Math.round(26 * prof.ui)}px sans-serif`;
+      ctx.font = `900 ${Math.round(26 * prof.ui * (document.documentElement.classList.contains('far') ? 1.25 : 1))}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 5; ctx.strokeStyle = '#05071a'; ctx.strokeText(p.txt, p.x, y);
       ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, y);
@@ -669,6 +670,7 @@ function startStage(i) {
   paintHUD();
   const msgs = ['STAGE 1 · 돌과 눈덩이를 피해요', 'STAGE 2 · 번개가 쳐요! 양팔로 막아요', 'STAGE 3 · 산사태가 와요! 달려요', 'STAGE 4 · 마지막! 모두 섞여 나와요'];
   banner(msgs[i], 2400);
+  GS.say(['1단계, 돌과 눈덩이를 피해요', '2단계, 번개가 쳐요', '3단계, 산사태가 와요', '마지막 단계!'][i]);
   GS.music('disaster', i);
 }
 function clearStage() {
@@ -697,6 +699,7 @@ function quitGame() {
 function finishGame(win) {
   g.state = 'over'; g.ev = null; GS.stopMusic();
   if (win) GS.win(); else GS.over();
+  setTimeout(() => GS.say(win ? '탈출 성공!' : '쓰러졌어요'), 900);
   if (win) g.score += g.lives * 50;
   const best = saveRecord(g.score);
   $('#resTitle').textContent = win ? '탈출 성공!' : '쓰러졌어요';
@@ -770,20 +773,20 @@ function newEvent() {
     const n = 1 + (g.stage >= 1 ? 1 : 0) + (g.stage >= 3 && Math.random() < .6 ? 1 : 0);
     const rocks = [];
     for (let i = 0; i < n; i++) rocks.push({delay: i * .6, on: false, state: 'wait', t: 0, t2: 0, x: 0, y: 0, iy: 0, r: clamp(b.torso * .3, 26, 64), seed: Math.random(), judged: false});
-    banner('돌이 떨어져요! 옆으로 피해요', 1800);
+    banner('돌이 떨어져요! 옆으로 피해요', 1800); GS.say('돌이다! 옆으로 피해요', {queue: false});
     return {type, t: 0, fall: cfg.fall, rocks};
   }
   if (type === 'snow') {
     const dir = Math.random() < .5 ? 1 : -1, r = clamp(b.torso * .25, 26, 56);
-    banner('눈덩이! 몸을 숙여요', 1800);
+    banner('눈덩이! 몸을 숙여요', 1800); GS.say('눈덩이! 숙여요!');
     return {type, t: 0, dir, r, y: b.sy - b.torso * .6, warn: 1.1, x: dir > 0 ? -r * 2 : W + r * 2, speed: (W + r * 4) / cfg.roll, hit: false, over: false};
   }
   if (type === 'bolt') {
-    banner('번개! 양팔을 벌려 방어막', 1800);
+    banner('번개! 양팔을 벌려 방어막', 1800); GS.say('번개! 양팔을 벌려요!');
     return {type, t: 0, warn: cfg.bolt, x: B.cx, ty: b.sy + b.torso * .3, judged: false, blocked: false};
   }
   const [dur, need] = cfg.run;
-  banner('산사태! 제자리에서 달려요', 1800);
+  banner('산사태! 제자리에서 달려요', 1800); GS.say('산사태! 달려요!');
   return {type: 'run', t: 0, dur, need, s0: B.steps, dir: Math.random() < .5 ? 1 : -1};
 }
 function updateEvent(ev, dt) {

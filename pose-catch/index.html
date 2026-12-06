@@ -7,6 +7,7 @@
 <title>포즈 따라잡기</title>
 <script src="../shared/embed.js"></script>
 <script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
 <script src="../shared/feedback.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
@@ -683,8 +684,8 @@ function nextRound() {
   renderCard();
   $('#game').classList.add('pv');
   playStageMusic(round);
-  if (kind === 'mirror') setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true);
-  else if (kind === 'praise') setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true);
+  if (kind === 'mirror') { setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true); GS.say('거울 라운드! 반대로 따라 해요'); }
+  else if (kind === 'praise') { setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true); GS.say('칭찬 라운드! 박수 한 번'); }
   else setMsg('다음 포즈 준비!');
 }
 
@@ -725,11 +726,11 @@ function gameTick(slots, now) {
     finishPraise();
   } else if (phase === 'count') {
     const n = 3 - Math.floor(el / 1000);
-    if (n >= 1 && n !== lastCount) { lastCount = n; setBig(String(n)); }
+    if (n >= 1 && n !== lastCount) { lastCount = n; setBig(String(n)); if (n === 3 && card && card.n) GS.say(card.n + ' 포즈!'); }
     if (el >= 3000) {
       phase = 'play'; phaseStart = now; $('#game').classList.remove('pv');
       $('#poseBig').classList.add('hidden');
-      setBig('따라 해요!'); beep(880, .25);
+      setBig('따라 해요!'); beep(880, .25); GS.say('따라 해요!');
       ema = []; roundMax = Array(mode).fill(0);
     }
   } else if (phase === 'play') {
@@ -830,7 +831,7 @@ function computeTitles() {
 }
 
 function finish() {
-  stopMusic(); GS.over();
+  stopMusic(); GS.over(); setTimeout(() => GS.say('게임 끝!'), 900);
   $('#game').classList.remove('on');
   show('none');
   const P = computeTitles();

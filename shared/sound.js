@@ -4,7 +4,7 @@
 (function () {
   var Orig = window.AudioContext || window.webkitAudioContext;
   var GS = window.GS = {};
-  if (!Orig) { ['tone','noise','success','fail','miss','stage','win','over','music','stopMusic','setEnabled'].forEach(function (k) { GS[k] = function () {}; }); return; }
+  if (!Orig) { ['tone','noise','success','fail','miss','stage','win','over','music','stopMusic','setEnabled','say'].forEach(function (k) { GS[k] = function () {}; }); return; }
 
   var ctxs = [], enabled = true, shared = null, musicBus = null, wanted = null, timer = 0;
   var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -44,7 +44,14 @@
       var p = a.play(); if (p && p.catch) p.catch(function () { silentOn = false; });
     } catch (e) {}
   }
-  function unlock() { silentLoop(); GS.ctx(); wake(); }
+  var speechOk = false;
+  function unlock() {
+    silentLoop(); GS.ctx(); wake();
+    if (!speechOk && window.speechSynthesis) {          /* 아이폰·크롬: 첫 터치 때 음성도 깨워 둠 */
+      speechOk = true;
+      try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+    }
+  }
   ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (e) { window.addEventListener(e, unlock, true); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
   setInterval(function () { if (!document.hidden) wake(); }, 1500);
@@ -53,6 +60,37 @@
     if (!shared) { shared = new Patched(); musicBus = shared.createGain(); musicBus.gain.value = .55; musicBus.connect(shared.destination); }
     return shared;
   };
+
+  /* ---------- 짧은 음성 안내 (브라우저 음성 합성, 한국어) ---------- */
+  var lastSay = {};
+  GS.say = function (text, o) {
+    if (!enabled || !window.speechSynthesis || !text) return;
+    o = o || {};
+    var now = Date.now();
+    if (lastSay[text] && now - lastSay[text] < (o.gap == null ? 1500 : o.gap)) return;
+    lastSay[text] = now;
+    try {
+      if (o.queue !== true) speechSynthesis.cancel();       /* 새 안내가 오래된 안내를 덮어씀 */
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.rate = 1.12; u.pitch = 1.1; u.volume = 1;
+      var vs = speechSynthesis.getVoices(), v = null;
+      for (var i = 0; i < vs.length; i++) if (/^ko/i.test(vs[i].lang)) { v = vs[i]; break; }
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  };
+  /* 준비 화면 안내 문구(#readyMsg)가 바뀌면 그대로 읽어 줌 (숫자만 바뀌는 카운트다운은 한 번만) */
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('readyMsg'); if (!el || !window.MutationObserver) return;
+    var last = '';
+    new MutationObserver(function () {
+      var t = (el.textContent || '').trim(), key = t.replace(/[0-9]+/g, '#');
+      if (!t || key === last || /준비하고 있어요/.test(t)) return;
+      last = key;
+      var scr = el.closest('.screen'); if (scr && !(scr.classList.contains('on') || scr.classList.contains('show'))) return;
+      GS.say(t, { gap: 6000 });
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
 
   /* ---------- 효과음 ---------- */
   var noiseBuf = null;
@@ -164,7 +202,7 @@
   };
   GS.setEnabled = function (on) {
     enabled = !!on;
-    if (!enabled) { clearInterval(timer); M = null; if (musicBus) musicBus.gain.value = 0; }
+    if (!enabled) { clearInterval(timer); M = null; if (musicBus) musicBus.gain.value = 0; try { speechSynthesis.cancel(); } catch (e) {} }
     else if (wanted) { if (musicBus) musicBus.gain.value = .55; runMusic(); }
   };
 })();
