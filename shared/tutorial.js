@@ -177,6 +177,18 @@
     '#tutoOv .chip{font-size:1em !important}';
   document.head.appendChild(css);
 
+  /* 연습 중에 언제든 누를 수 있는 "건너뛰고 게임 시작" 버튼 */
+  var sk = document.createElement('style');
+  sk.textContent = '#tutoSkipBtn{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10.5rem + env(safe-area-inset-bottom));z-index:50;background:rgba(6,12,22,.92) !important;white-space:nowrap}';
+  document.head.appendChild(sk);
+  T.skip = function (fn) {
+    var b = document.getElementById('tutoSkipBtn');
+    if (!b) { b = document.createElement('button'); b.id = 'tutoSkipBtn'; b.className = 'chip ghost'; document.body.appendChild(b); }
+    b.textContent = '연습 끝내고 게임 시작'; b.style.display = 'block';
+    b.onclick = function () { T.unskip(); fn(); };
+  };
+  T.unskip = function () { var b = document.getElementById('tutoSkipBtn'); if (b) b.style.display = 'none'; };
+
   var raf = 0, idx = 0, t0 = 0, last = 0, cur = null;
   function loop(now) {
     var ov = document.getElementById('tutoOv'); if (!ov || !ov.classList.contains('on')) { raf = 0; return; }

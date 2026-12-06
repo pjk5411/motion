@@ -681,8 +681,9 @@ function startGame() {
   });
 }
 function startPractice() {
-  g = newGame(); g.state = 'prac'; g.prac = {i: 0, x0: null, hold: 0, s0: 0, pause: 0, txt: ''};
+  g = newGame(); g.state = 'prac'; g.prac = {i: 0, x0: null, hold: 0, s0: 0, pause: 0, txt: '', t: 0};
   paintHUD(); GS.music('disaster', 0);
+  Tutorial.skip(() => { g.state = 'idle'; Tutorial.done(TUTO); GS.stopMusic(); startRealGame(); });
   banner(`연습 1/4 · ${PSTEPS[0].txt}`, 600000); GS.say(PSTEPS[0].say);
 }
 function practiceTick(dt) {
@@ -690,19 +691,21 @@ function practiceTick(dt) {
   if (P.i >= 4) return;
   if (P.pause > 0) { P.pause -= dt; if (P.pause <= 0) { P.i++; if (P.i >= 4) practiceDone(); else { P.x0 = null; P.hold = 0; P.s0 = B.steps; setPT(`연습 ${P.i + 1}/4 · ${PSTEPS[P.i].txt}`); GS.say(PSTEPS[P.i].say); } } return; }
   if (!B.ok) return;
+  P.t += dt;
   let done = false, txt = `연습 ${P.i + 1}/4 · ${PSTEPS[P.i].txt}`;
   if (P.i === 0) { if (P.x0 == null) P.x0 = B.cx; done = Math.abs(B.cx - P.x0) > Math.max(b.sw * 1.2, 80); }
   else if (P.i === 1) { P.hold = B.duck ? P.hold + dt : 0; done = P.hold >= .5; }
   else if (P.i === 2) { done = B.shieldT >= .6; }
   else { const n = Math.min(5, B.steps - P.s0); txt += ` ${n}/5`; done = n >= 5; }
-  if (done) { P.pause = 1; GS.success(); popAt(B.cx, B.sy - 40, '좋아요!', '#6bf178'); setPT('좋아요! 잘했어요'); }
+  if (!done && P.t > 12) { P.pause = 1; GS.miss(); setPT('괜찮아요! 다음으로 넘어가요'); P.t = 0; return; }   /* 12초 안에 못 해도 다음으로 */
+  if (done) { P.pause = 1; P.t = 0; GS.success(); popAt(B.cx, B.sy - 40, '좋아요!', '#6bf178'); setPT('좋아요! 잘했어요'); }
   else setPT(txt);
 }
 function setPT(t) { if (g.prac.txt !== t) { g.prac.txt = t; banner(t, 600000); } }
 function practiceDone() {
-  g.state = 'idle'; Tutorial.done(TUTO); GS.stopMusic(); GS.win();
-  banner('연습 끝! 이제 진짜 시작해요', 1600); GS.say('연습 끝! 이제 진짜 시작해요');
-  setTimeout(startRealGame, 1700);
+  g.state = 'idle'; Tutorial.done(TUTO); Tutorial.unskip(); GS.stopMusic(); GS.win();
+  banner('연습 끝! 곧 진짜 게임이 시작돼요', 2200); GS.say('연습 끝! 이제 진짜 게임이에요');
+  setTimeout(startRealGame, 2200);
 }
 function startRealGame() {
   show('game');

@@ -680,23 +680,26 @@ function startGame() {
   });
 }
 function startPractice() {
-  g = newGame(); g.state = 'prac'; g.prac = {step: 0, wait: 0, ben0: 0};
+  g = newGame(); g.state = 'prac'; g.prac = {step: 0, wait: 0, t: 0};
   paintHUD();
+  Tutorial.skip(() => { g.state = 'idle'; g.bugs = []; Tutorial.done(TUTO); startRealGame(); });
   banner('연습 1/2 · 두 손목을 모아 파리를 잡아요', 600000);
   GS.say('두 손목을 모아 파리를 잡아요');
 }
 function practiceTick(dt) {
   const P = g.prac;
   updateBugs(dt); checkHits();
+  P.t += dt;
   const alive = g.bugs.filter(b => !b.dead).length;
   if (P.step === 0) {
-    if (g.pest >= 1) {
-      P.step = 1; g.bugs = []; P.wait = 0.8;
+    if (g.pest >= 1 || P.t > 15) {
+      P.step = 1; g.bugs = []; P.wait = 0.8; P.t = 0;
       banner('연습 2/2 · 꿀벌은 잡지 말고 그냥 지나가게 해요', 600000);
       GS.say('잘했어요! 이번엔 꿀벌을 잡지 말고 두세요');
     } else if (!alive) { P.wait -= dt; if (P.wait <= 0) { spawnBug('fly'); P.wait = .3; } }
   } else if (P.step === 1) {
-    if (g.ben >= 1) {
+    if (P.t > 15) { P.step = 2; }
+    else if (g.ben >= 1) {
       g.ben = 0; g.bugs = []; P.wait = .8; P.spawned = false;
       GS.fail(); GS.say('꿀벌은 잡으면 안 돼요! 다시 해 봐요');
     } else if (!alive) {
@@ -707,10 +710,10 @@ function practiceTick(dt) {
       }
     }
     if (P.step === 2) {
-      g.state = 'idle'; g.bugs = []; Tutorial.done(TUTO);
-      GS.success(); GS.say('연습 끝! 이제 진짜 시작해요');
-      banner('연습 끝! 이제 진짜 시작해요', 1500);
-      setTimeout(startRealGame, 1500);
+      g.state = 'idle'; g.bugs = []; Tutorial.done(TUTO); Tutorial.unskip();
+      GS.success(); GS.say('연습 끝! 이제 진짜 게임이에요');
+      banner('연습 끝! 곧 진짜 게임이 시작돼요', 2000);
+      setTimeout(startRealGame, 2000);
     }
   }
 }

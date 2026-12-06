@@ -669,6 +669,7 @@ function startGame0(prac) {
 
 function nextRound() {
   round++;
+  if (round > 0) Tutorial.unskip();
   if (round > 10) return finish();
   setRoundLabel();
   kind = round === 0 ? 'normal' : ROUND_KIND(round);
@@ -698,7 +699,10 @@ function nextRound() {
   playStageMusic(round);
   if (kind === 'mirror') { setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true); GS.say('거울 라운드! 반대로 따라 해요'); }
   else if (kind === 'praise') { setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true); GS.say('칭찬 라운드! 박수 한 번'); }
-  else if (round === 0) { setMsg('연습! 화면의 포즈를 똑같이 따라 해 봐요', true); GS.say('연습이에요! 화면의 포즈를 따라 해요'); }
+  else if (round === 0) {
+    setMsg('연습! 화면의 포즈를 똑같이 따라 해 봐요', true); GS.say('연습이에요! 화면의 포즈를 따라 해요');
+    Tutorial.skip(() => { Tutorial.done(TUTO); Tutorial.unskip(); nextRound(); });
+  }
   else setMsg('다음 포즈 준비!');
 }
 
@@ -790,7 +794,7 @@ function endRound() {
     if (Math.max(...sc) >= 70) GS.success(combo[top]); else GS.fail();
   }
   setBig('');
-  if (round === 0) { Tutorial.done(TUTO); GS.success(); setMsg('연습 끝! 이제 진짜 시작해요', true); GS.say('연습 끝! 이제 진짜 시작해요'); }
+  if (round === 0) { Tutorial.done(TUTO); Tutorial.unskip(); GS.success(); setMsg('연습 끝! 곧 진짜 게임(1/10)이 시작돼요', true); GS.say('연습 끝! 이제 진짜 게임이에요'); }
 }
 
 function togglePause() {

@@ -623,7 +623,10 @@ function startGame() {
       {demo: 'mole', name: '두더지 밟기', text: '두더지가 나온 쪽 바닥으로 발을 옮겨 밟아요. 한 발만 옮겨도 돼요'},
       {demo: 'mole', name: '병아리는 밟지 않기', text: '노란 병아리는 밟으면 점수가 깎여요. 그냥 기다려요'}
     ],
-    onGo: () => { prac = {step: 0, wait: 0}; GS.music('mole', 1); },
+    onGo: () => {
+      prac = {step: 0, wait: 0, t: 0}; GS.music('mole', 1);
+      Tutorial.skip(() => { prac = null; mole = null; Tutorial.done(TUTO); GS.stopMusic(); startRealGame(); });
+    },
     onSkip: () => { prac = null; Tutorial.done(TUTO); startRealGame(); }
   });
 }
@@ -642,20 +645,20 @@ function practiceTick(dt) {
     showMsg(`연습 ${P.step + 1}/3 · ${PMSG[P.step]}`); GS.say(P.step === 0 ? '왼쪽!' : P.step === 1 ? '오른쪽!' : '병아리! 밟지 마요');
     return;
   }
-  mole.age += dt;
+  mole.age += dt; P.t += dt;
   const caught = cur.some((z, k) => z === mole.side && before[k] !== z);
   const z = zoneRect(mole.side);
   if (caught) {
-    if (mole.kind === 'chick') { GS.fail(); showMsg('병아리는 밟으면 안 돼요! 다시 해 봐요'); GS.say('병아리는 밟으면 안 돼요'); mole = null; P.wait = 0; return; }
+    if (mole.kind === 'chick') { GS.fail(); showMsg('병아리는 밟으면 안 돼요! 다시 해 봐요'); GS.say('병아리는 밟으면 안 돼요'); mole = null; P.wait = 0; P.t = 0; return; }
     GS.success(); fx.push({x: z.x + z.w / 2, y: z.y + z.h * 0.45, born: gt, text: '좋아요!'});
-    mole = null; P.step++; P.wait = 0;
-  } else if (mole.age >= mole.stay) {          /* 병아리를 밟지 않고 기다림 = 성공 */
-    GS.success(); mole = null; P.step++; P.wait = 0;
+    mole = null; P.step++; P.wait = 0; P.t = 0;
+  } else if (mole.age >= mole.stay || P.t > 14) {   /* 병아리를 밟지 않고 기다림, 또는 14초 넘으면 다음으로 */
+    GS.success(); mole = null; P.step++; P.wait = 0; P.t = 0;
   }
   if (P.step >= 3) {
-    Tutorial.done(TUTO); GS.stopMusic(); GS.win();
-    showMsg('연습 끝! 이제 진짜 시작해요'); GS.say('연습 끝! 이제 진짜 시작해요');
-    setTimeout(() => { prac = null; startRealGame(); }, 1700);
+    Tutorial.done(TUTO); Tutorial.unskip(); GS.stopMusic(); GS.win();
+    showMsg('연습 끝! 곧 진짜 게임이 시작돼요'); GS.say('연습 끝! 이제 진짜 게임이에요');
+    setTimeout(() => { prac = null; startRealGame(); }, 2200);
   }
 }
 function startRealGame() {

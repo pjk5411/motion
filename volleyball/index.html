@@ -591,7 +591,7 @@ paintPlayers();
 // fromReady: 준비 화면에서 바로 시작 (4초 카운트다운은 준비 화면에서 이미 했음)
 /* ---------- 처음 한 번: 연습 (공 2개: 리시브 1번, 스파이크 1번) ---------- */
 const TUTO = 'volley';
-let practice = false, pd = {receive: false, spike: false};
+let practice = false, practiceT = 0, pd = {receive: false, spike: false};
 const PSTAGE = { goal: 2, t: 3.2, gap: 1.2, alt: 1, gold: 0, pair: 0, fake: 0, ring: 1.25, sv: 0.5, hint: '' };
 const curStage = () => practice ? PSTAGE : STAGES[stageIdx];
 function startPlayer(p, fromReady){
@@ -611,7 +611,8 @@ function startPlayer(p, fromReady){
   startPlayer0(p, fromReady, false);
 }
 function startPlayer0(p, fromReady, prac){
-  practice = !!prac; pd = {receive: false, spike: false};
+  practice = !!prac; practiceT = 0; pd = {receive: false, spike: false};
+  if (practice) Tutorial.skip(() => endPractice(true));
   initAudio();
   curP = p;
   score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0; hearts = CFG.MAX_HEARTS; stageIdx = 0; stageOk = 0;
@@ -652,7 +653,7 @@ function setPause(on){
   else { hist[15].length = 0; hist[16].length = 0; downV[15] = downV[16] = 0; joinedT = 0; lastFrameT = performance.now(); }
 }
 function exitToMenu(){
-  practice = false;
+  practice = false; Tutorial.unskip();
   setPause(false); GS.stopMusic();
   players = []; balls = []; fx = []; lostT = 0; heartFlash = 0;
   $('hud').classList.remove('show');
@@ -839,15 +840,17 @@ function updateBall(b){
 }
 
 /* ---------- 단계 / 한 판 종료 ---------- */
+function endPractice(skip){                                // 연습 끝: 점수·하트를 새로 시작하고 진짜 1단계로
+  if (!practice) return;
+  practice = false; Tutorial.done(TUTO); Tutorial.unskip(); balls = []; fx = [];
+  score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0; hearts = CFG.MAX_HEARTS; stageIdx = 0; stageOk = 0;
+  state = 'tuto'; updateHud();
+  if (skip){ beginStage(); return; }
+  play('win'); GS.say('연습 끝! 이제 진짜 게임이에요'); toast('연습 끝! 곧 진짜 게임이 시작돼요');
+  setTimeout(() => { if (state === 'tuto') beginStage(); }, 2200);
+}
 function stageClear(){
-  if (practice){                                          // 연습 끝: 점수·하트를 새로 시작하고 진짜 1단계로
-    practice = false; Tutorial.done(TUTO); balls = []; fx = [];
-    score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0; hearts = CFG.MAX_HEARTS; stageIdx = 0; stageOk = 0;
-    play('win'); GS.say('연습 끝! 이제 진짜 시작해요'); toast('연습 끝! 이제 진짜 시작해요');
-    state = 'tuto'; updateHud();
-    setTimeout(() => { if (state === 'tuto') beginStage(); }, 1400);
-    return;
-  }
+  if (practice){ endPractice(false); return; }
   score += CFG.CLEAR_BONUS; balls = [];
   const last = stageIdx >= STAGES.length - 1;
   const healed = !last && CFG.HEAL_STAGES.includes(stageIdx) && hearts < CFG.MAX_HEARTS;
@@ -910,6 +913,7 @@ function update(dt){
     return;
   }
   if (state !== 'play') return;
+  if (practice){ practiceT += dt; if (practiceT > 30){ stageClear(); return; } }   // 연습은 길어도 30초
   spawnT -= dt;
   if (spawnT <= 0) trySpawn();
   trackPosture(dt);
