@@ -74,7 +74,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <button class="btn" id="goBtn">시작하기</button>
     <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
     <p class="record" id="record"></p>
-    <p class="howto">작은 해충일수록 고득점! 놓치거나 익충을 잡으면 하트가 줄어요</p>
+    <p class="howto">작은 해충일수록 고득점! 익충을 잡으면 하트가 줄어요</p>
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>
@@ -677,7 +677,7 @@ function startStage(i) {
   g.bugs = []; g.pops = [];
   g.stage = i; g.left = STAGE_SEC; g.acc = 0; g.state = 'play';
   paintHUD();
-  banner(i === 0 ? 'STAGE 1 · 해충만 나와요 (연습 단계)' : `STAGE ${i + 1} · 익충 주의! 해충을 놓치면 하트가 줄어요`, 2200);
+  banner(i === 0 ? 'STAGE 1 · 해충만 나와요' : `STAGE ${i + 1} · 익충이 섞여 나와요! 잡으면 하트가 줄어요`, 2200);
   playStageMusic(i);
 }
 function clearStage() {
@@ -784,9 +784,8 @@ function updateBugs(dt) {
   for (const b of g.bugs) {
     if (b.dead) { b.deadT += dt; continue; }
     b.age += dt; b.flap += dt * b.fl; b.life -= dt; b.retarget -= dt;
-    if (b.life <= 0) {                       /* 날아감: 해충을 놓치면 하트 −1 (황금벌레는 괜찮음) */
+    if (b.life <= 0) {                       /* 날아감: 놓쳐도 감점 없음 */
       b.dead = 2; b.deadT = 0; stopVoice(b);
-      if (TYPES[b.type].pest && !TYPES[b.type].gold && g.stage >= 1) { g.esc++; loseHeart('놓쳤다!', b.x, b.y); }
       continue;
     }
     let dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy);
