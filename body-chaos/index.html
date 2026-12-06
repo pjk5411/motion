@@ -227,41 +227,41 @@ const LOST_GRACE_MS = 300;    /* 필수 관절이 순간적으로 흔들려도 �
    gold: 황금 미션 확률 / slow: 슬로모션이 새로 켜질 확률(미션 하나가 나올 때마다) / chat: 외계인 방해 말풍선 빈도(0~1)
    w: 동작별 출현 비율(상대값). 3단계에서만 복합 동작(handsSquat)이 나옴 */
 const STAGES = [
-  {limit_S:5,   gap_S:.9, prank:0,   mirror:0,   gold:.10, slow:0,   chat:0,  w:{handsUp:1, octopus:1, squat:1, leanL:1,   leanR:1,   sway:.8, handsSquat:0}},
-  {limit_S:4,   gap_S:.6, prank:.30, mirror:.20, gold:.14, slow:.10, chat:.5, w:{handsUp:1, octopus:1, squat:1, leanL:1.2, leanR:1.2, sway:.9, handsSquat:0}},
-  {limit_S:3.5, gap_S:.4, prank:.35, mirror:.30, gold:.16, slow:.12, chat:1,  w:{handsUp:1, octopus:1, squat:1, leanL:1.4, leanR:1.4, sway:1,  handsSquat:1.4}}
+  {limit_S:4.2, gap_S:.6, prank:.12, mirror:0,   gold:.10, slow:0,   chat:.3, w:{handsUp:1, octopus:1, squat:1, leanL:1,   leanR:1,   sway:1,  handsSquat:0}},
+  {limit_S:3.3, gap_S:.35, prank:.40, mirror:.30, gold:.14, slow:.05, chat:.7, w:{handsUp:1, octopus:1, squat:1, leanL:1.3, leanR:1.3, sway:1.1, handsSquat:.8}},
+  {limit_S:2.7, gap_S:.2, prank:.5,  mirror:.4,  gold:.16, slow:.06, chat:1,  w:{handsUp:1, octopus:1, squat:1, leanL:1.5, leanR:1.5, sway:1.2, handsSquat:2}}
 ];
-const EXTRA_S = {sway:1.0, handsSquat:1.8};     /* 동작이 길어서 제한 시간에 더해 주는 시간 */
-const TRAP_EXTRA_S = .6;                         /* 장난·거울 미션은 읽는 시간이 필요해서 더해 줌 */
-const SLOW_S = 7;                                /* 슬로모션이 켜져 있는 시간 */
-const SLOW_AFTER_FAIL_S = 5;                     /* 실패하면 잠깐 슬로모션(봐주기) */
-const SLOW_LIMIT_MULT = 1.4;                     /* 슬로모션: 제한 시간 ×1.4 */
-const SLOW_EASE = .8;                            /* 슬로모션: 판정 기준을 80%로 낮춤(쉬워짐) */
-const MIN_SHOW_S = .35;                          /* 미션이 나오고 이 시간이 지나야 판정 (이전 자세로 저절로 통과 방지) */
-const JUDGE_HOLD_S = .18;                        /* 기준을 이만큼 이어서 채우면 성공 (스쳐 지나가는 건 무시) */
+const EXTRA_S = {sway:.8, handsSquat:1.4};     /* 동작이 길어서 제한 시간에 더해 주는 시간 */
+const TRAP_EXTRA_S = .4;                         /* 장난·거울 미션은 읽는 시간이 필요해서 더해 줌 */
+const SLOW_S = 5;                                /* 슬로모션이 켜져 있는 시간 */
+const SLOW_AFTER_FAIL_S = 0;                     /* 실패하면 잠깐 슬로모션(봐주기) */
+const SLOW_LIMIT_MULT = 1.25;                     /* 슬로모션: 제한 시간 ×1.25 */
+const SLOW_EASE = .85;                            /* 슬로모션: 판정 기준을 85%로 낮춤(쉬워짐) */
+const MIN_SHOW_S = .4;                          /* 미션이 나오고 이 시간이 지나야 판정 (이전 자세로 저절로 통과 방지) */
+const JUDGE_HOLD_S = .3;                        /* 기준을 이만큼 이어서 채우면 성공 (스쳐 지나가는 건 무시) */
 const RES_S = .4;                                /* 성공/실패 표시 시간 */
 
 /* ── 동작 판정 (모두 '몸통 길이' = 어깨 가운데~엉덩이 가운데 거리 기준 비율이라 카메라 거리와 상관없음) ──
    화면은 거울처럼 좌우 반전. '왼쪽'은 플레이어 자기 왼쪽 = 거울 화면의 왼쪽. */
-const UP_MIN = .25;           /* 양손 번쩍: 두 손목이 '각자 같은 쪽 어깨'보다 몸통의 25% 이상 위 (머리 근처~머리 위) */
-const OCT_DX = .5;            /* 문어 팔: 두 손목이 '각자 같은 쪽 어깨'보다 바깥으로 몸통의 50% 이상 */
-const OCT_Y_MIN = -.55;       /* 문어 팔: 손목 높이가 어깨 기준 −55%(위) ~ */
-const OCT_Y_MAX = .65;        /*          +65%(아래) 안 (팔을 완전히 올리거나 내린 건 제외) */
-const HIP_DROP = .12;         /* 오리 스쿼트: 엉덩이가 서 있을 때보다 몸통의 12% 이상 내려가거나 */
-const SH_DROP = .16;          /*              어깨가 16% 이상 내려가거나 */
-const KNEE_SHRINK = .2;       /*              엉덩이~무릎 높이 차이가 20% 이상 줄거나(무릎이 보일 때) */
-const KNEE_ANGLE = 150;       /*              무릎 각도가 150° 이하(서 있으면 170~180°)면 (무릎·발목이 보일 때) 성공 */
-const LEAN = .16;             /* 왼쪽/오른쪽 휘청: 어깨 중심이 엉덩이 중심보다 몸통의 16% 이상 옆으로 (약 9°) */
-const SWAY_AMP = .11;         /* 좌우 흔들기: 양쪽 모두 11% 이상 기울이기 */
-const SWAY_PAIR_S = 2.5;      /*              왼쪽과 오른쪽을 이 시간 안에 모두 찍으면 성공 */
+const UP_MIN = .4;            /* 양손 번쩍: 두 손목이 '각자 같은 쪽 어깨'보다 몸통의 40% 이상 위 (머리 근처~머리 위) */
+const OCT_DX = .7;            /* 문어 팔: 두 손목이 '각자 같은 쪽 어깨'보다 바깥으로 몸통의 70% 이상 */
+const OCT_Y_MIN = -.4;        /* 문어 팔: 손목 높이가 어깨 기준 −40%(위) ~ */
+const OCT_Y_MAX = .45;        /*          +45%(아래) 안 (팔을 완전히 올리거나 내린 건 제외) */
+const HIP_DROP = .2;          /* 오리 스쿼트: 엉덩이가 서 있을 때보다 몸통의 20% 이상 내려가거나 */
+const SH_DROP = .26;         /*              어깨가 26% 이상 내려가거나 */
+const KNEE_SHRINK = .3;       /*              엉덩이~무릎 높이 차이가 30% 이상 줄거나(무릎이 보일 때) */
+const KNEE_ANGLE = 135;       /*              무릎 각도가 135° 이하(서 있으면 170~180°)면 (무릎·발목이 보일 때) 성공 */
+const LEAN = .26;             /* 왼쪽/오른쪽 휘청: 어깨 중심이 엉덩이 중심보다 몸통의 26% 이상 옆으로 (약 15°) */
+const SWAY_AMP = .2;          /* 좌우 흔들기: 양쪽 모두 20% 이상 기울이기 */
+const SWAY_PAIR_S = 1.8;      /*              왼쪽과 오른쪽을 이 시간 안에 모두 찍으면 성공 */
 const UP_HOLD_S = .12;        /* 만세 후 웅크리기: 1단계(만세)로 인정하는 시간 */
 const LOWER_HINT_S = .8;      /* 앉는 중인데 이만큼 기준에 못 미치면 "더 낮게!" 안내 */
 
 /* ── 점수 ── */
-const SC_BASE = 80;           /* 미션 성공 기본 점수 */
+const SC_BASE = 60;           /* 미션 성공 기본 점수 */
 const SC_STAGE = [0, 10, 20]; /* 단계별 추가 점수 */
-const SC_SPEED_MAX = 30;      /* 빨리 할수록 최대 +30 (남은 제한 시간 비율 × 30) */
-const SC_COMBO_STEP = 5;      /* 연속 성공 1회당 +5 (콤보 보너스) */
+const SC_SPEED_MAX = 20;      /* 빨리 할수록 최대 +30 (남은 제한 시간 비율 × 30) */
+const SC_COMBO_STEP = 4;      /* 연속 성공 1회당 +5 (콤보 보너스) */
 const SC_COMBO_MAX_STEPS = 10;/*  최대 10회분(+50) */
 const SC_TRIPLE = 50;         /* 연속 성공 3회마다 보너스 */
 const SC_GOLD = 200;          /* 황금 미션 추가 점수 */
