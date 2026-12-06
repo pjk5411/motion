@@ -8,6 +8,7 @@
 <script src="../shared/embed.js"></script>
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
+<script src="../shared/tutorial.js"></script>
 <script src="../shared/feedback.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
@@ -638,14 +639,27 @@ function setHud() {
   const t = Math.max(0, ...history.map(h => h.reduce((a, x) => a + x.score, 0)));
   $('#hudScore').textContent = t;
 }
-function setRoundLabel() { $('#roundNum').textContent = `${round}/10`; }
+function setRoundLabel() { $('#roundNum').textContent = round === 0 ? '연습' : `${round}/10`; }
 
+const TUTO = 'pose';
 function startGame() {
   calibLatched = false;
+  if (Tutorial.needs(TUTO)) {
+    show('game'); $('#game').classList.add('on'); phase = '';
+    Tutorial.show({
+      steps: [{demo: 'pose', name: '포즈 따라 하기', text: '화면에 나온 포즈를 보고, "따라 해요!" 소리가 나면 똑같이 4초 동안 유지해요. 연습은 점수에 들어가지 않아요'}],
+      onGo: () => startGame0(true),
+      onSkip: () => { Tutorial.done(TUTO); startGame0(false); }
+    });
+    return;
+  }
+  startGame0(false);
+}
+function startGame0(prac) {
   show('game');
   $('#game').classList.add('on');
   paused = false; $('#pauseOverlay').classList.add('hidden');
-  round = 0; deck = shuffle(CARDS).slice(0, 10);
+  round = prac ? -1 : 0; deck = shuffle(CARDS).slice(0, 10);
   history = Array.from({length: mode}, () => []);
   combo = Array(mode).fill(0);
   ema = []; roundMax = []; lastCx = [];
@@ -657,9 +671,9 @@ function nextRound() {
   round++;
   if (round > 10) return finish();
   setRoundLabel();
-  kind = ROUND_KIND(round);
+  kind = round === 0 ? 'normal' : ROUND_KIND(round);
   if (kind === 'pick' && mode < 2) kind = 'normal';
-  card = deck[round - 1];
+  card = round === 0 ? CARDS[1] : deck[round - 1];
   setBig(''); setMsg('');
   $('#pickRow').classList.add('hidden');
   setSec('-');
@@ -684,6 +698,7 @@ function nextRound() {
   playStageMusic(round);
   if (kind === 'mirror') { setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true); GS.say('거울 라운드! 반대로 따라 해요'); }
   else if (kind === 'praise') { setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true); GS.say('칭찬 라운드! 박수 한 번'); }
+  else if (round === 0) { setMsg('연습! 화면의 포즈를 똑같이 따라 해 봐요', true); GS.say('연습이에요! 화면의 포즈를 따라 해요'); }
   else setMsg('다음 포즈 준비!');
 }
 
@@ -760,8 +775,7 @@ function endRound() {
   for (let s = 0; s < mode; s++) {
     const v = Math.round(roundMax[s] || 0);
     sc.push(v);
-    history[s].push({card, score: v});
-    combo[s] = v >= 80 ? combo[s] + 1 : 0;
+    if (round > 0) { history[s].push({card, score: v}); combo[s] = v >= 80 ? combo[s] + 1 : 0; }
     setPanel(s, v); setCombo(s);
   }
   setHud();
@@ -776,6 +790,7 @@ function endRound() {
     if (Math.max(...sc) >= 70) GS.success(combo[top]); else GS.fail();
   }
   setBig('');
+  if (round === 0) { Tutorial.done(TUTO); GS.success(); setMsg('연습 끝! 이제 진짜 시작해요', true); GS.say('연습 끝! 이제 진짜 시작해요'); }
 }
 
 function togglePause() {

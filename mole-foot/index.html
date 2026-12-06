@@ -8,6 +8,7 @@
 <script src="../shared/embed.js"></script>
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
+<script src="../shared/tutorial.js"></script>
 <script src="../shared/feedback.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
@@ -610,7 +611,54 @@ async function enterCalib() {
 }
 
 /* ---------- 게임 흐름 ---------- */
+const TUTO = 'mole';
+let prac = null;
 function startGame() {
+  if (!Tutorial.needs(TUTO)) { startRealGame(); return; }
+  show('game'); calibLatched = false; mole = null; fx = []; prevZone = [null, null];
+  prac = {step: -1, wait: 0};
+  showMsg('');
+  Tutorial.show({
+    steps: [
+      {demo: 'mole', name: '두더지 밟기', text: '두더지가 나온 쪽 바닥으로 발을 옮겨 밟아요. 한 발만 옮겨도 돼요'},
+      {demo: 'mole', name: '병아리는 밟지 않기', text: '노란 병아리는 밟으면 점수가 깎여요. 그냥 기다려요'}
+    ],
+    onGo: () => { prac = {step: 0, wait: 0}; GS.music('mole', 1); },
+    onSkip: () => { prac = null; Tutorial.done(TUTO); startRealGame(); }
+  });
+}
+const PMSG = ['왼쪽에 두더지! 왼쪽 바닥으로 발을 옮겨 밟아요', '이번엔 오른쪽! 오른쪽 바닥으로 발을 옮겨 밟아요', '병아리가 나왔어요! 밟지 말고 기다려요'];
+function practiceTick(dt) {
+  const P = prac;
+  if (!P || P.step < 0 || P.step >= 3) return;
+  const cur = [27, 28].map(i => vis(pose, i) ? zoneOfLandmark(pose[i]) : null), before = prevZone;
+  prevZone = cur;
+  if (!mole) {
+    P.wait += dt;
+    if (P.wait < 900) return;
+    if (cur.some(z => z)) { showMsg('두 발을 가운데로 모아요'); return; }
+    const side = P.step === 0 ? 'L' : P.step === 1 ? 'R' : (Math.random() < .5 ? 'L' : 'R');
+    mole = {side, age: 0, stay: P.step < 2 ? 1e9 : 4500, kind: P.step < 2 ? 'mole' : 'chick'};
+    showMsg(`연습 ${P.step + 1}/3 · ${PMSG[P.step]}`); GS.say(P.step === 0 ? '왼쪽!' : P.step === 1 ? '오른쪽!' : '병아리! 밟지 마요');
+    return;
+  }
+  mole.age += dt;
+  const caught = cur.some((z, k) => z === mole.side && before[k] !== z);
+  const z = zoneRect(mole.side);
+  if (caught) {
+    if (mole.kind === 'chick') { GS.fail(); showMsg('병아리는 밟으면 안 돼요! 다시 해 봐요'); GS.say('병아리는 밟으면 안 돼요'); mole = null; P.wait = 0; return; }
+    GS.success(); fx.push({x: z.x + z.w / 2, y: z.y + z.h * 0.45, born: gt, text: '좋아요!'});
+    mole = null; P.step++; P.wait = 0;
+  } else if (mole.age >= mole.stay) {          /* 병아리를 밟지 않고 기다림 = 성공 */
+    GS.success(); mole = null; P.step++; P.wait = 0;
+  }
+  if (P.step >= 3) {
+    Tutorial.done(TUTO); GS.stopMusic(); GS.win();
+    showMsg('연습 끝! 이제 진짜 시작해요'); GS.say('연습 끝! 이제 진짜 시작해요');
+    setTimeout(() => { prac = null; startRealGame(); }, 1700);
+  }
+}
+function startRealGame() {
   show('game');
   calibLatched = false;
   paused = false; $('#pauseOverlay').classList.add('hidden');
@@ -692,6 +740,7 @@ function gameTick(dt) {
   }
   if (warnShown) { warnShown = false; showMsg(baseMsg); }
 
+  if (prac) { gt += dt; practiceTick(dt); return; }
   gt += dt; stageT += dt;
   timeLeft = PLAY_SEC * 1000 - stageT;          // 단계마다 30초
   if (timeLeft <= 0) { finish(); return; }     // 한 단계 안에 6마리를 못 잡으면 끝

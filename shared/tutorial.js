@@ -1,0 +1,213 @@
+/* 처음 한 번 하는 연습 안내: 움직이는 시범 그림을 보여 주고, "연습 해보기"를 누르면 연습 판을 한 번 하게 합니다.
+   사용법: Tutorial.needs('키') → true 이면 Tutorial.show({title, steps:[{demo, name, text}], onGo, onSkip})
+           연습을 마치거나 건너뛰면 Tutorial.done('키') 를 불러 다음부터는 나오지 않게 합니다. */
+(function () {
+  var T = window.Tutorial = {};
+  T.needs = function (k) { try { return !localStorage.getItem('tuto-' + k); } catch (e) { return false; } };
+  T.done = function (k) { try { localStorage.setItem('tuto-' + k, '1'); } catch (e) {} };
+
+  /* ---------- 막대 사람 시범 ---------- */
+  var CY = '#3fd6ff', YEL = '#ffd23f', RED = '#ff4d6d';
+  function base() {
+    return { head: [0, -2.05], ls: [-.45, -1.55], rs: [.45, -1.55], le: [-.7, -1.0], re: [.7, -1.0], lw: [-.75, -.45], rw: [.75, -.45],
+             lh: [-.28, 0], rh: [.28, 0], lk: [-.3, .95], rk: [.3, .95], la: [-.3, 1.9], ra: [.3, 1.9] };
+  }
+  function shift(j, dx, dy) { for (var k in j) { j[k] = [j[k][0] + dx, j[k][1] + (dy || 0)]; } }
+  var sm = function (x) { return x * x * (3 - 2 * x); };
+  var bump = function (p, c, w) { var d = (p - c) / w; return Math.exp(-d * d); };
+
+  /* 종류별로 관절 위치와 곁다리 그림을 만듦. t: 초 */
+  var DEMOS = {
+    side: function (t, c) {                          /* 돌이 떨어지는 곳(빨간 원)에서 옆으로 비킴 */
+      var p = (t * .45) % 1, j = base(), away = sm(Math.min(1, Math.max(0, (p - .15) / .3))) * (p < .8 ? 1 : 1 - sm((p - .8) / .2));
+      shift(j, -away * 2.1, 0);
+      c.ring = { x: 0, y: .3, r: 1.0, p: p };
+      c.rock = { x: 0, y: -3.2 + 3.5 * Math.min(1, p / .6), on: p < .62 };
+      c.arrow = away > .1 ? { x: -.9, y: -2.9, d: -1 } : null;
+      return j;
+    },
+    duck: function (t, c) {                           /* 눈덩이가 머리 높이로 지나갈 때 숙임 */
+      var p = (t * .4) % 1, q = bump(p, .5, .14), j = base();
+      j.head = [0, -2.05 + 1.0 * q]; j.ls = [-.45, -1.55 + .95 * q]; j.rs = [.45, -1.55 + .95 * q];
+      j.le = [-.75 - .1 * q, -1.0 + .8 * q]; j.re = [.75 + .1 * q, -1.0 + .8 * q];
+      j.lw = [-.8, -.45 + .55 * q]; j.rw = [.8, -.45 + .55 * q];
+      j.lh = [-.28, .0 + .7 * q]; j.rh = [.28, .0 + .7 * q];
+      j.lk = [-.3 - .5 * q, .95 - .05 * q]; j.rk = [.3 + .5 * q, .95 - .05 * q];
+      c.ball = { x: -4 + 8 * p, y: -2.1, r: .5 };
+      return j;
+    },
+    shield: function (t, c) {                         /* 번개가 칠 때 양팔을 벌려 방어막 */
+      var p = (t * .4) % 1, q = sm(Math.min(1, Math.max(0, (p - .1) / .2))) * (p < .85 ? 1 : 1 - sm((p - .85) / .15)), j = base();
+      j.le = [-.7 - .5 * q, -1.55 + .55 * q]; j.re = [.7 + .5 * q, -1.55 + .55 * q];
+      j.lw = [-.75 - 1.15 * q, -.45 - 1.1 * q]; j.rw = [.75 + 1.15 * q, -.45 - 1.1 * q];
+      c.dome = q;
+      c.bolt = (p > .45 && p < .65) ? { x: 0, y0: -4.2, y1: -2.9 } : null;
+      return j;
+    },
+    run: function (t, c) {                            /* 제자리 달리기: 무릎을 번갈아 높이 */
+      var s = Math.sin(t * 7), j = base(), a = Math.max(0, s), b = Math.max(0, -s);
+      j.lk = [-.3, .95 - .75 * a]; j.la = [-.3, 1.9 - 1.2 * a - .25 * a];
+      j.rk = [.3, .95 - .75 * b]; j.ra = [.3, 1.9 - 1.2 * b - .25 * b];
+      j.le = [-.8, -1.0]; j.re = [.8, -1.0];
+      j.lw = [-.7 + .5 * s, -.7 - .25 * Math.abs(s)]; j.rw = [.7 - .5 * s, -.7 - .25 * Math.abs(s)];
+      shift(j, 0, -.12 * Math.abs(s));
+      c.wall = .5 + .35 * Math.sin(t * 1.3);
+      return j;
+    },
+    receive: function (t, c) {                        /* 두 손을 모아 낮게, 공을 받음 */
+      var p = (t * .5) % 1, j = base();
+      j.le = [-.45, -.85]; j.re = [.45, -.85]; j.lw = [-.12, -.25]; j.rw = [.12, -.25];
+      j.lk = [-.35, .95]; j.rk = [.35, .95];
+      c.ring = { x: 0, y: -.1, r: .75, p: p };
+      c.ball = { x: .0, y: -3.4 + 3.1 * Math.min(1, p / .6) - (p > .6 ? 1.1 * Math.sin((p - .6) / .4 * Math.PI) : 0), r: .45 };
+      return j;
+    },
+    spike: function (t, c) {                          /* 손을 위로 올렸다가 아래로 내려침 */
+      var p = (t * .5) % 1, j = base(), up = sm(Math.min(1, p / .4)), dn = sm(Math.min(1, Math.max(0, (p - .5) / .15)));
+      var h = up * (1 - dn);
+      j.re = [.7 + .25 * h, -1.0 - .8 * h - .0 * dn]; j.rw = [.75 + .15 * h, -.45 - 2.1 * h + .3 * dn];
+      c.ring = { x: 1.0, y: -2.3, r: .8, p: p };
+      c.ball = { x: 1.0, y: -2.3 + (p > .55 ? 2.6 * Math.min(1, (p - .55) / .2) : 0), r: .42, fade: p > .75 };
+      return j;
+    },
+    catchbug: function (t, c) {                       /* 두 손목을 모아 벌레를 잡음 */
+      var bx = Math.sin(t * 1.4) * 1.1, by = -1.6 + Math.cos(t * 2.1) * .5, j = base();
+      var lag = function (v, k) { return v; };
+      j.lw = [bx - .12, by]; j.rw = [bx + .12, by];
+      j.le = [-.75 + bx * .35, -1.1 + (by + 1.0) * .4]; j.re = [.75 + bx * .35, -1.1 + (by + 1.0) * .4];
+      c.bug = { x: bx, y: by };
+      return j;
+    },
+    mole: function (t, c) {                           /* 두더지가 나온 쪽 바닥으로 발을 옮겨 밟음 */
+      var p = (t * .4) % 1, side = Math.floor(t * .4 / 1) % 2 ? -1 : 1, step = sm(Math.min(1, Math.max(0, (p - .3) / .25))) * (p < .85 ? 1 : 0), j = base();
+      j.ra = [side > 0 ? .3 + 1.9 * step : .3, 1.9 - .5 * Math.sin(step * Math.PI)]; j.rk = [side > 0 ? .3 + .9 * step : .3, .95];
+      j.la = [side < 0 ? -.3 - 1.9 * step : -.3, 1.9 - .5 * Math.sin(step * Math.PI)]; j.lk = [side < 0 ? -.3 - .9 * step : -.3, .95];
+      c.mole = { x: side * 2.2, y: 1.9, up: p > .08 && p < .85, side: side };
+      return j;
+    },
+    pose: function (t, c) {                           /* 화면 속 포즈를 똑같이 따라 함 */
+      var p = (t * .35) % 1, q = sm(Math.min(1, Math.max(0, (p - .3) / .3))), j = base();
+      j.le = [-.7 - .8 * q, -1.55 + .55 * q]; j.re = [.7 + .8 * q, -1.55 + .55 * q];
+      j.lw = [-.75 - 1.4 * q, -.45 - 1.1 * q]; j.rw = [.75 + 1.4 * q, -.45 - 1.1 * q];
+      c.check = q > .9;
+      return j;
+    }
+  };
+
+  function drawDemo(cv, kind, t) {
+    var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, S = H / 6.2, cx = W / 2, cy = H * .56;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0e1a2c'); g.addColorStop(1, '#060a1c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(63,214,255,.08)'; ctx.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (var y = 0; y < H; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    var c = {}, j = DEMOS[kind] ? DEMOS[kind](t, c) : base();
+    var X = function (p) { return cx + p[0] * S; }, Y = function (p) { return cy + p[1] * S; };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    /* 바닥 */
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(10, cy + 1.95 * S); ctx.lineTo(W - 10, cy + 1.95 * S); ctx.stroke();
+    /* 뒤쪽 곁다리 */
+    if (c.ring) {
+      var rr = c.ring.r * S * (.85 + .15 * Math.sin(t * 6));
+      ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.strokeStyle = kind === 'side' ? RED : YEL;
+      ctx.beginPath(); ctx.arc(cx + c.ring.x * S, cy + c.ring.y * S, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (c.wall != null) {
+      ctx.fillStyle = 'rgba(110,76,44,.9)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx - 2.3 * S + c.wall * 1.1 * S, 0);
+      for (var yy = 0; yy <= H; yy += H / 8) ctx.lineTo(cx - 2.3 * S + c.wall * 1.1 * S + Math.sin(yy * .08 + t * 5) * 6, yy);
+      ctx.lineTo(0, H); ctx.fill();
+    }
+    if (c.mole) {
+      var mx = cx + c.mole.x * S, my = cy + c.mole.y * S;
+      ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.strokeStyle = c.mole.up ? YEL : 'rgba(63,214,255,.7)';
+      ctx.strokeRect(mx - .8 * S, cy - 1.2 * S, 1.6 * S, 3.15 * S); ctx.setLineDash([]);
+      ctx.fillStyle = '#05071a'; ctx.beginPath(); ctx.ellipse(mx, my, .55 * S, .2 * S, 0, 0, 7); ctx.fill();
+      if (c.mole.up) { ctx.fillStyle = '#b17a45'; ctx.beginPath(); ctx.arc(mx, my - .35 * S, .4 * S, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx - .15 * S, my - .45 * S, .07 * S, 0, 7); ctx.arc(mx + .15 * S, my - .45 * S, .07 * S, 0, 7); ctx.fill(); }
+    }
+    /* 사람 */
+    var seg = function (a, b) { ctx.moveTo(X(j[a]), Y(j[a])); ctx.lineTo(X(j[b]), Y(j[b])); };
+    ctx.strokeStyle = CY; ctx.lineWidth = Math.max(4, S * .13); ctx.beginPath();
+    seg('ls', 'rs'); seg('ls', 'le'); seg('le', 'lw'); seg('rs', 're'); seg('re', 'rw'); seg('ls', 'lh'); seg('rs', 'rh'); seg('lh', 'rh');
+    seg('lh', 'lk'); seg('lk', 'la'); seg('rh', 'rk'); seg('rk', 'ra'); ctx.stroke();
+    ctx.beginPath(); ctx.arc(X(j.head), Y(j.head), S * .36, 0, 7); ctx.lineWidth = Math.max(4, S * .1); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ['ls', 'rs', 'le', 're', 'lh', 'rh', 'lk', 'rk'].forEach(function (k) { ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .08, 0, 7); ctx.fill(); });
+    ['lw', 'rw'].forEach(function (k) { ctx.fillStyle = YEL; ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .13, 0, 7); ctx.fill(); });
+    ['la', 'ra'].forEach(function (k) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .12, 0, 7); ctx.fill(); });
+    /* 앞쪽 곁다리 */
+    if (c.rock && c.rock.on) { ctx.fillStyle = '#8a847b'; ctx.strokeStyle = '#2a2724'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx + c.rock.x * S, cy + c.rock.y * S, .6 * S, 0, 7); ctx.fill(); ctx.stroke(); }
+    if (c.ball) {
+      ctx.globalAlpha = c.ball.fade ? .35 : 1;
+      ctx.fillStyle = kind === 'duck' ? '#eaf4ff' : '#fff'; ctx.strokeStyle = kind === 'duck' ? '#8fb2cf' : '#3fd6ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx + c.ball.x * S, cy + c.ball.y * S, c.ball.r * S, 0, 7); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (c.dome) {
+      ctx.beginPath(); ctx.ellipse(cx, cy - .3 * S, 2.1 * S, 2.3 * S, 0, 0, 7);
+      ctx.fillStyle = 'rgba(63,214,255,' + (.22 * c.dome) + ')'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(160,240,255,' + c.dome + ')'; ctx.stroke();
+    }
+    if (c.bolt) {
+      ctx.strokeStyle = '#fffbd0'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx + 14, H * .14); ctx.lineTo(cx - 12, H * .22); ctx.lineTo(cx + 4, cy - 2.2 * S); ctx.stroke();
+    }
+    if (c.bug) {
+      var bx = cx + c.bug.x * S, by = cy + c.bug.y * S;
+      ctx.fillStyle = 'rgba(225,238,255,.7)'; ctx.beginPath(); ctx.ellipse(bx - .25 * S, by - .1 * S, .3 * S, .14 * S, -.5, 0, 7); ctx.ellipse(bx + .25 * S, by - .1 * S, .3 * S, .14 * S, .5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#7a6a58'; ctx.beginPath(); ctx.ellipse(bx, by, .14 * S, .35 * S, 0, 0, 7); ctx.fill();
+    }
+    if (c.arrow) { ctx.fillStyle = YEL; ctx.font = '900 ' + Math.round(S * .8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', cx + c.arrow.x * S - .6 * S, cy - .4 * S); }
+    if (c.check) { ctx.fillStyle = '#6bf178'; ctx.font = '900 ' + Math.round(S * 1.0) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✔', cx + 2.4 * S, cy - 1.4 * S); }
+  }
+
+  /* ---------- 안내 창 ---------- */
+  var css = document.createElement('style');
+  css.textContent =
+    '#tutoOv{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:10px;background:rgba(4,6,15,.82);font-size:17px}' +
+    '#tutoOv.on{display:flex}' +
+    '#tutoOv .tp{width:min(94vw,30em);max-height:96vh;overflow:auto;padding:.8em;display:flex;flex-direction:column;align-items:center;gap:.55em}' +
+    '#tutoOv h2{font-size:1.35em;line-height:1.2;color:#fff;text-align:center}' +
+    '#tutoOv canvas{width:100%;aspect-ratio:3/2;border-radius:.7em;border:2px solid #3fd6ff;display:block}' +
+    '#tutoOv .tabs{display:flex;gap:.4em;flex-wrap:wrap;justify-content:center}' +
+    '#tutoOv .tab{font:inherit;font-weight:900;font-size:.95em;padding:.25em .7em;border-radius:.6em;border:1.5px solid #3fd6ff;background:rgba(63,214,255,.06);color:#3fd6ff;cursor:pointer}' +
+    '#tutoOv .tab.on{background:#3fd6ff;color:#031018}' +
+    '#tutoOv .ts{width:100%;padding:.5em .7em;border-radius:.7em;border:1.5px solid #ffd23f;background:rgba(255,210,63,.08);text-align:left;font-size:1em;line-height:1.35;color:#fff;min-height:5.2em}' +
+    '#tutoOv .ts b{display:block;color:#ffd23f;font-size:1.1em;margin-bottom:.1em}' +
+    '#tutoOv .row{display:flex;gap:.5em;flex-wrap:wrap;justify-content:center}' +
+    '#tutoOv .btn{font-size:1.25em !important;padding:.5em 1.6em !important}' +
+    '#tutoOv .chip{font-size:1em !important}';
+  document.head.appendChild(css);
+
+  var raf = 0, idx = 0, t0 = 0, last = 0, cur = null;
+  function loop(now) {
+    var ov = document.getElementById('tutoOv'); if (!ov || !ov.classList.contains('on')) { raf = 0; return; }
+    var t = (now - t0) / 1000, step = cur.steps[idx], cv = ov.querySelector('canvas');
+    drawDemo(cv, step.demo, t);
+    if (cur.steps.length > 1 && now - last > 4200) { last = now; idx = (idx + 1) % cur.steps.length; t0 = now; paint(); }
+    raf = requestAnimationFrame(loop);
+  }
+  function paint() {
+    var ov = document.getElementById('tutoOv'), st = cur.steps[idx];
+    Array.prototype.forEach.call(ov.querySelectorAll('.tab'), function (e, i) { e.classList.toggle('on', i === idx); });
+    ov.querySelector('.ts').innerHTML = '<b>' + (idx + 1) + '. ' + st.name + '</b>' + st.text;
+  }
+  T.show = function (o) {
+    cur = o; idx = 0;
+    var ov = document.getElementById('tutoOv');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'tutoOv'; document.body.appendChild(ov); }
+    ov.innerHTML = '<div class="tp glass"><h2>' + (o.title || '연습 먼저 해 봐요') + '</h2>' +
+      '<canvas width="480" height="320"></canvas>' +
+      (o.steps.length > 1 ? '<div class="tabs">' + o.steps.map(function (s, i) { return '<button class="tab" data-i="' + i + '">' + (i + 1) + '. ' + s.name + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="ts"></div>' +
+      '<div class="row"><button class="btn" id="tutoGo">연습 해보기</button><button class="chip ghost" id="tutoSkip">건너뛰기</button></div></div>';
+    ov.classList.add('on');
+    Array.prototype.forEach.call(ov.querySelectorAll('.tab'), function (e) {
+      e.addEventListener('click', function () { idx = +e.getAttribute('data-i'); t0 = performance.now(); last = t0; paint(); });
+    });
+    var close = function (cb) { ov.classList.remove('on'); if (cb) cb(); };
+    ov.querySelector('#tutoGo').onclick = function () { close(o.onGo); };
+    ov.querySelector('#tutoSkip').onclick = function () { close(o.onSkip); };
+    t0 = last = performance.now(); paint();
+    if (!raf) raf = requestAnimationFrame(loop);
+    try { if (window.GS && GS.say) GS.say('먼저 연습해 봐요! 움직임을 보고 따라 해요'); } catch (e) {}
+  };
+})();

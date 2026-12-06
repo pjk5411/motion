@@ -9,6 +9,7 @@
 <script src="../shared/embed.js"></script>
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
+<script src="../shared/tutorial.js"></script>
 <script src="../shared/feedback.js"></script>
 <title>배구</title>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
@@ -570,8 +571,8 @@ function paintHearts(){
 }
 function updateHud(){
   $('score').textContent = score;
-  $('prog').textContent = `${stageOk}/${STAGES[stageIdx].goal}`;
-  $('stageLbl').textContent = 'STAGE ' + (stageIdx + 1);
+  $('prog').textContent = `${stageOk}/${curStage().goal}`;
+  $('stageLbl').textContent = practice ? '연습' : 'STAGE ' + (stageIdx + 1);
   const c = $('combo');
   if (combo >= 2){ c.textContent = combo + ' COMBO!'; c.classList.add('show'); } else c.classList.remove('show');
   paintHearts();
@@ -588,7 +589,29 @@ document.querySelectorAll('#pcount .seg').forEach(b => b.addEventListener('click
 paintPlayers();
 
 // fromReady: 준비 화면에서 바로 시작 (4초 카운트다운은 준비 화면에서 이미 했음)
+/* ---------- 처음 한 번: 연습 (공 2개: 리시브 1번, 스파이크 1번) ---------- */
+const TUTO = 'volley';
+let practice = false, pd = {receive: false, spike: false};
+const PSTAGE = { goal: 2, t: 3.2, gap: 1.2, alt: 1, gold: 0, pair: 0, fake: 0, ring: 1.25, sv: 0.5, hint: '' };
+const curStage = () => practice ? PSTAGE : STAGES[stageIdx];
 function startPlayer(p, fromReady){
+  if (fromReady && Tutorial.needs(TUTO)){
+    state = 'tuto'; rdyOn = false;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+    Tutorial.show({
+      steps: [
+        {demo: 'receive', name: '리시브 (아래 공)', text: '공이 아래쪽 원에 오면 두 손을 모아 낮게 받아요'},
+        {demo: 'spike', name: '스파이크 (위 공)', text: '공이 위쪽 원에 오면 손을 위로 올렸다가 아래로 빠르게 내려쳐요'}
+      ],
+      onGo: () => startPlayer0(p, true, true),
+      onSkip: () => { Tutorial.done(TUTO); startPlayer0(p, true, false); }
+    });
+    return;
+  }
+  startPlayer0(p, fromReady, false);
+}
+function startPlayer0(p, fromReady, prac){
+  practice = !!prac; pd = {receive: false, spike: false};
   initAudio();
   curP = p;
   score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0; hearts = CFG.MAX_HEARTS; stageIdx = 0; stageOk = 0;
@@ -603,7 +626,7 @@ function startPlayer(p, fromReady){
 }
 function beginStage(){
   stageOk = 0; balls = []; fx = []; spawnT = 1.0; introT = 2.3; lastType = 'receive';
-  state = 'intro'; updateHud(); play('stage'); GS.say(`${stageIdx + 1}단계!`);
+  state = 'intro'; updateHud(); play('stage'); GS.say(practice ? '연습이에요! 공을 한 번씩 맞혀 봐요' : `${stageIdx + 1}단계!`);
   if (soundOn) GS.music('volleyball', stageIdx);
 }
 
@@ -629,6 +652,7 @@ function setPause(on){
   else { hist[15].length = 0; hist[16].length = 0; downV[15] = downV[16] = 0; joinedT = 0; lastFrameT = performance.now(); }
 }
 function exitToMenu(){
+  practice = false;
   setPause(false); GS.stopMusic();
   players = []; balls = []; fx = []; lostT = 0; heartFlash = 0;
   $('hud').classList.remove('show');
@@ -649,7 +673,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) setPa
 
 /* ---------- 공 만들기 ---------- */
 function pushBall(type, zx, o = {}){
-  const st = STAGES[stageIdx];
+  const st = curStage();
   const dir = Math.random() < 0.5 ? -1 : 1;
   balls.push({
     type, zx, dir,
@@ -660,7 +684,11 @@ function pushBall(type, zx, o = {}){
   if (!o.fake) GS.say(type === 'spike' ? '스파이크!' : '리시브!', {gap: 700});
 }
 function trySpawn(){
-  const st = STAGES[stageIdx];
+  if (practice){                                          // 연습: 리시브 먼저, 그다음 스파이크를 한 번씩
+    if (balls.some(b => !b.done)){ spawnT = 0.3; return; }
+    pushBall(!pd.receive ? 'receive' : 'spike', W * 0.5); spawnT = 1.0; play('spawn'); return;
+  }
+  const st = curStage();
   const pending = balls.filter(b => !b.done && !b.fake).length;
   const need = st.goal - stageOk - pending;           // 목표 채우는 데 더 필요한 공 수
   if (need <= 0){ spawnT = 0.3; return; }
@@ -692,6 +720,7 @@ function addFx(x, y, text, color){ fx.push({ x, y, text, color, age: 0 }); if (f
 
 /* ---------- 성공 / 실패 처리 ---------- */
 function loseHeart(){
+  if (practice) return;                               // 연습 중에는 하트가 줄지 않아요
   hearts = Math.max(0, hearts - 1); heartFlash = 0.45; combo = 0;
   play('hurt'); updateHud();
   if (hearts <= 0) endRun(false);
@@ -707,7 +736,8 @@ function hit(b, pos, label){
   if (combo >= 3) play('combo', combo);
   try { navigator.vibrate && navigator.vibrate(30); } catch(e){}
   updateHud();
-  if (stageOk >= STAGES[stageIdx].goal) stageClear();
+  if (practice) pd[b.type] = true;
+  if (practice ? (pd.receive && pd.spike) : stageOk >= curStage().goal) stageClear();
 }
 function miss(b, pos){
   if (b.done) return;
@@ -775,7 +805,7 @@ function handDist(h, pos){
   return Math.hypot(pos.x - (px + dx * t), pos.y - (py + dy * t));
 }
 function tryHit(b, pos){
-  const g = bodyGeom(), reach = CFG.BALL_R + handR(), st = STAGES[stageIdx];
+  const g = bodyGeom(), reach = CFG.BALL_R + handR(), st = curStage();
   if (b.fake){                                             // 가짜 공: 링 안에서 손이 닿으면 감점
     for (const i of [15, 16]){ const h = hand[i]; if (h && handDist(h, pos) <= reach){ fakeTouched(b, pos); return; } }
     return;
@@ -810,6 +840,14 @@ function updateBall(b){
 
 /* ---------- 단계 / 한 판 종료 ---------- */
 function stageClear(){
+  if (practice){                                          // 연습 끝: 점수·하트를 새로 시작하고 진짜 1단계로
+    practice = false; Tutorial.done(TUTO); balls = []; fx = [];
+    score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0; hearts = CFG.MAX_HEARTS; stageIdx = 0; stageOk = 0;
+    play('win'); GS.say('연습 끝! 이제 진짜 시작해요'); toast('연습 끝! 이제 진짜 시작해요');
+    state = 'tuto'; updateHud();
+    setTimeout(() => { if (state === 'tuto') beginStage(); }, 1400);
+    return;
+  }
   score += CFG.CLEAR_BONUS; balls = [];
   const last = stageIdx >= STAGES.length - 1;
   const healed = !last && CFG.HEAL_STAGES.includes(stageIdx) && hearts < CFG.MAX_HEARTS;
@@ -1056,8 +1094,8 @@ function loop(now){
     else { play('go'); beginStage(); }
   } else if (state === 'intro'){
     if (!paused) update(fdt);
-    drawText('STAGE ' + (stageIdx + 1), 64, '#fff', 0.36);
-    drawText(STAGES[stageIdx].hint, 17, '#e6e9ff', 0.36 + 0.09, 'rgba(0,0,0,.8)');
+    drawText(practice ? '연습' : 'STAGE ' + (stageIdx + 1), 64, '#fff', 0.36);
+    drawText(practice ? '연습! 동작을 따라 해 봐요' : curStage().hint, 17, '#e6e9ff', 0.36 + 0.09, 'rgba(0,0,0,.8)');
   } else if (state === 'play'){
     if (!paused) update(fdt);
     for (const b of balls) drawBall(b);
