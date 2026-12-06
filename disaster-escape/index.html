@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>재난 탈출</title>
 <script src="../shared/embed.js"></script>
+<script src="../shared/sound.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
 /* ===== 재난 탈출 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
@@ -323,6 +324,8 @@ function paintSound() {
 function toggleSound() {
   soundOn = !soundOn;
   try { localStorage.setItem('disaster-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+  GS.setEnabled(soundOn);
+  if (soundOn && g.state === 'play') GS.music('disaster', g.stage);
   paintSound();
 }
 document.addEventListener('click', e => {
@@ -651,30 +654,34 @@ function startStage(i) {
   paintHUD();
   const msgs = ['STAGE 1 · 돌과 눈덩이를 피해요', 'STAGE 2 · 번개가 쳐요! 양팔로 막아요', 'STAGE 3 · 산사태가 와요! 달려요', 'STAGE 4 · 마지막! 모두 섞여 나와요'];
   banner(msgs[i], 2400);
+  GS.music('disaster', i);
 }
 function clearStage() {
   if (g.stage >= STAGES - 1) { finishGame(true); return; }
   g.state = 'between'; g.between = 2; g.ev = null;
   banner(`STAGE ${g.stage + 1} 클리어!`, 1800);
-  beep(523, .12, 'triangle'); setTimeout(() => beep(784, .2, 'triangle'), 130);
+  GS.stage();
 }
 function pauseGame() {
   if (g.state !== 'play' && g.state !== 'between') return;
   g.prev = g.state; g.state = 'pause';
   $('#pauseOverlay').classList.remove('hidden');
+  GS.stopMusic();
 }
 function resumeGame() {
   if (g.state !== 'pause') return;
   g.state = g.prev || 'play';
   $('#pauseOverlay').classList.add('hidden');
+  if (g.state === 'play') GS.music('disaster', g.stage);
 }
 function quitGame() {
-  g.state = 'idle'; g.ev = null;
+  g.state = 'idle'; g.ev = null; GS.stopMusic();
   $('#pauseOverlay').classList.add('hidden');
   stopCam(); show('start'); showRecord();
 }
 function finishGame(win) {
-  g.state = 'over'; g.ev = null;
+  g.state = 'over'; g.ev = null; GS.stopMusic();
+  if (win) GS.win(); else GS.over();
   if (win) g.score += g.lives * 50;
   const best = saveRecord(g.score);
   $('#resTitle').textContent = win ? '탈출 성공!' : '쓰러졌어요';
@@ -690,12 +697,12 @@ function popAt(x, y, txt, col) { g.pops.push({x, y, t: 0, col, txt}); }
 function good(txt, pts, x, y) {
   g.score += pts; g.safe++;
   popAt(x ?? B.cx ?? innerWidth / 2, y ?? B.sy - 40, `+${pts} ${txt}`, '#6bf178');
-  beep(880, .1, 'sine'); paintHUD();
+  GS.success(); paintHUD();
 }
 function hurt(txt) {
   if (g.invuln > 0 || g.state !== 'play') return false;
   g.lives--; g.invuln = 1.5;
-  flashWarn(); beep(150, .35, 'sawtooth', .25);
+  flashWarn(); GS.fail();
   popAt(B.cx || innerWidth / 2, B.sy - 40, `${txt} 하트 −1`, '#ff4d6d');
   paintHUD();
   if (g.lives <= 0) finishGame(false);
@@ -843,6 +850,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && scr
 /* 시작 */
 applyDevice(autoDevice());
 setIcon('#btnPause', 'pause', '멈춤');
+GS.setEnabled(soundOn);
 paintSound(); paintFull(); paintFit(); paintHearts();
 showRecord();
 </script>

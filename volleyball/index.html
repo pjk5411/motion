@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#05060f">
 <script src="../shared/embed.js"></script>
+<script src="../shared/sound.js"></script>
 <script src="../shared/feedback.js"></script>
 <title>배구</title>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
@@ -322,6 +323,8 @@ function play(name, ...a){
   if (name !== 'tick' && lastSfx[name] && t - lastSfx[name] < 80) return;   // 같은 소리가 너무 촘촘히 겹치면 건너뜀
   lastSfx[name] = t;
   try { SFX[name](...a); } catch(e){}
+  if (name === 'receive' || name === 'spike' || name === 'gold') GS.success(name === 'gold' ? 6 : 0);   // 성공: 밝은 소리를 한 겹 더
+  else if (name === 'miss' || name === 'wrong' || name === 'hurt') GS.fail();                         // 실패: 낮고 거친 소리
 }
 
 /* ---------- 모서리 아이콘 버튼 (소리 / 전체화면) ---------- */
@@ -332,11 +335,14 @@ const ICON = {
   fullExit: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
 };
 function paintSound(){ const b = $('btnSound'); b.innerHTML = soundOn ? ICON.soundOn : ICON.soundOff; b.classList.toggle('off', !soundOn); }
+GS.setEnabled(soundOn);
 paintSound();
 $('btnSound').addEventListener('click', () => {
   initAudio();
   soundOn = !soundOn;
   try { localStorage.setItem('volley-sound', soundOn ? 'on' : 'off'); } catch(e){}
+  GS.setEnabled(soundOn);
+  if (soundOn && ['intro', 'play', 'clear'].includes(state)) GS.music('volleyball', stageIdx);
   paintSound(); play('tick');
 });
 
@@ -594,6 +600,7 @@ function startPlayer(p, fromReady){
 function beginStage(){
   stageOk = 0; balls = []; fx = []; spawnT = 1.0; introT = 2.3; lastType = 'receive';
   state = 'intro'; updateHud(); play('stage');
+  if (soundOn) GS.music('volleyball', stageIdx);
 }
 
 $('btnStart').addEventListener('click', () => { players = []; startPlayer(0, true); });
@@ -610,6 +617,7 @@ function setPause(on){
   if (on === userPaused) return;
   if (on && !['countdown', 'intro', 'play', 'clear'].includes(state)) return;
   userPaused = on;
+  if (on) GS.stopMusic(); else if (soundOn && ['intro', 'play', 'clear', 'countdown'].includes(state)) GS.music('volleyball', stageIdx);
   $('pauseScreen').classList.toggle('show', on);
   $('btnPause').classList.toggle('show', !on && pauseShown);
   clearTimeout(exitArm); exitArm = 0; paintExit('게임 나가기');
@@ -617,7 +625,7 @@ function setPause(on){
   else { hist[15].length = 0; hist[16].length = 0; downV[15] = downV[16] = 0; joinedT = 0; lastFrameT = performance.now(); }
 }
 function exitToMenu(){
-  setPause(false);
+  setPause(false); GS.stopMusic();
   players = []; balls = []; fx = []; lostT = 0; heartFlash = 0;
   $('hud').classList.remove('show');
   showCalib();
@@ -798,6 +806,7 @@ function stageClear(){
   clearInfo = { bonus: CFG.CLEAR_BONUS, healed };
   clearT = 2.4; state = 'clear'; updateHud();
   play(last ? 'win' : 'clear');
+  if (last) GS.stopMusic();
 }
 
 function endRun(all){
@@ -805,7 +814,7 @@ function endRun(all){
   const reach = all ? STAGES.length : stageIdx + 1;
   const isNew = saveBest(score, reach);
   players[curP] = { score, stage: reach, all, ok: nOk, miss: nMiss, combo: maxCombo, isNew };
-  $('hud').classList.remove('show');
+  $('hud').classList.remove('show'); GS.stopMusic();
   if (!all) play('over');
   if (curP < nPlayers - 1) showTurn(); else showFinal();
 }

@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>두더지 발 잡기</title>
 <script src="../shared/embed.js"></script>
+<script src="../shared/sound.js"></script>
 <script src="../shared/feedback.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=2">
 <style>
@@ -126,7 +127,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
       <div class="stat glass"><small>이번 판 점수</small><b id="resScore">0</b></div>
       <div class="stat glass"><small>최고 점수</small><b id="resBest">0</b></div>
       <div class="stat glass"><small>최고 콤보</small><b id="resCombo">0</b></div>
-      <div class="stat glass"><small>총 판수</small><b id="resPlays">0</b></div>
+      <div class="stat glass"><small>병아리 밟음</small><b id="resChick">0</b></div>
     </div>
     <div class="row">
       <button class="btn" id="againBtn">다시 하기</button>
@@ -164,8 +165,8 @@ const PROFILES = {
 let prof = PROFILES.phone;
 
 /* 단계별 속도 (ms): gap = 두더지가 사라진 뒤 다음이 나오기까지, stay = 올라와 있는 시간 */
-const stageGap  = s => Math.max(330, 1600 - (s - 1) * 190);
-const stageStay = s => Math.max(650, 2600 - (s - 1) * 290);
+const stageGap  = s => Math.max(300, 1500 - (s - 1) * 200);
+const stageStay = s => Math.max(550, 2400 - (s - 1) * 300);
 /* 점수: 잡을 때마다 1점 + 연속 보너스 (콤보 2~3은 +1, 4~5는 +2, 6 이상 +3 추가 가능) */
 const catchPts = c => 1 + Math.min(3, Math.floor((c - 1) / 2));
 const CHICK_PENALTY = 3;      // 병아리를 밟으면 감점
@@ -187,6 +188,7 @@ let G = {ox: 0, oy: 0, dw: 1, dh: 1, m: true};
 let actx = null, musicTimers = [], toastT = 0, resetArmed = 0;
 
 /* 한 판 상태 */
+let chickHits = 0;
 let gt = 0, timeLeft = PLAY_SEC * 1000, stageT = 0, warnUntil = 0, stage = 1, stageCatches = 0;
 let score = 0, catches = 0, combo = 0, maxCombo = 0;
 let mole = null, nextSpawn = 0, lastSide = null, prevZone = [null, null];
@@ -282,7 +284,8 @@ function paintSound() {
 function toggleSound() {
   soundOn = !soundOn;
   try { localStorage.setItem('mf-sound', soundOn ? 'on' : 'off'); } catch (e) {}
-  if (!soundOn) stopMusic();
+  GS.setEnabled(soundOn);
+  if (soundOn && screen === 'game' && !paused) playStageMusic(stage);
   paintSound();
 }
 ['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).addEventListener('click', toggleSound));
@@ -297,13 +300,8 @@ function beep(f = 660, d = .12, type = 'sine') {
   } catch (e) {}
 }
 /* 단계가 바뀔 때 짧은 멜로디 (일시정지·나가기 때 멈춤) */
-function stopMusic() { musicTimers.forEach(clearTimeout); musicTimers = []; }
-function playStageMusic(s) {
-  stopMusic();
-  if (!soundOn) return;
-  const phrase = PHRASES[s % PHRASES.length], shift = (s % 3) * 2;
-  phrase.forEach((d, i) => musicTimers.push(setTimeout(() => beep(noteHz(d + shift), .22, 'triangle'), i * 220)));
-}
+function stopMusic() { GS.stopMusic(); }
+function playStageMusic(s) { if (soundOn) GS.music('mole', s); }
 /* 모든 버튼을 누르면 짧은 클릭 소리 */
 document.addEventListener('click', e => {
   if (e.target.closest && e.target.closest('button')) beep(740, .06, 'triangle');
@@ -616,7 +614,7 @@ function startGame() {
   calibLatched = false;
   paused = false; $('#pauseOverlay').classList.add('hidden');
   gt = 0; stageT = 0; warnUntil = 0; timeLeft = PLAY_SEC * 1000; stage = 1; stageCatches = 0;
-  score = 0; catches = 0; combo = 0; maxCombo = 0;
+  chickHits = 0; score = 0; catches = 0; combo = 0; maxCombo = 0;
   mole = null; nextSpawn = 900; lastSide = null; prevZone = [null, null];
   warnShown = false; fx = [];
   baseMsg = '왼쪽이나 오른쪽에서 두더지가 올라와요';
@@ -644,13 +642,14 @@ function onCatch() {
   score += pts; catches += 1; stageCatches += 1;
   const z = zoneRect(mole.side);
   fx.push({x: z.x + z.w / 2, y: z.y + z.h * 0.45, born: gt, text: `+${pts}`});
-  beep(988, .1, 'triangle');
+  GS.success(combo);
   mole = null;
   nextSpawn = gt + stageGap(stage);
   baseMsg = combo >= 3 ? `${combo}연속! 잘 잡았어요` : '잘 잡았어요! 다음 두더지를 기다려요';
   if (stageCatches >= CATCH_PER_STAGE && stage < STAGE_MAX) {
     stage += 1; stageCatches = 0; stageT = 0; timeLeft = PLAY_SEC * 1000;
     baseMsg = `${stage}단계! 두더지가 더 빨라져요`;
+    setTimeout(() => GS.stage(), 350);
     playStageMusic(stage);
   }
   if (!warnShown && gt >= warnUntil) showMsg(baseMsg);
@@ -661,7 +660,7 @@ function onChick() {
   const z = zoneRect(mole.side);
   score = Math.max(0, score - CHICK_PENALTY); combo = 0;
   fx.push({x: z.x + z.w / 2, y: z.y + z.h * 0.45, born: gt, text: `-${CHICK_PENALTY}`, color: '#ff4d6d'});
-  beep(180, .25, 'sawtooth');
+  GS.fail(); chickHits += 1;
   mole = null;
   nextSpawn = gt + stageGap(stage);
   baseMsg = `병아리를 밟았어요! −${CHICK_PENALTY}점`;
@@ -671,7 +670,7 @@ function onChick() {
 }
 
 function onMiss() {
-  mole = null; combo = 0;
+  mole = null; combo = 0; GS.miss();
   nextSpawn = gt + stageGap(stage);
   baseMsg = '놓쳤어요. 콤보만 끊기고 감점은 없어요';
   if (!warnShown && gt >= warnUntil) showMsg(baseMsg);
@@ -720,12 +719,13 @@ function finish() {
   mole = null; paused = false;
   show('none');
   const rec = saveRecord();
+  { const clr = stage >= STAGE_MAX && stageCatches >= CATCH_PER_STAGE; if (clr) GS.win(); else GS.over(); }
   const cleared = stage >= STAGE_MAX && stageCatches >= CATCH_PER_STAGE;
-  $('#resSub').textContent = `${cleared ? '마지막 단계까지 클리어! ' : ''}이번 판 ${catches}마리 잡았어요 · 도달 단계 ${stage}`;
+  $('#resSub').textContent = `${cleared ? '마지막 단계까지 클리어! ' : ''}이번 판 ${catches}마리 잡았어요 · 병아리 ${chickHits}번 밟음 · 도달 단계 ${stage}`;
   $('#resScore').textContent = score;
   $('#resBest').textContent = rec.best;
   $('#resCombo').textContent = rec.bestCombo;
-  $('#resPlays').textContent = rec.plays;
+  $('#resChick').textContent = chickHits;
   $('#result').style.display = 'flex';
 }
 
@@ -775,6 +775,7 @@ $('#calibBack').onclick = leaveGame;
 setIcon('#btnPause', 'pause', '멈춤');
 
 /* 시작 */
+GS.setEnabled(soundOn);
 applyDevice(autoDevice());
 paintFit();
 refreshStartUI();
