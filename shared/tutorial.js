@@ -85,6 +85,21 @@
       c.mole = { x: side * 2.2, y: 1.9, up: p > .08 && p < .85, side: side };
       return j;
     },
+    slack: function (t, c) {                          /* 감시자는 등 돌림: 팔 흔들기 → 만세 → 몸 흔들기 */
+      var p = (t * .3) % 1, j = base(), w = Math.sin(t * 9);
+      if (p < .34) { j.le = [-.9, -1.5 + .2 * w]; j.lw = [-1.1 + .3 * w, -1.7 + .4 * w]; j.re = [.9, -1.5 - .2 * w]; j.rw = [1.1 - .3 * w, -1.7 - .4 * w]; }
+      else if (p < .67) { j.le = [-.8, -2.0]; j.lw = [-.75, -2.7 + .15 * w]; j.re = [.8, -2.0]; j.rw = [.75, -2.7 - .15 * w]; }
+      else { var s = Math.sin(t * 5) * .5; shift(j, s, 0); j.head = [s * 1.4, -2.05]; }
+      c.watch = { front: false, x: -2.6, y: -2.6 };
+      return j;
+    },
+    freeze: function (t, c) {                         /* 빨간 테두리 경고 → 감시자가 돌아봄 → 손 내리고 딱 멈춤 */
+      var p = (t * .3) % 1, j = base();
+      if (p < .3) { j.le = [-.8, -1.9]; j.lw = [-.75, -2.6 + .2 * Math.sin(t * 9)]; j.re = [.8, -1.9]; j.rw = [.75, -2.6 - .2 * Math.sin(t * 9)]; c.flash = true; }
+      c.watch = { front: p >= .3, x: -2.6, y: -2.6 };
+      c.check = p > .6;
+      return j;
+    },
     pose: function (t, c) {                           /* 화면 속 포즈를 똑같이 따라 함 */
       var p = (t * .35) % 1, q = sm(Math.min(1, Math.max(0, (p - .3) / .3))), j = base();
       j.le = [-.7 - .8 * q, -1.55 + .55 * q]; j.re = [.7 + .8 * q, -1.55 + .55 * q];
@@ -156,6 +171,13 @@
       ctx.fillStyle = '#7a6a58'; ctx.beginPath(); ctx.ellipse(bx, by, .14 * S, .35 * S, 0, 0, 7); ctx.fill();
     }
     if (c.arrow) { ctx.fillStyle = YEL; ctx.font = '900 ' + Math.round(S * .8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', cx + c.arrow.x * S - .6 * S, cy - .4 * S); }
+    if (c.watch) {
+      var wx = cx + c.watch.x * S, wy = cy + c.watch.y * S;
+      ctx.fillStyle = '#3b4a6b'; ctx.fillRect(wx - .5 * S, wy + .35 * S, S, .6 * S);
+      ctx.fillStyle = c.watch.front ? '#f2c8a0' : '#2b2b33'; ctx.beginPath(); ctx.arc(wx, wy, .42 * S, 0, 7); ctx.fill();
+      if (c.watch.front) { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(wx - .14 * S, wy - .03 * S, .05 * S, 0, 7); ctx.arc(wx + .14 * S, wy - .03 * S, .05 * S, 0, 7); ctx.fill(); }
+    }
+    if (c.flash && Math.floor(t * 7) % 2 === 0) { ctx.strokeStyle = RED; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8); }
     if (c.check) { ctx.fillStyle = '#6bf178'; ctx.font = '900 ' + Math.round(S * 1.0) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✔', cx + 2.4 * S, cy - 1.4 * S); }
   }
 
@@ -252,7 +274,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');
