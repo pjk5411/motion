@@ -107,6 +107,10 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
       <button class="tile" style="--c:#86f55f" data-g="body-chaos"><span class="no">11</span>
         <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="20" ry="3.5" fill="rgba(0,0,0,.5)"/><path d="M24 12c-4-6-8-7-10-5M40 12c4-6 8-7 10-5" fill="none" stroke="#0d3a1a" stroke-width="2.5" stroke-linecap="round"/><circle cx="13" cy="7" r="3" fill="#ffd23f" stroke="#0d3a1a" stroke-width="1.5"/><circle cx="51" cy="7" r="3" fill="#ff7ae0" stroke="#0d3a1a" stroke-width="1.5"/><path d="M14 40l10-6M50 40l-10-6M26 54l-3 5M38 54l3 5" stroke="#0d3a1a" stroke-width="7" stroke-linecap="round"/><path d="M14 40l10-6M50 40l-10-6M26 54l-3 5M38 54l3 5" stroke="#86f55f" stroke-width="4" stroke-linecap="round"/><ellipse cx="32" cy="44" rx="10" ry="12" fill="#86f55f" stroke="#0d3a1a" stroke-width="2.5"/><ellipse cx="32" cy="24" rx="20" ry="16" fill="url(#gal)" stroke="#0d3a1a" stroke-width="2.5"/><ellipse cx="23" cy="24" rx="5" ry="7" fill="#06130a" transform="rotate(-20 23 24)"/><ellipse cx="41" cy="24" rx="5" ry="7" fill="#06130a" transform="rotate(20 41 24)"/><circle cx="21.5" cy="21.5" r="1.7" fill="#fff"/><circle cx="39.5" cy="21.5" r="1.7" fill="#fff"/><ellipse cx="32" cy="35" rx="3.2" ry="4" fill="#06130a"/></svg></div>
         <b>BODY CHAOS 바디 카오스</b><span class="tg">전신 · 따라 하기 · 반전 미션</span></button>
+            <button class="tile" style="--c:#38bdf8" data-g="binary-orbit"><span class="no">12</span>
+        <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="19" ry="4" fill="rgba(0,0,0,.5)"/><circle cx="32" cy="32" r="8" fill="#38bdf8"/><ellipse cx="32" cy="32" rx="22" ry="10" fill="none" stroke="#38bdf8" stroke-width="2" opacity=".75" transform="rotate(-20 32 32)"/><circle cx="14" cy="26" r="5" fill="#f472b6"/><circle cx="50" cy="38" r="5" fill="#ffd166"/></svg></div>
+        <b>쌍성 궤도</b><span class="tg">양손 거리 · 궤도 · 인력</span></button>
+
     </div>
     <p class="note"><b>NEW</b> 새 게임과 기능이 계속 업데이트돼요 🚀<br>오른쪽 아래 <b>전체화면 버튼</b>을 눌러 크게 즐겨 보세요</p>
   </div>
@@ -122,14 +126,14 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
 <script>
 const $ = s => document.querySelector(s);
 const el = document.documentElement, frame = $('#frame'), stage = $('#stage');
-const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time', 'nag-smash', 'wood-chop', 'mart-sale', 'spider-climb', 'body-chaos'];
+const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time', 'nag-smash', 'wood-chop', 'mart-sale', 'spider-climb', 'body-chaos','binary-orbit'];
 let toastT = 0;
 function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('show'), 2600); }
 
 /* 전체화면: 허브 페이지 전체를 전체화면으로. 게임이 그 안에서 열려서 계속 유지됨 */
 const req = el.requestFullscreen || el.webkitRequestFullscreen;
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function paint() { $('#hFull').innerHTML = '<svg><use href="#' + (isFS() ? 'i-exit' : 'i-full') + '"/></svg>'; }
+function paint() { $('#hFull').innerHTML = '<svg><use href="' + (isFS() ? 'i-exit' : 'i-full') + '"/></svg>'; }
 $('#hFull').addEventListener('click', () => {
   if (!req) { toast('이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.'); return; }
   try {
