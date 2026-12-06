@@ -176,7 +176,7 @@ const STAGE_CFG = [
 const STAGES = 4, STAGE_SEC = 30, LIVES = 3;
 const NS = 0, LS = 11, RS = 12, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26;
 const NEED = [LS, RS, LW, RW, LH, RH, LK, RK];
-const OPT = [13, 14, 27, 28];     /* 팔꿈치·발목: 보이면 그리기만 함 (다른 게임과 같은 관절 표시) */
+const OPT = [0, 13, 14, 27, 28];     /* 팔꿈치·발목: 보이면 그리기만 함 (다른 게임과 같은 관절 표시) */
 const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 
 /* 상태 */
@@ -579,9 +579,9 @@ function drawFrame() {
       if (!A[a] || !A[b]) return;
       ctx.beginPath(); ctx.moveTo(A[a].x, A[a].y); ctx.lineTo(A[b].x, A[b].y); ctx.stroke();
     });
-    for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+    for (const i of [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
       if (!A[i]) continue;
-      ctx.beginPath(); ctx.arc(A[i].x, A[i].y, (i === 27 || i === 28) ? 10 : 7, 0, 7);
+      ctx.beginPath(); ctx.arc(A[i].x, A[i].y, (i === 27 || i === 28) ? 10 : i === 0 ? 11 : 7, 0, 7);
       ctx.fillStyle = (i === LW || i === RW) ? '#ffd23f' : '#fff'; ctx.fill();
     }
     /* 방어막 */
