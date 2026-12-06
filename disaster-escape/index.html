@@ -176,6 +176,8 @@ const STAGE_CFG = [
 const STAGES = 4, STAGE_SEC = 30, LIVES = 3;
 const NS = 0, LS = 11, RS = 12, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26;
 const NEED = [LS, RS, LW, RW, LH, RH, LK, RK];
+const OPT = [13, 14, 27, 28];     /* 팔꿈치·발목: 보이면 그리기만 함 (다른 게임과 같은 관절 표시) */
+const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 
 /* 상태 */
 let dev = 'phone', prof = PROFILES.phone, facing = 'user', fit = 'contain', D = 1;
@@ -390,6 +392,16 @@ function updateBody(dt) {
       pts[i] = sm[i];
     } else { sm[i] = null; ok = false; }
   }
+  const ex = {};
+  for (const i of OPT) {
+    const q = p && p[i];
+    if (q && (q.visibility ?? 1) >= MIN_VIS) {
+      const x = (G.ox + (G.m ? 1 - q.x : q.x) * G.dw) / D, y = (G.oy + q.y * G.dh) / D, o = sm[i];
+      sm[i] = o ? {x: o.x + (x - o.x) * SMOOTH, y: o.y + (y - o.y) * SMOOTH} : {x, y};
+      ex[i] = sm[i];
+    } else sm[i] = null;
+  }
+  B.ex = ex;
   B.pts = pts; B.ok = ok;
   if (!ok) { B.shieldT = 0; B.shield = false; return; }
   const ls = pts[LS], rs = pts[RS], lh = pts[LH], rh = pts[RH];
@@ -562,13 +574,16 @@ function drawFrame() {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = (g.invuln > 0 && screen === 'game' && Math.floor(g.invuln * 10) % 2) ? 'rgba(255,77,109,.9)' : 'rgba(63,214,255,.85)';
     ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(P[LW].x, P[LW].y); ctx.lineTo(P[LS].x, P[LS].y); ctx.lineTo(P[RS].x, P[RS].y); ctx.lineTo(P[RW].x, P[RW].y);
-    ctx.moveTo(P[LS].x, P[LS].y); ctx.lineTo(P[LH].x, P[LH].y); ctx.lineTo(P[RH].x, P[RH].y); ctx.lineTo(P[RS].x, P[RS].y);
-    ctx.moveTo(P[LH].x, P[LH].y); ctx.lineTo(P[LK].x, P[LK].y);
-    ctx.moveTo(P[RH].x, P[RH].y); ctx.lineTo(P[RK].x, P[RK].y);
-    ctx.stroke();
-    for (const i of NEED) { ctx.beginPath(); ctx.arc(P[i].x, P[i].y, 7, 0, 7); ctx.fillStyle = (i === LW || i === RW) ? '#ffd23f' : '#fff'; ctx.fill(); }
+    const A = Object.assign({}, B.ex, P);
+    LINKS.forEach(([a, b]) => {
+      if (!A[a] || !A[b]) return;
+      ctx.beginPath(); ctx.moveTo(A[a].x, A[a].y); ctx.lineTo(A[b].x, A[b].y); ctx.stroke();
+    });
+    for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+      if (!A[i]) continue;
+      ctx.beginPath(); ctx.arc(A[i].x, A[i].y, (i === 27 || i === 28) ? 10 : 7, 0, 7);
+      ctx.fillStyle = (i === LW || i === RW) ? '#ffd23f' : '#fff'; ctx.fill();
+    }
     /* 방어막 */
     if (screen === 'game' && B.shield) {
       const cy = B.sy + B.torso * .35;
