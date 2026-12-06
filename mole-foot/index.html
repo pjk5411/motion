@@ -454,6 +454,7 @@ function drawMole(m) {
   const cx = z.x + z.w / 2, base = z.y + z.h * 0.6;
   const k = Math.min(1, m.age / 180, (m.stay - m.age) / 200);
   const e = Math.max(0, k) * Math.max(0, k) * (3 - 2 * Math.max(0, k));
+  const chick = m.kind === 'chick';
   ctx.save();
   ctx.fillStyle = '#05071a';
   ctx.beginPath(); ctx.ellipse(cx, base, u * 1.3, u * 0.42, 0, 0, Math.PI * 2); ctx.fill();
@@ -462,7 +463,6 @@ function drawMole(m) {
   ctx.fillStyle = chick ? '#ffd23f' : '#7a4f2a';
   [[-0.75, -0.7], [0.75, -0.7]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(cx + dx * u, hy + dy * u, 0.3 * u, 0, Math.PI * 2); ctx.fill(); });
   const hg = ctx.createRadialGradient(cx - 0.35 * u, hy - 0.4 * u, 0.1 * u, cx, hy, 1.05 * u);
-  const chick = m.kind === 'chick';
   if (chick) { hg.addColorStop(0, '#fff6b0'); hg.addColorStop(.6, '#ffd23f'); hg.addColorStop(1, '#c99a00'); }
   else { hg.addColorStop(0, '#e0a56c'); hg.addColorStop(.6, '#b17a45'); hg.addColorStop(1, '#6e4421'); }
   ctx.fillStyle = hg;
