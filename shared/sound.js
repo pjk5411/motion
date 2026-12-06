@@ -145,7 +145,8 @@
     bug:        { bpm: 122, root: 277, sc: MAJ, prog: [0, 5, 4, 3], wave: 'square',   seed: 41 },
     disaster:   { bpm: 138, root: 220, sc: MIN, prog: [0, 5, 3, 6], wave: 'sawtooth', seed: 53 },
     slack:      { bpm: 112, root: 233, sc: MIN, prog: [0, 3, 5, 4], wave: 'triangle', seed: 67 },
-    nag:        { bpm: 128, root: 233, sc: MIN, prog: [0, 3, 5, 4], wave: 'square',   seed: 71, perStage: true }   /* 잔소리 쳐내기: 단계마다 멜로디가 바뀜 */
+    nag:        { bpm: 128, root: 233, sc: MIN, prog: [0, 3, 5, 4], wave: 'square',   seed: 71, perStage: true },  /* 잔소리 쳐내기: 단계마다 멜로디가 바뀜 */
+    wood:       { bpm: 120, root: 196, sc: MAJ, prog: [0, 3, 4, 0], wave: 'square',   seed: 83, perStage: true }   /* 장작 패기: 단계마다 멜로디가 바뀜 */
   };
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var M = null;

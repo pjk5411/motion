@@ -16,6 +16,24 @@
   var sm = function (x) { return x * x * (3 - 2 * x); };
   var bump = function (p, c, w) { var d = (p - c) / w; return Math.exp(-d * d); };
 
+  /* 장작 패기 시범 몸짓: 손 올리기(up) → 앉으며 내리치기(dn) → 일어서기(back) */
+  function chopPose(t, c, kind, twice) {
+    var p = (t * (twice ? .22 : .4)) % 1, cyc = twice ? (p * 2) % 1 : p, n = twice ? Math.floor(p * 2) : 1, j = base();
+    var up = sm(Math.min(1, cyc / .3)), dn = sm(Math.min(1, Math.max(0, (cyc - .45) / .15))), back = sm(Math.min(1, Math.max(0, (cyc - .85) / .15)));
+    var sq = dn * (1 - back), wu = up * (1 - dn), ws = dn * (1 - back), wr = Math.max(0, 1 - wu - ws), dy = .8 * sq;
+    ['head', 'ls', 'rs', 'le', 're', 'lh', 'rh'].forEach(function (k) { j[k] = [j[k][0], j[k][1] + dy]; });
+    j.lk = [-.3 - .55 * sq, .95 + .05 * sq]; j.rk = [.3 + .55 * sq, .95 + .05 * sq];
+    [[-1, 'l'], [1, 'r']].forEach(function (a) {
+      var s = a[0], k = a[1];
+      j[k + 'w'] = [s * (.75 * wr + .12 * wu + .15 * ws), (-.45 + dy) * wr - 2.75 * wu + (-.2 + dy) * ws];
+      j[k + 'e'] = [s * (.7 * wr + .5 * wu + .5 * ws), (-1.0 + dy) * wr - 2.05 * wu + (-1.0 + dy) * ws];
+    });
+    var hit = dn > .9 && back < .5;
+    c.log = { x: 0, y: 1.3, kind: kind, split: (hit && n === (twice ? 1 : 1)) ? Math.min(1, (cyc - .6) / .2) : 0, crack: twice && n === 0 && cyc > .6 };
+    c.check = hit && (!twice || n === 1);
+    return j;
+  }
+
   /* 종류별로 관절 위치와 곁다리 그림을 만듦. t: 초 */
   var DEMOS = {
     side: function (t, c) {                          /* 돌이 떨어지는 곳(빨간 원)에서 옆으로 비킴 */
@@ -125,6 +143,15 @@
       c.bub = { x: 3.0 - 1.8 * Math.min(1, p / .35), y: -1.5, w: 2.5, h: 1.3, col: '#a06bff', broken: p > .66 ? Math.min(1, (p - .66) / .3) : null, lines: 3, hits: Math.min(3, n) };
       return j;
     },
+    /* 장작 패기: 두 손 위로 → 앉으면서 아래로. twice 이면 황금 통나무(2번) */
+    woodchop: function (t, c) { return chopPose(t, c, 'normal', false); },
+    woodgold: function (t, c) { return chopPose(t, c, 'gold', true); },
+    woodhold: function (t, c) {                       /* 바위·다람쥐 통나무: 빨간 경고 → 치지 않고 가만히 */
+      var p = (t * .3) % 1, j = base();
+      c.log = { x: 0, y: 1.3, kind: 'rock', split: 0 };
+      c.flash = p < .6; c.check = p > .65;
+      return j;
+    },
     pose: function (t, c) {                           /* 화면 속 포즈를 똑같이 따라 함 */
       var p = (t * .35) % 1, q = sm(Math.min(1, Math.max(0, (p - .3) / .3))), j = base();
       j.le = [-.7 - .8 * q, -1.55 + .55 * q]; j.re = [.7 + .8 * q, -1.55 + .55 * q];
@@ -178,6 +205,22 @@
     ['la', 'ra'].forEach(function (k) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .12, 0, 7); ctx.fill(); });
     /* 앞쪽 곁다리 */
     if (c.rock && c.rock.on) { ctx.fillStyle = '#8a847b'; ctx.strokeStyle = '#2a2724'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx + c.rock.x * S, cy + c.rock.y * S, .6 * S, 0, 7); ctx.fill(); ctx.stroke(); }
+    if (c.log) {                                       /* 통나무 (황금·바위 포함) */
+      var L = c.log, lx = cx + L.x * S, ly = cy + L.y * S, lw = 1.15 * S, lh = 1.2 * S;
+      var body = L.kind === 'gold' ? '#ffd23f' : L.kind === 'rock' ? '#8a847b' : '#a8693a', top = L.kind === 'gold' ? '#fff0a0' : L.kind === 'rock' ? '#b9b4ab' : '#e0b27a';
+      var half = function (sx, off, rot) {
+        ctx.save(); ctx.translate(lx + sx * (lw / 4 + off), ly); ctx.rotate(rot);
+        ctx.fillStyle = body; ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 3; ctx.fillRect(-lw / 4, -lh / 2, lw / 2, lh); ctx.strokeRect(-lw / 4, -lh / 2, lw / 2, lh);
+        ctx.fillStyle = top; ctx.fillRect(-lw / 4, -lh / 2, lw / 2, lh * .16);
+        ctx.restore();
+      };
+      if (L.split > 0) { half(-1, L.split * .5 * S, -L.split * .35); half(1, L.split * .5 * S, L.split * .35); }
+      else {
+        half(-1, 0, 0); half(1, 0, 0);
+        if (L.crack) { ctx.strokeStyle = '#05071a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, ly - lh / 2); ctx.lineTo(lx - 6, ly - lh / 6); ctx.lineTo(lx + 6, ly + lh / 6); ctx.stroke(); }
+        if (L.kind === 'rock') { ctx.fillStyle = '#6f6a63'; ctx.beginPath(); ctx.arc(lx, ly - lh * .5, lw * .32, Math.PI, 0); ctx.fill(); }
+      }
+    }
     if (c.ball) {
       ctx.globalAlpha = c.ball.fade ? .35 : 1;
       ctx.fillStyle = kind === 'duck' ? '#eaf4ff' : '#fff'; ctx.strokeStyle = kind === 'duck' ? '#8fb2cf' : '#3fd6ff'; ctx.lineWidth = 3;
@@ -315,7 +358,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');

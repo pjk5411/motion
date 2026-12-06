@@ -94,6 +94,9 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
       <button class="tile" style="--c:#b57cff" data-g="nag-smash"><span class="no">07</span>
         <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="22" ry="4" fill="rgba(0,0,0,.5)"/><path d="M10 12h38a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 10v-10h-10a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" fill="#ff5a5f" stroke="#4a0610" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 21h30M13 30h22" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M40 6l-4 9 6-3 2 8 4-9M56 28l-9 3 7 4" fill="none" stroke="#ffd23f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <b>K-잔소리 쳐내기</b><span class="tg">팔 · 손목 · 휘두르기</span></button>
+      <button class="tile" style="--c:#e0a040" data-g="wood-chop"><span class="no">08</span>
+        <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="22" ry="4" fill="rgba(0,0,0,.5)"/><rect x="14" y="26" width="30" height="30" rx="4" fill="#a8693a" stroke="#3a1f0c" stroke-width="2.5"/><ellipse cx="29" cy="26" rx="15" ry="5" fill="#e8c391" stroke="#3a1f0c" stroke-width="2.5"/><ellipse cx="29" cy="26" rx="8" ry="2.6" fill="none" stroke="#a8693a" stroke-width="1.5"/><path d="M22 36v16M30 34v18M37 36v16" stroke="#6b3d1a" stroke-width="1.5" opacity=".6"/><path d="M44 6L24 36" stroke="#6b4020" stroke-width="4" stroke-linecap="round"/><path d="M40 4l12 4-2 12-9-4z" fill="#d6e2ee" stroke="#1a2330" stroke-width="2.2" stroke-linejoin="round"/></svg></div>
+        <b>전설의 장작 패기</b><span class="tg">전신 · 스쿼트 · 내려치기</span></button>
     </div>
     <p class="note"><b>NEW</b> 새 게임과 기능이 계속 업데이트돼요 🚀<br>오른쪽 아래 <b>전체화면 버튼</b>을 눌러 크게 즐겨 보세요</p>
   </div>
@@ -109,7 +112,7 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
 <script>
 const $ = s => document.querySelector(s);
 const el = document.documentElement, frame = $('#frame'), stage = $('#stage');
-const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time', 'nag-smash'];
+const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time', 'nag-smash', 'wood-chop'];
 let toastT = 0;
 function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('show'), 2600); }
 
