@@ -91,6 +91,9 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
       <button class="tile" style="--c:#a78bfa" data-g="slack-time"><span class="no">06</span>
         <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="19" ry="4" fill="rgba(0,0,0,.5)"/><path d="M12 56c0-13 8-19 20-19s20 6 20 19z" fill="#4a3f8f" stroke="#1c1840" stroke-width="2.5" stroke-linejoin="round"/><circle cx="32" cy="24" r="14" fill="#2b2b33" stroke="#1c1840" stroke-width="2.5"/><path d="M20 20c3-8 21-8 24 0" fill="none" stroke="#5a5a68" stroke-width="2.5" stroke-linecap="round"/><path d="M6 14l5 5M58 14l-5 5M32 2v6" stroke="#ff4d6d" stroke-width="3.5" stroke-linecap="round"/></svg></div>
         <b>딴짓 타임</b><span class="tg">팔 · 상체 · 얼음</span></button>
+      <button class="tile" style="--c:#b57cff" data-g="nag-smash"><span class="no">07</span>
+        <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="22" ry="4" fill="rgba(0,0,0,.5)"/><path d="M10 12h38a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 10v-10h-10a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" fill="#ff5a5f" stroke="#4a0610" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 21h30M13 30h22" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M40 6l-4 9 6-3 2 8 4-9M56 28l-9 3 7 4" fill="none" stroke="#ffd23f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <b>K-잔소리 쳐내기</b><span class="tg">팔 · 손목 · 휘두르기</span></button>
     </div>
     <p class="note"><b>NEW</b> 새 게임과 기능이 계속 업데이트돼요 🚀<br>오른쪽 아래 <b>전체화면 버튼</b>을 눌러 크게 즐겨 보세요</p>
   </div>
@@ -106,7 +109,7 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
 <script>
 const $ = s => document.querySelector(s);
 const el = document.documentElement, frame = $('#frame'), stage = $('#stage');
-const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time'];
+const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time', 'nag-smash'];
 let toastT = 0;
 function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('show'), 2600); }
 

@@ -144,13 +144,14 @@
     pose:       { bpm: 108, root: 247, sc: MAJ, prog: [0, 5, 3, 4], wave: 'triangle', seed: 37 },
     bug:        { bpm: 122, root: 277, sc: MAJ, prog: [0, 5, 4, 3], wave: 'square',   seed: 41 },
     disaster:   { bpm: 138, root: 220, sc: MIN, prog: [0, 5, 3, 6], wave: 'sawtooth', seed: 53 },
-    slack:      { bpm: 112, root: 233, sc: MIN, prog: [0, 3, 5, 4], wave: 'triangle', seed: 67 }
+    slack:      { bpm: 112, root: 233, sc: MIN, prog: [0, 3, 5, 4], wave: 'triangle', seed: 67 },
+    nag:        { bpm: 128, root: 233, sc: MIN, prog: [0, 3, 5, 4], wave: 'square',   seed: 71, perStage: true }   /* 잔소리 쳐내기: 단계마다 멜로디가 바뀜 */
   };
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var M = null;
   function hz(T, deg, oct) { var o = Math.floor(deg / 7), d = ((deg % 7) + 7) % 7; return T.root * Math.pow(2, (T.sc[d] + 12 * (o + oct)) / 12); }
-  function buildMelody(T) {
-    var r = rng(T.seed), mel = [];
+  function buildMelody(T, stage) {
+    var r = rng(T.seed + (T.perStage ? (stage || 0) * 977 : 0)), mel = [];
     for (var bar = 0; bar < 4; bar++) {
       var ch = T.prog[bar], tones = [ch, ch + 2, ch + 4, ch + 7], prev = ch + 2;
       for (var s = 0; s < 8; s++) {
@@ -188,7 +189,7 @@
     clearInterval(timer);
     if (!wanted || !enabled) return;
     var T = THEMES[wanted.theme] || THEMES.mole, c = GS.ctx();
-    M = { T: T, mel: buildMelody(T), bpm: T.bpm * (1 + Math.min(wanted.stage || 0, 8) * .05), step: 0, next: c.currentTime + .1 };
+    M = { T: T, mel: buildMelody(T, wanted.stage), bpm: T.bpm * (1 + Math.min(wanted.stage || 0, 8) * .05), step: 0, next: c.currentTime + .1 };
     musicBus.gain.cancelScheduledValues(c.currentTime); musicBus.gain.setValueAtTime(.55, c.currentTime);
     timer = setInterval(function () {
       if (!M || shared.state !== 'running') return;

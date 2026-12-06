@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>K-잔소리 쳐내기</title>
+<script src="../shared/embed.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
+<script src="../shared/tutorial.js"></script>
+<link rel="stylesheet" href="../shared/game-common.css?v=3">
+<style>
+/* ===== K-잔소리 쳐내기 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
+video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+
+/* 시작 화면: 제목이 길어서 조금 작게, 테마 칩 */
+.first h1{font-size:1.75rem}
+#themes{gap:.4rem}
+#themes .chip{font-size:1.1rem;padding:.4rem .75rem}
+#themeDesc{font-size:1rem;line-height:1.35;color:#fff;opacity:.9;min-height:1.4em;max-width:92vw}
+/* 첫 화면 항목이 많아서: 키가 작은 화면에서는 글자·간격을 줄이고, 그래도 넘치면 스크롤 (위·아래가 잘리지 않게) */
+.first{overflow-y:auto;justify-content:safe center}
+@media (max-height:760px){
+  .first .sbody{gap:.3rem}
+  .first h1{font-size:1.5rem}
+  .first .sub,.first .hint{font-size:.95rem}
+  .first .label{font-size:1.1rem}
+  .first .chip{font-size:1rem;padding:.3rem .7rem}
+  .first .chip.ghost{font-size:.95rem}
+  .first .btn{font-size:1.3rem;padding:.45rem 1.6rem}
+  #themeDesc,.first .record,.first .howto{font-size:.9rem}
+  #tutoRedo{margin-top:.2rem!important}
+}
+
+/* 준비 화면 (다른 게임과 같은 구조) */
+#calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
+#readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
+#readyMsg{font-size:1.5rem;font-weight:900;line-height:1.35;color:#fff}
+#readyBar .privacy{margin:0;text-align:center;font-size:.95rem;line-height:1.35;color:#fff;opacity:.85;word-break:keep-all;text-wrap:balance}
+
+/* 게임 화면: 위쪽 HUD, 가운데 카메라(캔버스), 오른쪽 아래 아이콘 */
+#game{display:none;position:fixed;inset:0;z-index:3}
+#game.on{display:block}
+#hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.4rem;z-index:5;pointer-events:none}
+.hudrow{display:flex;justify-content:space-between;align-items:flex-start}
+.mental{display:flex;align-items:center;gap:.5rem;padding:.35rem .7rem;width:min(92vw,26rem);align-self:center}
+.mental small{font-size:.95rem;font-weight:900;letter-spacing:.08em;color:var(--cy);white-space:nowrap}
+.mbar{flex:1;height:1rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(0,229,255,.5);overflow:hidden}
+.mbar i{display:block;height:100%;width:100%;background:var(--grn);transition:width .15s,background .2s}
+#mPct{min-width:3.4rem;text-align:right;font-size:1.3rem;font-weight:900;color:#fff;text-shadow:0 .1rem 0 var(--ink)}
+.trow{display:flex;align-items:center;gap:.5rem}
+.tbar{flex:1;height:.9rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(0,229,255,.5);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--yel)}
+#tSec{min-width:3.2rem;text-align:right;font-size:1.6rem;font-weight:900;color:var(--yel);text-shadow:0 .12rem 0 var(--ink)}
+#hud .guide{align-self:center;font-size:1rem}
+#banner{position:fixed;left:50%;top:calc(11.4rem + var(--sat));transform:translateX(-50%);z-index:6;padding:.5rem 1rem;font-size:1.35rem;font-weight:900;text-align:center;white-space:normal;width:max-content;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .3s}
+#banner.show{opacity:1}
+#game .corner{z-index:6}
+
+/* 결과 */
+#stats{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem}
+#stats div{background:var(--navy2);border:2px solid rgba(0,229,255,.55);border-radius:1rem;padding:.4rem .2rem}
+#stats small{display:block;font-size:.9rem;font-weight:900;color:var(--yel)}
+#stats b{font-size:1.7rem;font-weight:900}
+.scorebig{display:flex;flex-direction:column;align-items:center;padding:.5rem 1rem;border:2px solid var(--cy);border-radius:1rem;background:var(--navy2);box-shadow:0 .3rem 0 var(--ink);min-width:60%}
+.scorebig small{font-size:1rem;font-weight:900;letter-spacing:.12em;color:var(--yel)}
+.scorebig b{font-size:3.2rem;font-weight:900;line-height:1.1;color:#fff}
+#resMsg{font-size:1.25rem;font-weight:900;color:var(--yel);line-height:1.35;word-break:keep-all;text-wrap:balance}
+#resTheme{font-size:1rem;color:#fff;opacity:.85}
+#warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,rgba(255,77,109,0) 45%,rgba(255,77,109,.6) 100%);transition:opacity .08s}
+#warnFlash.on{opacity:.55}
+#warnFlash.gold{background:radial-gradient(ellipse at center,rgba(255,210,63,0) 45%,rgba(255,210,63,.55) 100%)}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<canvas id="c"></canvas>
+
+<!-- 시작 -->
+<section id="start" class="screen on first">
+  <div class="sbody">
+    <h1>K-잔소리 쳐내기</h1>
+    <p class="sub">팔 · 손목 · 휘두르기</p>
+    <div class="label">어떤 잔소리를 쳐낼까요?</div>
+    <div class="row" id="themes">
+      <button class="chip" data-t="holiday">🧧 명절·친척집</button>
+      <button class="chip" data-t="office">💼 회사·직장</button>
+      <button class="chip" data-t="mix">🔥 종합 매운맛</button>
+    </div>
+    <p id="themeDesc"></p>
+    <div class="label">어떤 기기로 하나요?</div>
+    <div class="row" id="devs">
+      <button class="chip" data-d="phone">폰</button>
+      <button class="chip" data-d="tablet">태블릿</button>
+      <button class="chip" data-d="laptop">노트북</button>
+      <button class="chip" data-d="tv">TV</button>
+    </div>
+    <p class="hint" id="devHint"></p>
+    <button class="btn" id="goBtn">시작하기</button>
+    <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
+    <p class="record" id="record"></p>
+    <p class="howto">빨간 잔소리는 쳐내고, 초록 복은 받고, 보라 보스는 3번 쳐요</p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="sSound" aria-label="효과음"></button>
+    <button class="ibtn" id="sFull" aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 준비 (몸 맞추기) -->
+<section id="calib" class="screen">
+  <div id="readyBar" class="glass">
+    <div id="readyMsg">카메라와 몸 인식을 준비하고 있어요…</div>
+    <div class="row">
+      <button class="chip ghost" id="calibBack">메뉴</button>
+    </div>
+    <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="cSound" aria-label="효과음"></button>
+    <button class="ibtn" id="cFull" aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 게임 -->
+<section id="game">
+  <div id="hud">
+    <div class="hudrow">
+      <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
+      <div class="hud-box glass"><small>STAGE</small><b id="hStage">1/3</b></div>
+    </div>
+    <div class="mental glass"><small>멘탈</small><div class="mbar"><i id="mFill"></i></div><b id="mPct">100%</b></div>
+    <div class="trow">
+      <div class="tbar"><i id="tFill"></i></div>
+      <b id="tSec">30</b>
+    </div>
+    <p class="guide">빨강 쳐내기 · 초록 받기 · 보라 3번</p>
+  </div>
+  <div id="banner" class="glass"></div>
+  <div class="corner">
+    <button class="ibtn" id="btnPause" aria-label="멈춤"></button>
+    <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
+    <button class="ibtn" id="btnSound" aria-label="효과음"></button>
+    <button class="ibtn" id="btnFull" aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 일시정지 -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="panel glass">
+    <h2>잠깐 멈춤</h2>
+    <div class="row">
+      <button class="btn" id="resumeBtn">계속하기</button>
+      <button class="btn ghost" id="quitBtn">게임 나가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<section id="result" class="overlay" style="display:none">
+  <div class="panel glass">
+    <h2 id="resTitle">결과</h2>
+    <p id="resTheme"></p>
+    <div class="scorebig"><small>최종 점수</small><b id="resScore">0</b></div>
+    <div id="stats">
+      <div><small>쳐낸 잔소리</small><b id="resSmash">0</b></div>
+      <div><small>받은 복</small><b id="resHappy">0</b></div>
+      <div><small>보스 격파</small><b id="resBoss">0</b></div>
+      <div><small>최고 콤보</small><b id="resCombo">0</b></div>
+      <div><small>남은 멘탈</small><b id="resMental">0%</b></div>
+      <div><small>최고 기록</small><b id="resBest">0</b></div>
+    </div>
+    <div id="resMsg"></div>
+    <div class="row">
+      <button class="btn" id="againBtn">다시 하기</button>
+      <button class="btn ghost" id="menuBtn">처음으로</button>
+    </div>
+    <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=K-%EC%9E%94%EC%86%8C%EB%A6%AC%20%EC%B3%90%EB%82%B4%EA%B8%B0" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
+  </div>
+</section>
+
+<div id="toast" class="glass hidden"></div>
+<div id="warnFlash"></div>
+
+<script type="module">
+import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+
+const $ = s => document.querySelector(s);
+const video = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+
+/* =====================================================================
+   대사 풀 (테마별). 한 판 안에서는 섞어 뽑기(가방 방식)라서 모두 쓰기 전에는 겹치지 않아요.
+   ===================================================================== */
+const HOLIDAY = ["취업은 언제 하니?", "결혼 생각은 있어?", "애는 둘째 안 낳니?", "살이 좀 찐 거 같다?", "얼굴이 왜 이렇게 핼쑥해?",
+  "요즘 연봉은 좀 올랐니?", "집은 샀어? 전세야?", "모아둔 돈은 좀 있니?", "공무원 시험은 안 봐?", "이모 아들은 대기업 갔대",
+  "시집·장가 갈 나이 지났다", "머리 좀 자르고 다녀라", "옷을 왜 그렇게 입니?", "폰만 보지 말고 얘기해", "그 일해서 먹고살겠니?",
+  "차는 아직 안 바꿨어?", "성적이 좀 떨어졌다며?", "다 너 잘되라고 하는 소리야", "어른 말씀 틀린 거 하나 없다", "명절인데 일찍 좀 오지",
+  "주말에 집에만 있니?", "운동 좀 하고 살아라", "그 나이에 아직도?", "친척들 다 물어보더라", "내년엔 좋은 소식 있겠지?"];
+const OFFICE = ["주말에 잠깐 통화 되죠?", "오늘 퇴근 전까지 되죠?", "아, 방금 수정사항 생겼어요", "라떼는 밤새워도 웃었어", "열정이 좀 부족해 보이네",
+  "이게 최선인가요?", "다시 한번 생각해 봅시다", "회의 잠깐만 10분만 할게요", "이거 급한 건데 먼저 해줘요", "왜 나한테 미리 말 안 했지?",
+  "내가 말한 게 그게 아닌데", "일단 시안 3개만 더 뽑아봐", "연차? 그날 바쁠 텐데...", "칼퇴? 요즘 분위기 알지?", "회식 빠지면 섭섭하지~",
+  "내가 다 책임질게, 일단 해", "월급 받으면 그 정도는 해야지", "다 경험이고 피가 되고 살이 돼", "딴 데 가도 똑같아, 버텨", "기한이 좀 빠듯한데 가능하죠?",
+  "오전 중에만 주시면 돼요", "지난번 거랑 뭐가 달라요?", "센스가 조금 아쉽네요", "눈치가 좀 있어야지", "나니까 이런 말 해주는 거야"];
+const DAILY = ["핸드폰 그만 좀 봐!", "방 꼬라지 좀 봐라", "양말 좀 뒤집어 놓지 마", "또 배달 시켜 먹니?", "일찍 자고 일찍 일어나",
+  "물 좀 많이 마셔라", "자세가 그게 뭐니, 허리 펴", "택배 또 왔더라?", "불 안 끄고 뭐 해!", "청소기 언제 돌릴 거야",
+  "밥은 먹고 다니니?", "아직도 안 잤어?!", "너 또 까먹었지?", "내가 그럴 줄 알았다", "말대꾸하지 마!",
+  "시끄러워 조용히 해", "당장 일어나!", "커피 그만 마셔", "설거지 산더미야", "오늘도 눕기만 할 거야?"];
+const BOSS = ["옆집 애는 이번에 승진했다던데~", "다 너 생각해서 하는 말이야, 서운해하지 마", "우리 때는 이것보다 10배는 힘들었어", "이번 프로젝트만 끝나면 진짜 편해져",
+  "내년 설날엔 꼭 데려올 거지?", "그냥 참고 다니는 게 제일 좋은 거야", "내가 너만 했을 땐 벌써 다 했지", "이 정도도 못 버티면 사회생활 어떻게 해?"];
+const HAPPY = ["오늘 칼퇴하세요!", "용돈 받아 가렴~", "치킨 내가 쏜다!", "내일 휴가 쓰세요", "보너스 입금 완료!",
+  "주말엔 푹 쉬어", "살 진짜 많이 빠졌다!", "역시 네가 최고야", "오늘 설거지는 내가 할게", "일찍 들어가서 쉬어요",
+  "수고 많았어요!", "커피 한 잔 사줄게", "점심 메뉴 네가 골라", "이번 달 실수 0건!", "택배 도착했습니다",
+  "로또 5등 당첨!", "오늘 회의 취소됐어요", "하고 싶은 거 다 해~", "역시 센스 대박이네", "건강이 최고지, 푹 자!"];
+const THEMES = {
+  holiday: {name: '🧧 명절·친척집', short: '명절·친척집', desc: '명절 친척집에서 듣던 그 말들 (25종)', nag: HOLIDAY},
+  office:  {name: '💼 회사·직장',   short: '회사·직장',   desc: '회의실·메신저에서 듣던 그 말들 (25종)', nag: OFFICE},
+  mix:     {name: '🔥 종합 매운맛', short: '종합 매운맛', desc: '명절 + 회사 + 일상 잔소리 70종 랜덤 혼합', nag: HOLIDAY.concat(OFFICE, DAILY)}
+};
+
+/* =====================================================================
+   판정 기준 (아이·가족이 하는 게임이라 너그럽게)
+   ※ 속도 단위: 손목 속도는 "어깨너비 / 초" 로 잰다. (어깨너비로 나누므로 카메라 거리와 상관없음)
+   ※ 시간 단위: g.t, 각종 타이머는 모두 "초(s)". performance.now() 는 ms 이므로 /1000 해서 쓴다.
+   ===================================================================== */
+const GAME_SEC = 30;            // 한 판 길이 (초)
+const PHASE_SEC = 10;           // 10초마다 다음 단계 (총 3단계)
+const NAG_DMG = 15;             // 잔소리가 캐릭터에 닿으면 멘탈 -15%
+const BOSS_DMG = 25;            // 보스가 닿으면 멘탈 -25%
+const HAPPY_HEAL = 10;          // 행복 말풍선을 받으면 멘탈 +10%
+const SWING_HIT = 1.5;          // 잔소리·보스를 "쳤다"고 보는 손목 속도 (어깨너비/초). 천천히 손을 흔들어도 넘는 값
+const SWING_KICK = 2.6;         // 행복 말풍선을 "걷어찼다"고 보는 속도 (더 세게 휘둘렀을 때만 벌점 → 손을 가만히 올려 두면 안전)
+const PUSH_HOLD = .3;           // 손이 잔소리 위에 이 시간(초) 이상 계속 겹쳐 있으면, 천천히 밀어도 쳐낸 것으로 인정
+const BOSS_HP = 3;              // 보스는 3번 쳐야 격파
+const BOSS_GAP = .3;            // 보스는 한 번 치고 나서 0.3초 뒤부터 다음 타격이 셈 (한 번 휘두르는 게 3번으로 세지 않게)
+const KICK_PENALTY = 50;        // 복을 걷어차면 -50점
+const SMASH_PTS = 50, HAPPY_PTS = 100, BOSS_PTS = 300;   // 쳐내기 / 받기 / 보스 점수 (쳐내기는 콤보 보너스 +5점씩, 최대 +45)
+const NAG_TIME = [4.6, 3.9, 3.3];   // 잔소리가 나타나서 캐릭터에 닿기까지 걸리는 시간(초) - 단계별
+const HAPPY_TIME = 4.4, BOSS_TIME = 8;
+const SPAWN_GAP = [1.7, 1.35, 1.1]; // 말풍선 나오는 간격(초) - 단계별
+const HAPPY_RATE = .22;         // 새로 나오는 말풍선 중 행복 말풍선 비율
+const BOSS_AT = [PHASE_SEC, PHASE_SEC * 2];   // 보스 등장 시각(초): 10초, 20초 (8초 걸려 도착하므로 30초 전에 끝남)
+const NS = 0, LS = 11, RS = 12, LE = 13, RE = 14, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26, LA = 27, RA = 28;
+const NEED = [LS, RS, LW, RW];                         /* 필수 관절: 어깨 2 + 손목 2 */
+const OPT = [NS, LE, RE, LH, RH, LK, RK, LA, RA];      /* 선택 관절: 머리(점)·팔꿈치·엉덩이·무릎·발목. 안 보여도 게임은 계속됨(그리기만 함) */
+const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+const NAMES = {[LS]: '왼쪽 어깨', [RS]: '오른쪽 어깨', [LW]: '왼쪽 손목', [RW]: '오른쪽 손목'};
+
+/* 기기별 설정: ui(글자 크기), minVis(관절 인식 최소 점수), hit(손목 판정 반경 px), maxAlive(동시에 나오는 말풍선 수) */
+const PROFILES = {
+  phone:  {label:'폰',     ui:1,    minVis:.5, hit:40, maxAlive:4, hint:'폰을 세워 두고, 상반신이 다 보이게 서 주세요.'},
+  tablet: {label:'태블릿', ui:1.25, minVis:.4, hit:48, maxAlive:5, hint:'조금 물러서서 상반신이 다 보이게 서 주세요.'},
+  laptop: {label:'노트북', ui:1.1,  minVis:.5, hit:42, maxAlive:5, hint:'카메라 앞에 상반신이 보이게 서 주세요.'},
+  tv:     {label:'TV',    ui:1.2,  minVis:.4, hit:58, maxAlive:6, hint:'TV는 손목 판정이 넓어요. 조금 떨어져 서 주세요.'}
+};
+
+/* 상태 */
+let dev = 'phone', prof = PROFILES.phone, facing = 'user', fit = 'contain', D = 1;
+let theme = 'holiday';
+try { const t = localStorage.getItem('nag-theme'); if (t && THEMES[t]) theme = t; } catch (e) {}
+let soundOn = localStorage.getItem('nag-sound') !== 'off';
+let landmarker = null, stream = null, running = false, loopId = 0;
+let lastVT = -1, lastNow = 0, poses = [], screen = 'start';
+let G = {ox:0, oy:0, dw:1, dh:1, m:true};
+let cdOn = false, cdEnd = 0, readySince = 0;
+let toastT = 0, bannerT = 0, resetArmed = 0, warnT = 0, lostMsgAt = 0;
+let g = newGame();
+let bags = null;
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function newGame() {
+  return {state:'idle', prev:'play', score:0, combo:0, bestCombo:0, mental:100, t:0, phase:-1, smash:0, happy:0, boss:0, kicked:0,
+          spawnT:.8, bubbles:[], pops:[], shards:[], shake:0, bossDone:[false, false], lowWarned:false};
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* 섞어 뽑기: 다 뽑을 때까지 같은 대사가 나오지 않음 (다시 섞을 때도 바로 직전 것은 피함) */
+function makeBag(arr) {
+  let q = [], last = null;
+  return () => {
+    if (!q.length) { q = shuffle(arr.slice()); if (q.length > 1 && q[q.length - 1] === last) q.unshift(q.pop()); }
+    return last = q.pop();
+  };
+}
+function newBags() { return {nag: makeBag(THEMES[theme].nag), happy: makeBag(HAPPY), boss: makeBag(BOSS)}; }
+
+/* ---------- 기기 / 화면 ---------- */
+function autoDevice() {
+  const touch = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (touch) return Math.min(innerWidth, innerHeight) >= 600 ? 'tablet' : 'phone';
+  return innerWidth >= 1600 ? 'tv' : 'laptop';
+}
+function applyDevice(d) {
+  dev = d; prof = PROFILES[d];
+  document.documentElement.style.setProperty('--ui', prof.ui);
+  document.querySelectorAll('#devs .chip').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+  $('#devHint').textContent = prof.hint;
+}
+function applyTheme(t) {
+  theme = t;
+  try { localStorage.setItem('nag-theme', t); } catch (e) {}
+  document.querySelectorAll('#themes .chip').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('#themeDesc').textContent = THEMES[t].desc;
+  showRecord();
+}
+function show(id) {
+  screen = id;
+  ['start', 'calib', 'game'].forEach(s => $('#' + s).classList.toggle('on', s === id));
+}
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.remove('hidden'); el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function banner(txt, ms) {
+  const el = $('#banner'); el.textContent = txt; el.classList.add('show');
+  clearTimeout(bannerT); bannerT = setTimeout(() => el.classList.remove('show'), ms);
+}
+function resize() {
+  const R = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(innerWidth * R), h = Math.round(innerHeight * R);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  D = cv.width / innerWidth;
+}
+/* 말풍선이 날아다니는 세로 범위: HUD 아래 ~ 아래 버튼줄 위 */
+function playfield() {
+  const top = Math.max($('#hud').getBoundingClientRect().bottom + 6, 110);
+  return [top, Math.max(innerHeight - 110, top + 120)];
+}
+
+/* 전체화면 */
+const docEl = document.documentElement;
+const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function paintFull() {
+  const f = isFS();
+  setIcon('#btnFull', f ? 'exit' : 'full', f ? '원래대로' : '전체화면');
+  setIcon('#cFull', f ? 'exit' : 'full');
+  setIcon('#sFull', f ? 'exit' : 'full');
+}
+const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
+function toggleFull() {
+  if (!reqFS) { toast(FS_FAIL); return; }
+  try {
+    if (isFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => toast(FS_FAIL)); }
+  } catch (e) { toast(FS_FAIL); }
+}
+document.addEventListener('fullscreenchange', paintFull);
+document.addEventListener('webkitfullscreenchange', paintFull);
+
+/* ---------- 아이콘 (SVG: 기기마다 깨지지 않음) ---------- */
+const ICON = {
+  pause:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>',
+  full:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  exit:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></svg>',
+  sound:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  fitAll:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>',
+  fitFill:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="6" width="18" height="12" rx="2" fill="currentColor"/></svg>'
+};
+function setIcon(sel, name, cap) {
+  const el = $(sel); if (!el) return;
+  el.innerHTML = ICON[name] + (cap ? `<span class="cap">${cap}</span>` : '');
+}
+function paintFit() {
+  if (fit === 'contain') setIcon('#btnFit', 'fitAll', '전체');
+  else setIcon('#btnFit', 'fitFill', '꽉 참');
+}
+
+/* ---------- 기록 (localStorage 'nag-rec': 전체 판 수 + 테마별 최고점) ---------- */
+const loadRec = () => { try { return JSON.parse(localStorage.getItem('nag-rec') || '{}'); } catch (e) { return {}; } };
+function showRecord() {
+  const r = loadRec(), t = (r.by || {})[theme];
+  $('#record').textContent = t && t.plays
+    ? `${THEMES[theme].short} 최고 ${t.best}점 · ${t.plays}판`
+    : '아직 기록이 없어요. 한 판 해 볼까요?';
+}
+function saveRecord(score) {
+  const r = loadRec();
+  r.by = r.by || {};
+  const t = r.by[theme] = r.by[theme] || {best: 0, plays: 0};
+  t.plays++; if (score > t.best) t.best = score;
+  r.plays = (r.plays || 0) + 1;
+  try { localStorage.setItem('nag-rec', JSON.stringify(r)); } catch (e) {}
+  return t.best;
+}
+$('#resetBtn').onclick = () => {
+  if (!resetArmed) {
+    resetArmed = setTimeout(() => { resetArmed = 0; $('#resetBtn').textContent = '기록 지우기'; }, 3000);
+    $('#resetBtn').textContent = '한 번 더 누르면 지워요';
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = 0;
+  try { localStorage.removeItem('nag-rec'); } catch (e) {}
+  $('#resetBtn').textContent = '기록 지우기';
+  showRecord();
+  toast('기록을 지웠어요');
+};
+
+/* ---------- 소리 (shared/sound.js 의 GS) ---------- */
+function paintSound() {
+  const on = soundOn;
+  setIcon('#btnSound', on ? 'sound' : 'mute', on ? '소리' : '무음');
+  $('#btnSound').classList.toggle('off', !on);
+  setIcon('#cSound', on ? 'sound' : 'mute');
+  setIcon('#sSound', on ? 'sound' : 'mute');
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { localStorage.setItem('nag-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+  GS.setEnabled(soundOn);
+  if (soundOn && (g.state === 'play' || g.state === 'prac')) GS.music('nag', Math.max(0, g.phase));
+  paintSound();
+}
+const click = () => GS.tone({f: 740, dur: .06, type: 'triangle', vol: .12});
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) click(); }, true);
+/* 효과음 (모두 GS.tone / GS.noise 로 만듦) */
+function sfxSmash(combo) {                         /* 쨍그랑 + 통쾌한 타격 */
+  GS.noise({dur: .16, vol: .32, freq: 2600, hp: true});
+  GS.tone({f: 180, f2: 60, dur: .16, type: 'square', vol: .3});
+  GS.tone({f: 880 + Math.min(combo, 8) * 60, f2: 1500, dur: .1, type: 'triangle', vol: .22, delay: .04});
+}
+function sfxBossHit(n) {
+  GS.noise({dur: .12, vol: .3, freq: 900});
+  GS.tone({f: 140 + n * 40, f2: 70, dur: .2, type: 'sawtooth', vol: .32});
+}
+function sfxBossDown() { sfxSmash(8); [523, 659, 784, 1047].forEach((f, i) => GS.tone({f, dur: .16, type: 'triangle', vol: .3, delay: .12 + i * .07})); }
+function sfxMentalHit() { GS.fail(); GS.noise({dur: .22, vol: .25, freq: 300}); }
+function sfxHappy() { GS.success(3); GS.tone({f: 1568, dur: .18, type: 'sine', vol: .18, delay: .24}); }
+
+/* ---------- 카메라 / 모델 ---------- */
+async function ensureCamera() {
+  if (!stream) {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
+    });
+    video.srcObject = stream;
+  }
+  await video.play();
+  if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+}
+async function ensureModel() {
+  if (landmarker) return;
+  const vision = await FilesetResolver.forVisionTasks(WASM);
+  const opts = {runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5};
+  try {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'GPU'}});
+  } catch (e) {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'CPU'}});
+  }
+}
+function stopCam() {
+  running = false;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+}
+function startLoop() {
+  running = true;
+  const my = ++loopId;
+  lastNow = performance.now();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 몸 읽기 ----------
+   B.ok: 필수 관절(어깨 2 + 손목 2)이 모두 보임 / B.core: 어깨 2개 보임 / B.hands: 보이는 손목 수
+   B.w[k]: 손목 {x, y, vs}  vs = 손목 속도(어깨너비/초)   B.cx,cy,r: 말풍선이 향하는 "내 얼굴·몸" 위치와 크기 */
+let sm = {};                       /* 관절별 부드러운 위치 (화면 CSS 픽셀) */
+let B = {ok:false, core:false, hands:0, missing:[], w:[null, null], cx:0, cy:0, ty:0, r:60, sw:100, pts:{}, ex:{}};
+const SMOOTH = .45;                /* 0~1: 작을수록 부드럽고, 클수록 빠르게 따라감 */
+let lastSw = 0, wVel = [0, 0];
+function toXY(q) { return {x: (G.ox + (G.m ? 1 - q.x : q.x) * G.dw) / D, y: (G.oy + q.y * G.dh) / D}; }
+function updateBody(dt) {
+  const p = poses[0], pts = {}, ex = {}, missing = [];
+  const vis = i => { const q = p && p[i]; return q && (q.visibility ?? 1) >= prof.minVis ? q : null; };
+  const track = i => {
+    const q = vis(i); if (!q) { sm[i] = null; return null; }
+    const n = toXY(q), o = sm[i];
+    return sm[i] = o ? {x: o.x + (n.x - o.x) * SMOOTH, y: o.y + (n.y - o.y) * SMOOTH} : n;
+  };
+  for (const i of NEED) { const s = track(i); if (s) pts[i] = s; else missing.push(NAMES[i]); }
+  for (const i of OPT) { const s = track(i); if (s) ex[i] = s; }
+  B.pts = pts; B.ex = ex; B.missing = missing;
+  B.ok = missing.length === 0;
+  B.core = !!(pts[LS] && pts[RS]);
+  B.hands = (pts[LW] ? 1 : 0) + (pts[RW] ? 1 : 0);
+  /* 어깨너비 (px): 말풍선 크기·손목 속도의 기준 */
+  if (B.core) lastSw = lastSw ? lastSw + (Math.hypot(pts[LS].x - pts[RS].x, pts[LS].y - pts[RS].y) - lastSw) * .1 : Math.hypot(pts[LS].x - pts[RS].x, pts[LS].y - pts[RS].y);
+  B.sw = Math.max(40, lastSw || innerHeight * .16);
+  /* 말풍선이 향하는 곳: 어깨 가운데 위쪽(얼굴~가슴). 코가 보이면 코와 어깨 사이 */
+  if (B.core) {
+    const sx = (pts[LS].x + pts[RS].x) / 2, sy = (pts[LS].y + pts[RS].y) / 2;
+    const ty = ex[NS] ? (ex[NS].y + sy) / 2 : sy - B.sw * .45;
+    B.cx += (sx - B.cx) * .3 || 0; B.cy += (ty - B.cy) * .3 || 0;
+    if (!B.init) { B.cx = sx; B.cy = ty; B.init = true; }
+  } else if (!B.init) { B.cx = innerWidth / 2; B.cy = innerHeight * .45; }
+  B.r = clamp(B.sw * .62, 38, 110);
+  /* 게임에서 쓰는 "내 위치"(B.cx, B.ty): 얼굴이 위쪽 HUD 아래로 가려지면 HUD 바로 아래로 내려서, 말풍선이 항상 보이는 곳에 도착하게 함 */
+  const [pt, pb] = playfield();
+  B.top = pt;
+  B.ty = clamp(B.cy, pt + B.r * .8 + 80, Math.max(pt + B.r * .8 + 80, pb - 20));   /* +80: 큰 보스 말풍선이 도착해도 HUD 아래에 다 보이도록 */
+  /* 손목 속도 (px/초 ÷ 어깨너비). dt 는 초 단위 */
+  [LW, RW].forEach((i, k) => {
+    const s = pts[i];
+    if (!s) { B.w[k] = null; wVel[k] = 0; return; }
+    const prev = B.w[k], raw = prev && dt > 0 ? Math.hypot(s.x - prev.x, s.y - prev.y) / dt / B.sw : 0;
+    wVel[k] = wVel[k] * .5 + raw * .5;
+    B.w[k] = {x: s.x, y: s.y, vs: wVel[k]};
+  });
+}
+
+/* ---------- 그리기 ---------- */
+function drawVideo() {
+  const W = cv.width, H = cv.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#060a1c'; ctx.fillRect(0, 0, W, H);
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return;
+  const s = fit === 'contain' ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
+  const dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  const m = facing === 'user';
+  G = {ox, oy, dw, dh, m};
+  ctx.save();
+  if (m) { ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, W - ox - dw, oy, dw, dh); }
+  else ctx.drawImage(video, ox, oy, dw, dh);
+  ctx.restore();
+  const gr = ctx.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, 'rgba(6,10,28,.55)'); gr.addColorStop(.35, 'rgba(6,10,28,.2)');
+  gr.addColorStop(.7, 'rgba(6,10,28,.25)'); gr.addColorStop(1, 'rgba(6,10,28,.7)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+}
+
+/* --- 말풍선 글자 배치: 단어(띄어쓰기) 중간에서는 끊지 않고, 최대 너비에 안 맞으면 1줄 → 2줄(균형) → 3줄 → 글자 크기 줄이기 순서 --- */
+const isFar = () => document.documentElement.classList.contains('far');
+const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 20;
+function fontOf(fs) { return `900 ${fs}px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`; }
+function layoutText(text, fs0, maxW) {
+  const words = text.split(' ');
+  for (let fs = Math.round(fs0); fs >= 12; fs--) {
+    ctx.font = fontOf(fs);
+    const wid = s => ctx.measureText(s).width;
+    const fits = lines => lines.every(l => wid(l) <= maxW);
+    if (wid(text) <= maxW) return {lines: [text], fs};
+    if (words.length >= 2) {
+      let best = null, bw = 1e9;                       /* 2줄: 두 줄 중 긴 줄이 가장 짧은 자리 */
+      for (let i = 1; i < words.length; i++) {
+        const L = [words.slice(0, i).join(' '), words.slice(i).join(' ')], m = Math.max(wid(L[0]), wid(L[1]));
+        if (m < bw) { bw = m; best = L; }
+      }
+      if (fits(best)) return {lines: best, fs};
+    }
+    if (words.length >= 3) {                           /* 3줄: 가장 균형 잡힌 분할 */
+      let best = null, bw = 1e9;
+      for (let i = 1; i < words.length - 1; i++) for (let j = i + 1; j < words.length; j++) {
+        const L = [words.slice(0, i).join(' '), words.slice(i, j).join(' '), words.slice(j).join(' ')];
+        const m = Math.max(wid(L[0]), wid(L[1]), wid(L[2]));
+        if (m < bw) { bw = m; best = L; }
+      }
+      if (best && fits(best)) return {lines: best, fs};
+    }
+  }
+  ctx.font = fontOf(12);
+  return {lines: words.length >= 2 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [text], fs: 12};
+}
+function layoutBubble(b) {
+  const key = innerWidth + 'x' + innerHeight + (isFar() ? 'f' : 'n');
+  if (b.L && b.L.key === key) return b.L;
+  const rem = remPx(), boss = b.kind === 'boss';
+  const fs0 = rem * (boss ? 1.05 : .95);                       /* 폰 기준 약 19~21px (멀리서 보기에서는 rem 이 커져서 같이 커짐) */
+  const padX = fs0 * (boss ? .9 : .75), padY = fs0 * (boss ? .75 : .55);
+  const maxW = Math.max(120, Math.min(innerWidth * (boss ? .8 : .66), rem * (boss ? 17 : 13.5)) - padX * 2);
+  const t = layoutText(b.text, fs0, maxW);
+  ctx.font = fontOf(t.fs);
+  const tw = Math.max(...t.lines.map(l => ctx.measureText(l).width)), lh = t.fs * 1.28;
+  b.L = {key, lines: t.lines, fs: t.fs, lh, w: tw + padX * 2, h: t.lines.length * lh + padY * 2 + (boss ? t.fs * .9 : 0), padY};
+  return b.L;
+}
+function rrect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+const STYLE = {   /* 말풍선 색: 잔소리(빨강/주황), 행복(초록/금색), 보스(보라) */
+  nagR:  {a: '#ff5a5f', b: '#d6283a', text: '#fff', ol: '#4a0610'},
+  nagO:  {a: '#ffa13d', b: '#e5651a', text: '#fff', ol: '#4a2000'},
+  happyG:{a: '#8cf59a', b: '#2fbf5a', text: '#06280f', ol: null},
+  happyY:{a: '#ffe27a', b: '#e9b21c', text: '#3a2a00', ol: null},
+  boss:  {a: '#b98bff', b: '#6b2fd1', text: '#fff', ol: '#1c0848'}
+};
+function drawBubble(b) {
+  const L = layoutBubble(b), S = STYLE[b.style], w = L.w, h = L.h, boss = b.kind === 'boss';
+  if (b.gone) return;
+  const alpha = clamp(b.age / .25, 0, 1) * (b.fade != null ? 1 - b.fade : 1);
+  if (alpha <= 0) return;
+  const wob = Math.sin(b.age * 5 + b.ph) * 4;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(b.x, b.y + wob);
+  if (b.hurt > 0) ctx.translate(Math.sin(b.hurt * 90) * 6 * b.hurt, 0);
+  const sc = 1 + (b.pulse || 0) * .12 + (boss ? .02 * Math.sin(b.age * 4) : 0);
+  ctx.scale(sc, sc);
+  /* 꼬리: 캐릭터 쪽을 가리킴 */
+  const dx = B.cx - b.x, dy = B.ty - b.y, vert = Math.abs(dy) * (w / h) > Math.abs(dx);
+  ctx.beginPath();
+  if (vert) { const s = dy > 0 ? 1 : -1, ty = s * (h / 2); ctx.moveTo(-w * .12, ty - s * 2); ctx.lineTo(0, ty + s * h * .28); ctx.lineTo(w * .12, ty - s * 2); }
+  else { const s = dx > 0 ? 1 : -1, tx = s * (w / 2); ctx.moveTo(tx - s * 2, -h * .12); ctx.lineTo(tx + s * h * .28, 0); ctx.lineTo(tx - s * 2, h * .12); }
+  ctx.closePath(); ctx.fillStyle = S.b; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#05071a'; ctx.stroke();
+  /* 몸통 */
+  rrect(-w / 2, -h / 2, w, h, Math.min(h * .32, 26));
+  const gr = ctx.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, S.a); gr.addColorStop(1, S.b);
+  ctx.fillStyle = gr; ctx.fill();
+  ctx.lineWidth = boss ? 6 : 4; ctx.strokeStyle = b.kind === 'happy' ? '#fff' : '#05071a'; ctx.stroke();
+  if (b.kind === 'happy') { ctx.lineWidth = 2; ctx.strokeStyle = '#05071a'; rrect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, Math.min(h * .32, 26) + 3); ctx.stroke(); }
+  /* 보스 격파 남은 횟수 (●●○) */
+  const top = -h / 2 + L.padY + (boss ? L.fs * .55 : 0);
+  if (boss) {
+    ctx.font = fontOf(L.fs * .8); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#1c0848'; ctx.lineWidth = 4;
+    const pips = '● '.repeat(b.hp).trim() + (b.hp < BOSS_HP ? ' ' : '') + '○ '.repeat(BOSS_HP - b.hp).trim();
+    ctx.strokeText(pips, 0, -h / 2 + L.padY * .9 + L.fs * .3); ctx.fillText(pips, 0, -h / 2 + L.padY * .9 + L.fs * .3);
+    /* 금 간 자국 */
+    if (b.hp < BOSS_HP) {
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3; ctx.beginPath();
+      for (let k = 0; k < BOSS_HP - b.hp; k++) { const x0 = -w * .3 + k * w * .3; ctx.moveTo(x0, -h / 2 + 4); ctx.lineTo(x0 + 10, -h * .1); ctx.lineTo(x0 - 6, h * .1); ctx.lineTo(x0 + 8, h / 2 - 4); }
+      ctx.stroke();
+    }
+  }
+  /* 글자 */
+  ctx.font = fontOf(L.fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  L.lines.forEach((ln, i) => {
+    const y = top + L.lh * (i + .5);
+    if (S.ol) { ctx.lineWidth = Math.max(3, L.fs * .22); ctx.strokeStyle = S.ol; ctx.strokeText(ln, 0, y); }
+    ctx.fillStyle = S.text; ctx.fillText(ln, 0, y);
+  });
+  ctx.restore();
+}
+function drawFrame() {
+  ctx.setTransform(D, 0, 0, D, 0, 0);
+  const sh = g.shake > 0 && screen === 'game' ? [rand(-1, 1) * g.shake * 10, rand(-1, 1) * g.shake * 10] : [0, 0];
+  ctx.translate(sh[0], sh[1]);
+  /* 몸 표시: 어깨·팔꿈치·손목·엉덩이·무릎·발목 선과 점, 머리는 점 하나 (다른 게임과 같은 표시) */
+  if (B.core) {
+    const A = Object.assign({}, B.ex, B.pts);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = g.hurtT > 0 && screen === 'game' ? 'rgba(255,77,109,.9)' : 'rgba(63,214,255,.85)'; ctx.lineWidth = 5;
+    LINKS.forEach(([a, b]) => {
+      if (!A[a] || !A[b]) return;
+      ctx.beginPath(); ctx.moveTo(A[a].x, A[a].y); ctx.lineTo(A[b].x, A[b].y); ctx.stroke();
+    });
+    for (const i of [NS, LS, RS, LE, RE, LW, RW, LH, RH, LK, RK, LA, RA]) {
+      if (!A[i]) continue;
+      ctx.beginPath(); ctx.arc(A[i].x, A[i].y, (i === LA || i === RA) ? 10 : i === NS ? 11 : 7, 0, 7);
+      ctx.fillStyle = (i === LW || i === RW) ? '#ffd23f' : '#fff'; ctx.fill();
+    }
+  }
+  if (screen === 'game') {
+    /* 지켜야 할 "나" 표시: 점선 원 (멘탈이 낮을수록 빨갛게) */
+    if (g.state === 'play' || g.state === 'prac' || g.state === 'ask') {
+      const m = g.mental, col = m > 60 ? '107,241,120' : m > 30 ? '255,210,63' : '255,77,109';
+      const k = 1 + .04 * Math.sin(performance.now() / 220);
+      ctx.beginPath(); ctx.arc(B.cx, B.ty, B.r * k, 0, 7);
+      ctx.fillStyle = `rgba(${col},.1)`; ctx.fill();
+      ctx.setLineDash([10, 8]); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(${col},.9)`; ctx.stroke(); ctx.setLineDash([]);
+    }
+    /* 말풍선은 HUD 아래 영역에서만 그림 → 위에서 오는 말풍선은 HUD 아래쪽 경계에서 나타나고, 글자가 HUD와 겹치지 않음 */
+    ctx.save(); ctx.beginPath(); ctx.rect(-20, B.top - 2, innerWidth + 40, innerHeight); ctx.clip();
+    for (const b of g.bubbles) drawBubble(b);
+    ctx.restore();
+    for (const s of g.shards) {                       /* 산산조각 */
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - s.t / s.life); ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+      ctx.fillStyle = s.col; ctx.strokeStyle = '#05071a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-s.s, -s.s * .6); ctx.lineTo(s.s, -s.s * .2); ctx.lineTo(-s.s * .2, s.s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    for (const p of g.pops) {
+      const y = p.y - p.t * 60, a = 1 - p.t / .9;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.font = `900 ${Math.round(remPx() * 1.1)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const tw = ctx.measureText(p.txt).width / 2 + 10, px = clamp(p.x, tw, Math.max(tw, innerWidth - tw)), py = Math.max(y, playfield()[0] + 24);
+      ctx.lineWidth = 5; ctx.strokeStyle = '#05071a'; ctx.strokeText(p.txt, px, py);
+      ctx.fillStyle = p.col; ctx.fillText(p.txt, px, py);
+      ctx.restore();
+    }
+  }
+  /* 손목 판정 원: 게임 중에는 판정 범위를 그대로 보여 줌 (빠르게 휘두르면 진해짐) */
+  if (B.ok || B.hands) {
+    B.w.forEach(w => {
+      if (!w) return;
+      const rad = screen === 'game' ? prof.hit : 26, fast = screen === 'game' && w.vs >= SWING_HIT;
+      ctx.beginPath(); ctx.arc(w.x, w.y, rad, 0, 7);
+      ctx.fillStyle = fast ? 'rgba(255,210,63,.32)' : 'rgba(255,210,63,.12)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,210,63,.95)'; ctx.lineWidth = fast ? 6 : 4; ctx.stroke();
+    });
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ---------- 루프 ---------- */
+function frame(now, my) {
+  if (my !== loopId || !running) return;
+  const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now;       /* dt: 초 */
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
+    lastVT = video.currentTime;
+    try { poses = landmarker.detectForVideo(video, now).landmarks || []; } catch (e) {}
+  }
+  resize();
+  drawVideo();
+  updateBody(dt);
+  if (screen === 'calib') calibTick(now);
+  else if (screen === 'game') gameTick(dt);
+  drawFrame();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 준비 화면 (다른 게임과 같은 흐름: 몸 확인 → 그대로 있기 → 4초 카운트다운) ---------- */
+async function openCalib() {
+  show('calib');
+  $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
+  cdOn = false; readySince = 0; lastSw = 0; B.init = false;
+  try { await ensureCamera(); await ensureModel(); }
+  catch (e) {
+    toast('카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.');
+    stopCam(); show('start'); showRecord(); return;
+  }
+  if (!running) startLoop();
+}
+function calibTick(now) {
+  const msg = $('#readyMsg');
+  if (cdOn) {
+    if (!B.ok) { cdOn = false; readySince = 0; return; }          /* 몸을 놓치면 취소 */
+    const left = Math.ceil((cdEnd - now) / 1000);
+    if (left <= 0) { cdOn = false; startGame(); return; }
+    msg.textContent = `좋아요! ${left}초 뒤에 시작해요`;
+    return;
+  }
+  if (!poses[0]) { msg.textContent = '카메라에 몸이 보이도록 서 주세요'; readySince = 0; return; }
+  if (!B.ok) { msg.textContent = '양 손목과 어깨가 보이게 서 주세요'; readySince = 0; return; }
+  if (!readySince) readySince = now;
+  if (now - readySince > 1200) {
+    cdOn = true; cdEnd = now + 4000;
+    msg.textContent = '좋아요! 4초 뒤에 시작해요';
+  } else {
+    msg.textContent = '그대로 있어 주세요';
+  }
+}
+
+/* ---------- 게임 ---------- */
+const MENTAL_COL = m => m > 60 ? '#6bf178' : m > 30 ? '#ffd23f' : '#ff4d6d';
+function paintHUD() {
+  const m = Math.max(0, Math.round(g.mental));
+  $('#hScore').textContent = g.score;
+  $('#hStage').textContent = `${Math.max(1, g.phase + 1)}/3`;
+  $('#mFill').style.width = m + '%'; $('#mFill').style.background = MENTAL_COL(m);
+  $('#mPct').textContent = m + '%';
+  const left = Math.max(0, GAME_SEC - g.t);
+  $('#tFill').style.width = (left / GAME_SEC * 100) + '%';
+  $('#tSec').textContent = Math.ceil(left);
+}
+const TUTO = 'nag';
+function startGame() {
+  if (!Tutorial.needs(TUTO)) { startRealGame(); return; }
+  show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintFull();
+  Tutorial.show({
+    steps: [
+      {demo: 'nagswat', name: '잔소리 쳐내기', text: '빨강·주황 말풍선이 날아오면 손목을 빠르게 휘둘러 쳐요. 못 막고 나(점선 원)에 닿으면 멘탈이 깎여요'},
+      {demo: 'nagkeep', name: '복은 받기', text: '초록·금색 행복 말풍선은 치지 말고 나한테 오게 두세요. 받으면 멘탈이 올라가요. 쳐내면 감점!'},
+      {demo: 'nagboss', name: '보스 잔소리', text: '크고 느린 보라색 말풍선은 손으로 3번 쳐야 깨져요. 양손을 번갈아 쳐도 좋아요'}
+    ],
+    onGo: startPractice,
+    onSkip: () => { Tutorial.done(TUTO); startRealGame(); }
+  });
+}
+
+/* --- 말풍선 만들기 --- */
+function makeBubble(kind, text, T, from) {
+  const b = {kind, text, T, p: 0, age: 0, ph: rand(0, 6.28), x: 0, y: 0, sx: 0, sy: 0, hp: kind === 'boss' ? BOSS_HP : 1,
+             held: [0, 0], lastHit: -9, hurt: 0, pulse: 0, fade: null, done: false, L: null,
+             style: kind === 'nag' ? (Math.random() < .5 ? 'nagR' : 'nagO') : kind === 'happy' ? (Math.random() < .5 ? 'happyG' : 'happyY') : 'boss'};
+  const L = layoutBubble(b), [top, bot] = playfield();
+  /* 들어오는 곳: 위 / 왼쪽 / 오른쪽. 이미 있는 말풍선과 너무 가깝지 않은 자리로 몇 번 시도 */
+  for (let n = 0; n < 8; n++) {
+    const r = from || (Math.random() < .42 ? 'top' : Math.random() < .5 ? 'left' : 'right');
+    if (r === 'top') { b.sx = rand(L.w / 2 + 8, Math.max(L.w / 2 + 9, innerWidth - L.w / 2 - 8)); b.sy = top - L.h / 2; }
+    else { b.sx = r === 'left' ? -L.w / 2 : innerWidth + L.w / 2; b.sy = rand(top + L.h / 2, top + (bot - top) * .5); }
+    if (!g.bubbles.some(o => !o.done && Math.hypot(o.sx - b.sx, o.sy - b.sy) < (o.L ? o.L.h : 80) * 1.6)) break;
+  }
+  b.x = b.sx; b.y = b.sy;
+  g.bubbles.push(b);
+  return b;
+}
+function updateBubbles(dt, practice) {
+  const tx = B.cx, ty = B.ty;
+  for (const b of g.bubbles) {
+    b.age += dt; b.hurt = Math.max(0, b.hurt - dt); b.pulse = Math.max(0, b.pulse - dt * 4);
+    if (b.done) { b.fadeT = (b.fadeT || 0) + dt; b.fade = clamp(b.fadeT / .3, 0, 1); continue; }
+    b.p = Math.min(1, b.p + dt / b.T);
+    b.x = b.sx + (tx - b.sx) * b.p; b.y = b.sy + (ty - b.sy) * b.p;          /* 시작점 → 지금 내 위치로 직선 이동 */
+    const L = layoutBubble(b);
+    /* 캐릭터(점선 원)에 말풍선 몸통이 닿으면 도착 */
+    const cx = clamp(tx, b.x - L.w / 2, b.x + L.w / 2), cy = clamp(ty, b.y - L.h / 2, b.y + L.h / 2);
+    if (Math.hypot(tx - cx, ty - cy) < B.r * .8 || b.p >= 1) arrive(b, practice);
+  }
+  g.bubbles = g.bubbles.filter(b => !(b.done && (b.gone || b.fade >= 1)));
+}
+/* 말풍선이 나에게 도착 */
+function arrive(b, practice) {
+  b.done = true; b.fadeT = 0;
+  if (b.kind === 'happy') {
+    g.happy++; g.score += HAPPY_PTS; g.mental = Math.min(100, g.mental + HAPPY_HEAL);
+    pop(B.cx, B.ty - B.r - 10, practice ? '복 받았어요! 💛' : `+${HAPPY_PTS} 복! 멘탈 +${HAPPY_HEAL}%`, '#6bf178');
+    sfxHappy(); flashWarn(true); GS.say('복 받았다!', {gap: 2500});
+    if (practice) { const P = g.prac; if (P.cur === 'happy') { P.res = 'ok'; } }
+    return;
+  }
+  const dmg = b.kind === 'boss' ? BOSS_DMG : NAG_DMG;
+  g.combo = 0; g.hurtT = .6; g.shake = .5;
+  sfxMentalHit(); flashWarn();
+  if (practice) {
+    pop(B.cx, B.ty - B.r - 10, '놓쳤어요! 괜찮아요, 다시!', '#ffd23f');
+    const P = g.prac; if (P.cur === b.kind) P.res = 'miss';
+    return;
+  }
+  g.mental = Math.max(0, g.mental - dmg);
+  pop(B.cx, B.ty - B.r - 10, `멘탈 −${dmg}%`, '#ff4d6d');
+  GS.say('멘탈이 깎였어요', {gap: 3000});
+  if (g.mental <= 30 && !g.lowWarned) { g.lowWarned = true; setTimeout(() => { if (g.state === 'play') GS.say('멘탈 위험!'); }, 900); }
+  if (g.mental > 30) g.lowWarned = false;
+  paintHUD();
+  if (g.mental <= 0) finishGame(false);
+}
+function pop(x, y, txt, col) { g.pops.push({x, y, t: 0, col, txt}); }
+function shatter(b, n = 14) {
+  const L = layoutBubble(b), S = STYLE[b.style];
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, 6.28), sp = rand(120, 420);
+    g.shards.push({x: b.x + rand(-L.w / 2, L.w / 2) * .8, y: b.y + rand(-L.h / 2, L.h / 2) * .8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
+                   rot: rand(0, 6.28), vr: rand(-9, 9), s: rand(8, 18) * (b.kind === 'boss' ? 1.4 : 1), t: 0, life: rand(.5, .85), col: i % 3 ? S.a : S.b});
+  }
+}
+function updateFx(dt) {
+  for (const p of g.pops) p.t += dt;
+  g.pops = g.pops.filter(p => p.t < .9);
+  for (const s of g.shards) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 900 * dt; s.rot += s.vr * dt; }
+  g.shards = g.shards.filter(s => s.t < s.life);
+  g.shake = Math.max(0, g.shake - dt * 2.5); g.hurtT = Math.max(0, (g.hurtT || 0) - dt);
+}
+
+/* --- 손으로 치기 판정 ---
+   손목 원(반지름 prof.hit)이 말풍선 사각형에 닿고, 손목 속도가 기준 이상일 때 */
+function circleRect(wx, wy, r, b) {
+  const L = layoutBubble(b), cx = clamp(wx, b.x - L.w / 2, b.x + L.w / 2), cy = clamp(wy, b.y - L.h / 2, b.y + L.h / 2);
+  return Math.hypot(wx - cx, wy - cy) < r;
+}
+function checkHits(dt, practice) {
+  for (const b of g.bubbles) {
+    if (b.done || b.age < .25) continue;
+    for (let k = 0; k < 2; k++) {
+      const w = B.w[k];
+      if (!w || !circleRect(w.x, w.y, prof.hit, b)) { b.held[k] = 0; continue; }
+      b.held[k] += dt;
+      if (b.kind === 'nag') {
+        if (w.vs >= SWING_HIT || b.held[k] >= PUSH_HOLD) { smashNag(b, practice); break; }
+      } else if (b.kind === 'happy') {
+        if (w.vs >= SWING_KICK) { kickHappy(b, practice); break; }
+      } else {
+        const now = performance.now() / 1000;                      /* 초 */
+        if (w.vs >= SWING_HIT && now - b.lastHit >= BOSS_GAP) { hitBoss(b, now, practice); break; }
+      }
+    }
+  }
+}
+function smashNag(b, practice) {
+  b.done = true; b.gone = true;
+  shatter(b);
+  if (practice) {
+    pop(b.x, b.y, '쾅! 잘 쳤어요!', '#6bf178'); sfxSmash(2);
+    const P = g.prac; if (P.cur === 'nag') P.res = 'ok';
+    return;
+  }
+  g.combo++; g.smash++; g.bestCombo = Math.max(g.bestCombo, g.combo);
+  const pts = SMASH_PTS + Math.min(g.combo - 1, 9) * 5;
+  g.score += pts;
+  pop(b.x, b.y, `+${pts}` + (g.combo >= 2 ? ` ${g.combo}콤보` : ''), '#ffd23f');
+  sfxSmash(g.combo);
+  if (g.combo === 5 || g.combo === 10) GS.say(`${g.combo}콤보!`, {gap: 2000});
+  paintHUD();
+}
+function hitBoss(b, now, practice) {
+  b.lastHit = now; b.hp--; b.hurt = .35; b.pulse = 1; g.shake = Math.max(g.shake, .25);
+  sfxBossHit(BOSS_HP - b.hp);
+  if (b.hp > 0) { pop(b.x, b.y, `${BOSS_HP - b.hp}/${BOSS_HP} 타격!`, '#ffd23f'); shatter(b, 5); return; }
+  b.done = true; b.gone = true; shatter(b, 30); sfxBossDown();
+  if (practice) { pop(b.x, b.y, '보스 격파! 잘했어요!', '#6bf178'); const P = g.prac; if (P.cur === 'boss') P.res = 'ok'; return; }
+  g.boss++; g.score += BOSS_PTS; g.combo++; g.bestCombo = Math.max(g.bestCombo, g.combo);
+  pop(b.x, b.y, `+${BOSS_PTS} 보스 격파!`, '#ffd23f'); GS.say('보스 격파!', {gap: 1500}); paintHUD();
+}
+function kickHappy(b, practice) {
+  b.done = true; b.gone = true; shatter(b, 8);
+  GS.fail(); flashWarn(); GS.say('복을 걷어찼다!', {gap: 1500});
+  banner('복을 걷어찼다! 초록 말풍선은 치면 안 돼요', 1800);
+  if (practice) { pop(b.x, b.y, '복을 걷어찼어요! 치면 안 돼요', '#ffd23f'); const P = g.prac; if (P.cur === 'happy') P.res = 'kick'; return; }
+  g.kicked++; g.combo = 0; g.score = Math.max(0, g.score - KICK_PENALTY);
+  pop(b.x, b.y, `복을 걷어찼다! −${KICK_PENALTY}`, '#ff4d6d'); paintHUD();
+}
+function flashWarn(gold) {
+  const el = $('#warnFlash');
+  el.classList.toggle('gold', !!gold);
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(warnT); warnT = setTimeout(() => el.classList.remove('on'), 320);
+}
+
+/* --- 몸이 안 보일 때: 시간·말풍선을 멈추고 이유를 알려 줌 (벌점 없음) --- */
+function lostNotice() {
+  const now = performance.now();
+  if (now - lostMsgAt < 1500) return;
+  lostMsgAt = now;
+  const names = B.missing.length ? B.missing.join(', ') : '몸';
+  banner(`안 보이는 곳: ${names}. 상체가 다 보이게 서 주세요`, 1700);
+  GS.say('몸이 안 보여요', {gap: 4000});
+}
+/* 한 손목만 안 보일 때는 멈추지 않고 알려 주기만 */
+function oneHandNotice() {
+  const now = performance.now();
+  if (B.ok || now - lostMsgAt < 3000) return;
+  lostMsgAt = now;
+  banner(`안 보이는 곳: ${B.missing.join(', ')}. 화면에 보이게 해 주세요`, 1700);
+}
+
+/* --- 본 게임 --- */
+function startRealGame() {
+  Tutorial.unskip();
+  show('game');
+  g = newGame(); bags = newBags();
+  g.state = 'play'; g.t = 0;
+  paintHUD(); paintFit(); paintSound(); paintFull();
+  GS.say('잔소리를 쳐내요! 초록 복은 받아요');
+  banner('잔소리는 쳐내고 · 초록 복은 받아요!', 2400);
+  setPhase(0);
+}
+const PHASE_MSG = ['STAGE 1 · 잔소리를 쳐내요!', 'STAGE 2 · 보스 잔소리 등장! 양손으로 3번', 'STAGE 3 · 마지막! 멘탈을 지켜요'];
+const PHASE_SAY = ['', '2단계, 보스가 나와요', '마지막 단계!'];
+function setPhase(i) {
+  g.phase = i; paintHUD();
+  GS.music('nag', i);
+  if (i > 0) { banner(PHASE_MSG[i], 2200); GS.say(PHASE_SAY[i]); GS.stage(); }
+}
+function playTick(dt) {
+  g.t += dt;
+  if (g.t >= GAME_SEC) { g.t = GAME_SEC; paintHUD(); finishGame(true); return; }
+  const ph = Math.min(2, Math.floor(g.t / PHASE_SEC));
+  if (ph !== g.phase) setPhase(ph);
+  /* 보스: 10초, 20초에 한 번씩 */
+  BOSS_AT.forEach((at, i) => {
+    if (!g.bossDone[i] && g.t >= at) {
+      g.bossDone[i] = true;
+      makeBubble('boss', bags.boss(), BOSS_TIME);
+      banner('보스 잔소리! 양손으로 3번 쳐요', 2200); GS.say('보스 잔소리 등장!');
+    }
+  });
+  /* 일반 말풍선 */
+  g.spawnT -= dt;
+  const alive = g.bubbles.filter(b => !b.done).length, boss = g.bubbles.some(b => !b.done && b.kind === 'boss');
+  if (g.spawnT <= 0 && alive < prof.maxAlive - (boss ? 1 : 0) - (g.phase === 0 ? 1 : 0)) {
+    g.spawnT = SPAWN_GAP[g.phase] * (boss ? 1.4 : 1) * rand(.9, 1.15);
+    if (Math.random() < HAPPY_RATE) makeBubble('happy', bags.happy(), HAPPY_TIME);
+    else makeBubble('nag', bags.nag(), NAG_TIME[g.phase]);
+  }
+  updateBubbles(dt, false);
+  checkHits(dt, false);
+  paintHUD();
+}
+function gameTick(dt) {
+  updateFx(dt);
+  if (g.state === 'play' || g.state === 'prac') {
+    if (!B.core || B.hands === 0) { lostNotice(); return; }       /* 어깨 또는 두 손목이 모두 안 보이면 멈춤 */
+    oneHandNotice();
+    if (g.state === 'play') playTick(dt); else practiceTick(dt);
+  } else if (g.state === 'ask') {
+    for (const b of g.bubbles) b.age += dt;
+  }
+}
+
+/* --- 연습 모드: 실제 게임과 같은 말풍선 3종을 한 번에 하나씩, 단계 없이. 하트(멘탈)·점수는 줄지 않음 --- */
+const PRAC_SEQ = ['nag', 'happy', 'boss', 'nag', 'happy', 'nag', 'boss', 'happy'];
+const PRAC_MAX = 100;           // 연습은 최대 100초(몸이 보이는 시간 기준)까지만. 넘으면 바로 "진짜 게임?" 확인창
+function startPractice() {
+  g = newGame(); g.state = 'prac'; g.phase = 0; bags = newBags();
+  g.prac = {ok: 0, need: 5, seen: {}, i: 0, wait: .9, cur: null, res: '', total: 0, t: 0, cap: PRAC_MAX};
+  paintHUD(); GS.music('nag', 0);
+  Tutorial.skip(() => { g.state = 'idle'; g.bubbles = []; Tutorial.done(TUTO); GS.stopMusic(); startRealGame(); });
+  pracProg();
+  banner('연습이에요! 멘탈과 점수는 줄지 않아요', 2200); GS.say('연습이에요! 멘탈은 줄지 않아요');
+}
+function pracProg() {
+  const P = g.prac, s = P.seen;
+  Tutorial.prog(`성공 ${Math.min(P.ok, P.need)}/${P.need} · 쳐내기${s.nag ? '✔' : '–'} 받기${s.happy ? '✔' : '–'} 보스${s.boss ? '✔' : '–'}`);
+}
+function practiceTick(dt) {
+  const P = g.prac;
+  g.mental = 100; g.score = 0;
+  P.total += dt;                                   /* 초 */
+  updateBubbles(dt, true); checkHits(dt, true);
+  if (!P.cur) {
+    P.wait -= dt;
+    if (P.wait <= 0) {
+      const kind = PRAC_SEQ[P.i++ % PRAC_SEQ.length];
+      P.cur = kind; P.res = ''; P.t = 0;
+      const txt = bags[kind === 'happy' ? 'happy' : kind === 'boss' ? 'boss' : 'nag']();
+      makeBubble(kind, txt, kind === 'boss' ? 11 : 6.5, kind === 'happy' ? 'left' : kind === 'boss' ? 'top' : (P.i % 2 ? 'right' : 'top'));
+      const m = {nag: ['빨간 말풍선을 손으로 쳐요!', '잔소리 쳐내요'], happy: ['초록 말풍선은 치지 말고 받아요!', '복은 받아요'], boss: ['보라 보스는 손으로 3번 쳐요!', '보스는 3번 쳐요']}[kind];
+      banner(m[0], 2600); GS.say(m[1]);
+    }
+  } else {
+    P.t += dt;
+    const bub = g.bubbles.find(b => !b.done && b.kind === P.cur);
+    /* 안전장치: 한 문제가 너무 오래 걸리면 넘어감 */
+    if (bub && P.t > 16) { bub.done = true; bub.fadeT = 0; P.res = 'miss'; }
+    if (!bub && P.res) {
+      if (P.res === 'ok') { P.ok++; P.seen[P.cur] = 1; GS.success(); banner('좋아요!', 1000); }
+      else if (P.res === 'miss') { banner('괜찮아요, 다시 해 봐요!', 1200); }
+      P.cur = null; P.wait = 1.1; pracProg();
+    } else if (!bub && !P.res && P.t > .5) { P.cur = null; P.wait = .6; }
+  }
+  const allSeen = P.seen.nag && P.seen.happy && P.seen.boss;
+  if ((P.ok >= P.need && allSeen) || P.total >= P.cap) practiceAsk();
+}
+function practiceAsk() {
+  g.state = 'ask'; g.bubbles = []; banner('', 1); GS.win();
+  Tutorial.ask({
+    onGo: () => { Tutorial.done(TUTO); Tutorial.unskip(); GS.stopMusic(); startRealGame(); },
+    onMore: () => { g.state = 'prac'; const P = g.prac; P.ok = 0; P.need = 3; P.cur = null; P.wait = 1; P.total = Math.max(0, P.cap - 40); pracProg(); }   /* 더 연습: 40초만 더 */
+  });
+}
+
+function pauseGame() {
+  if (g.state !== 'play' && g.state !== 'prac') return;
+  g.prev = g.state; g.state = 'pause';
+  $('#pauseOverlay').classList.remove('hidden');
+  GS.stopMusic();
+}
+function resumeGame() {
+  if (g.state !== 'pause') return;
+  g.state = g.prev || 'play';
+  $('#pauseOverlay').classList.add('hidden');
+  GS.music('nag', Math.max(0, g.phase));
+}
+function quitGame() {
+  Tutorial.unskip(); g.state = 'idle'; g.bubbles = []; GS.stopMusic();
+  $('#pauseOverlay').classList.add('hidden');
+  stopCam(); show('start'); showRecord();
+}
+function titleFor(win) {
+  if (!win) return g.smash >= 12 ? '아깝다! 거의 다 쳐냈어요' : '다음엔 더 빠르게 휘둘러 봐요';
+  if (g.mental >= 90 && g.kicked === 0) return '멘탈 철벽! 잔소리 면역 달인';
+  if (g.boss >= 2) return '보스 잔소리까지 모두 격파!';
+  if (g.bestCombo >= 8) return '콤보 폭격기 · 속이 뻥 뚫려요';
+  return '30초 버텼어요! 멘탈 지킴이';
+}
+function finishGame(win) {
+  g.state = 'over'; g.bubbles = []; GS.stopMusic();
+  if (win) g.score += Math.round(g.mental) * 2;                 /* 남은 멘탈 1%당 +2점 */
+  const best = saveRecord(g.score);
+  if (win) GS.win(); else GS.over();
+  setTimeout(() => GS.say(win ? '30초 버텼어요!' : '멘탈이 나갔어요'), 900);
+  $('#resTitle').textContent = win ? '30초 버텼어요! 🎉' : '멘탈이 나갔어요 😵';
+  $('#resTheme').textContent = THEMES[theme].name;
+  $('#resScore').textContent = g.score;
+  $('#resSmash').textContent = g.smash;
+  $('#resHappy').textContent = g.happy;
+  $('#resBoss').textContent = `${g.boss}/2`;
+  $('#resCombo').textContent = g.bestCombo;
+  $('#resMental').textContent = Math.round(g.mental) + '%';
+  $('#resBest').textContent = best;
+  $('#resMsg').innerHTML = `<div>${titleFor(win)}</div>` + (win ? `<div style="font-size:.85em;opacity:.9">남은 멘탈 보너스 +${Math.round(g.mental) * 2}점</div>` : '');
+  stopCam();
+  $('#result').style.display = 'flex';
+}
+
+/* ---------- 버튼 연결 ---------- */
+document.querySelectorAll('#devs .chip').forEach(b => b.onclick = () => applyDevice(b.dataset.d));
+document.querySelectorAll('#themes .chip').forEach(b => b.onclick = () => applyTheme(b.dataset.t));
+$('#goBtn').onclick = openCalib;
+$('#calibBack').onclick = () => { stopCam(); show('start'); showRecord(); };
+$('#btnPause').onclick = pauseGame;
+$('#resumeBtn').onclick = resumeGame;
+$('#quitBtn').onclick = quitGame;
+$('#againBtn').onclick = () => { $('#result').style.display = 'none'; openCalib(); };
+$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; stopCam(); show('start'); showRecord(); };
+$('#btnFit').onclick = () => {
+  fit = fit === 'contain' ? 'cover' : 'contain'; paintFit();
+  toast(fit === 'contain' ? '카메라 화면 전체가 보여요' : '화면을 꽉 채워서 크게 봐요');
+};
+['#btnFull', '#cFull', '#sFull'].forEach(s => $(s).onclick = toggleFull);
+['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).onclick = toggleSound);
+document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') pauseGame(); });
+
+/* 시작 */
+applyDevice(autoDevice());
+applyTheme(theme);
+setIcon('#btnPause', 'pause', '멈춤');
+GS.setEnabled(soundOn);
+paintSound();
+paintFull();
+paintFit();
+showRecord();
+/* 테스트용 훅 (화면에는 영향 없음) */
+window.__nag = {get g() { return g; }, get B() { return B; }, get G() { return G; }, get D() { return D; }, layoutBubble, remPx, THEMES, HOLIDAY, OFFICE, DAILY, BOSS, HAPPY};
+</script>
+</body>
+</html>

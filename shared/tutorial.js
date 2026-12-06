@@ -100,6 +100,31 @@
       c.check = p > .6;
       return j;
     },
+    nagswat: function (t, c) {                        /* 날아오는 잔소리 말풍선을 손으로 휘둘러 깨뜨림 */
+      var p = (t * .5) % 1, j = base(), sw = sm(Math.min(1, Math.max(0, (p - .25) / .2))) * (p < .6 ? 1 : 1 - sm((p - .6) / .2));
+      var bx = 3.4 - 2.2 * Math.min(1, p / .45);
+      j.re = [.7 + .5 * sw, -1.1 - .3 * sw]; j.rw = [.75 + 1.0 * sw, -.45 - 1.0 * sw];
+      c.bub = { x: bx, y: -1.5, w: 1.9, h: .9, col: '#ff6a3d', broken: p > .45 ? Math.min(1, (p - .45) / .35) : null, lines: 2 };
+      c.arrow = null;
+      return j;
+    },
+    nagkeep: function (t, c) {                        /* 초록 행복 말풍선은 치지 않고 가운데로 받음 */
+      var p = (t * .4) % 1, j = base();
+      c.bub = { x: -3.4 + 3.4 * Math.min(1, p / .6), y: -2.0, w: 1.9, h: .9, col: '#6bf178', broken: p > .66 ? Math.min(1, (p - .66) / .3) : null, lines: 2, soft: true };
+      c.check = p > .7;
+      return j;
+    },
+    nagboss: function (t, c) {                        /* 큰 보라색 보스 잔소리: 양손으로 3번 */
+      var p = (t * .3) % 1, j = base(), n = p < .35 ? 0 : p < .5 ? 1 : p < .65 ? 2 : 3;
+      var ph = (p - .35) / .15, a = n >= 1 && n <= 3 ? Math.max(0, Math.sin(((p - .35) % .15) / .15 * Math.PI)) : 0, left = n === 2;
+      if (n >= 1 && n <= 3) {
+        var useL = n === 2;
+        if (useL) { j.le = [-.7 - .5 * a, -1.1 - .3 * a]; j.lw = [-.75 - 1.0 * a, -.45 - 1.0 * a]; }
+        else { j.re = [.7 + .5 * a, -1.1 - .3 * a]; j.rw = [.75 + 1.0 * a, -.45 - 1.0 * a]; }
+      }
+      c.bub = { x: 3.0 - 1.8 * Math.min(1, p / .35), y: -1.5, w: 2.5, h: 1.3, col: '#a06bff', broken: p > .66 ? Math.min(1, (p - .66) / .3) : null, lines: 3, hits: Math.min(3, n) };
+      return j;
+    },
     pose: function (t, c) {                           /* 화면 속 포즈를 똑같이 따라 함 */
       var p = (t * .35) % 1, q = sm(Math.min(1, Math.max(0, (p - .3) / .3))), j = base();
       j.le = [-.7 - .8 * q, -1.55 + .55 * q]; j.re = [.7 + .8 * q, -1.55 + .55 * q];
@@ -169,6 +194,22 @@
       var bx = cx + c.bug.x * S, by = cy + c.bug.y * S;
       ctx.fillStyle = 'rgba(225,238,255,.7)'; ctx.beginPath(); ctx.ellipse(bx - .25 * S, by - .1 * S, .3 * S, .14 * S, -.5, 0, 7); ctx.ellipse(bx + .25 * S, by - .1 * S, .3 * S, .14 * S, .5, 0, 7); ctx.fill();
       ctx.fillStyle = '#7a6a58'; ctx.beginPath(); ctx.ellipse(bx, by, .14 * S, .35 * S, 0, 0, 7); ctx.fill();
+    }
+    if (c.bub) {                                       /* 말풍선 (시범용: 글자 대신 줄무늬) */
+      var bb = c.bub, bbx = cx + bb.x * S, bby = cy + bb.y * S, bw = bb.w * S, bh = bb.h * S;
+      if (bb.broken != null) {
+        ctx.fillStyle = bb.col;
+        for (var q = 0; q < 10; q++) { var aa = q / 10 * 6.283 + .3, dd = (.2 + bb.broken * 1.3) * S; ctx.globalAlpha = Math.max(0, 1 - bb.broken); ctx.fillRect(bbx + Math.cos(aa) * dd - 5, bby + Math.sin(aa) * dd - 5, 11, 11); }
+        ctx.globalAlpha = 1;
+      } else {
+        var rr2 = Math.min(bh * .4, 14), x0 = bbx - bw / 2, y0 = bby - bh / 2;
+        ctx.beginPath(); ctx.moveTo(x0 + rr2, y0); ctx.arcTo(x0 + bw, y0, x0 + bw, y0 + bh, rr2); ctx.arcTo(x0 + bw, y0 + bh, x0, y0 + bh, rr2);
+        ctx.arcTo(x0, y0 + bh, x0, y0, rr2); ctx.arcTo(x0, y0, x0 + bw, y0, rr2); ctx.closePath();
+        ctx.fillStyle = bb.col; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#05071a'; ctx.stroke();
+        ctx.strokeStyle = bb.soft ? '#05071a' : '#fff'; ctx.lineWidth = 3;
+        for (var ln = 0; ln < bb.lines; ln++) { var ly = bby + (ln - (bb.lines - 1) / 2) * bh * .26; ctx.beginPath(); ctx.moveTo(bbx - bw * .32, ly); ctx.lineTo(bbx + bw * (ln % 2 ? .18 : .32), ly); ctx.stroke(); }
+        if (bb.hits != null) { ctx.fillStyle = '#ffd23f'; ctx.font = '900 ' + Math.round(S * .5) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('● '.repeat(bb.hits).trim() + ' ○'.repeat(3 - bb.hits), bbx, y0 - 6); }
+      }
     }
     if (c.arrow) { ctx.fillStyle = YEL; ctx.font = '900 ' + Math.round(S * .8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', cx + c.arrow.x * S - .6 * S, cy - .4 * S); }
     if (c.watch) {
@@ -274,7 +315,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');
