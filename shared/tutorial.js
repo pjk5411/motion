@@ -184,6 +184,32 @@
       j.lw = [-.75 - 1.4 * q, -.45 - 1.1 * q]; j.rw = [.75 + 1.4 * q, -.45 - 1.1 * q];
       c.check = q > .9;
       return j;
+    },
+    climb: function (t, c) {                          /* 빌딩 오르기: 왼손·오른손을 번갈아 머리 위로 쭉 뻗음 */
+      var s = Math.sin(t * 4.2), a = sm(Math.max(0, s)), b = sm(Math.max(0, -s)), j = base();
+      j.le = [-.6, -1.55 - .85 * a]; j.lw = [-.5, -.45 - 2.6 * a];
+      j.re = [.6, -1.55 - .85 * b]; j.rw = [.5, -.45 - 2.6 * b];
+      shift(j, 0, .06 * Math.abs(s));
+      c.bricks = t; c.web = [a > .5 ? { x: j.lw[0], y: j.lw[1] } : null, b > .5 ? { x: j.rw[0], y: j.rw[1] } : null];
+      return j;
+    },
+    kneeup: function (t, c) {                         /* 빌딩 오르기: 무릎을 번갈아 높이 들어 올림 */
+      var s = Math.sin(t * 5), j = base(), a = sm(Math.max(0, s)), b = sm(Math.max(0, -s));
+      j.lk = [-.3, .95 - .8 * a]; j.la = [-.3, 1.9 - 1.15 * a - .25 * a];
+      j.rk = [.3, .95 - .8 * b]; j.ra = [.3, 1.9 - 1.15 * b - .25 * b];
+      j.le = [-.8, -1.0]; j.re = [.8, -1.0];
+      shift(j, 0, -.1 * Math.abs(s));
+      c.bricks = t * .8;
+      return j;
+    },
+    lean: function (t, c) {                           /* 위에서 물건이 떨어질 때 몸을 왼쪽·오른쪽으로 기울여 피함 */
+      var q = Math.sin(t * 1.3), j = base(), p2 = (t * .55) % 1;
+      var mv = function (k, f) { j[k] = [j[k][0] + q * f, j[k][1]]; };
+      mv('head', .95); mv('ls', .7); mv('rs', .7); mv('le', .75); mv('re', .75); mv('lw', .7); mv('rw', .7); mv('lh', .12); mv('rh', .12);
+      c.bricks = 0;
+      c.pot = { x: 0, y: -3.3 + 3.3 * Math.min(1, p2 / .8) * Math.min(1, p2 / .8), on: p2 > .3 && p2 < .85 };
+      c.redArrow = p2 <= .3 ? { x: 0, y: -2.9 } : null;
+      return j;
     }
   };
 
@@ -221,6 +247,16 @@
       ctx.fillStyle = sale ? YEL : RED; ctx.font = '900 ' + Math.round(S * .55) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(cd.txt, kx, ky); ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
     }
+    if (c.bricks != null) {                            /* 빌딩 벽: 올라갈수록 벽돌이 아래로 흘러감 */
+      ctx.fillStyle = 'rgba(122,78,58,.55)'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2;
+      var off = (c.bricks * S * .9) % (S * .6);
+      for (var by2 = -S * .6; by2 < H + S; by2 += S * .6) {
+        var yy2 = by2 + off; ctx.beginPath(); ctx.moveTo(0, yy2); ctx.lineTo(W, yy2); ctx.stroke();
+        var sh = (Math.round((by2 + S) / (S * .6)) % 2) * S * .5;
+        for (var bx2 = -S + sh; bx2 < W; bx2 += S) { ctx.beginPath(); ctx.moveTo(bx2, yy2); ctx.lineTo(bx2, yy2 + S * .6); ctx.stroke(); }
+      }
+    }
     if (c.wall != null) {
       ctx.fillStyle = 'rgba(110,76,44,.9)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx - 2.3 * S + c.wall * 1.1 * S, 0);
       for (var yy = 0; yy <= H; yy += H / 8) ctx.lineTo(cx - 2.3 * S + c.wall * 1.1 * S + Math.sin(yy * .08 + t * 5) * 6, yy);
@@ -244,6 +280,21 @@
     ['lw', 'rw'].forEach(function (k) { ctx.fillStyle = YEL; ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .13, 0, 7); ctx.fill(); });
     ['la', 'ra'].forEach(function (k) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .12, 0, 7); ctx.fill(); });
     /* 앞쪽 곁다리 */
+    if (c.web) {                                       /* 거미줄: 뻗은 손에서 위로 */
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
+      c.web.forEach(function (w) { if (!w) return; ctx.beginPath(); ctx.moveTo(cx + w.x * S, cy + w.y * S); ctx.lineTo(cx + w.x * S + 6, 0); ctx.stroke(); });
+    }
+    if (c.redArrow) {                                  /* 위쪽 빨간 경고 화살표 */
+      var ax = cx + c.redArrow.x * S, ay = cy + c.redArrow.y * S, ak = S * .5 * (1 + .12 * Math.sin(t * 14));
+      ctx.fillStyle = RED; ctx.strokeStyle = '#05071a'; ctx.lineWidth = 4; ctx.beginPath();
+      ctx.moveTo(ax - ak * .6, ay - ak); ctx.lineTo(ax + ak * .6, ay - ak); ctx.lineTo(ax + ak * .6, ay); ctx.lineTo(ax + ak * 1.1, ay); ctx.lineTo(ax, ay + ak * 1.1); ctx.lineTo(ax - ak * 1.1, ay); ctx.lineTo(ax - ak * .6, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    if (c.pot && c.pot.on) {                           /* 떨어지는 화분 */
+      var px = cx + c.pot.x * S, py = cy + c.pot.y * S;
+      ctx.fillStyle = '#c8643c'; ctx.strokeStyle = '#4a2410'; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(px - .5 * S, py - .2 * S); ctx.lineTo(px + .5 * S, py - .2 * S); ctx.lineTo(px + .35 * S, py + .4 * S); ctx.lineTo(px - .35 * S, py + .4 * S); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4fbf5a'; ctx.beginPath(); ctx.arc(px, py - .38 * S, .3 * S, 0, 7); ctx.fill();
+    }
     if (c.rock && c.rock.on) { ctx.fillStyle = '#8a847b'; ctx.strokeStyle = '#2a2724'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx + c.rock.x * S, cy + c.rock.y * S, .6 * S, 0, 7); ctx.fill(); ctx.stroke(); }
     if (c.log) {                                       /* 통나무 (황금·바위 포함) */
       var L = c.log, lx = cx + L.x * S, ly = cy + L.y * S, lw = 1.15 * S, lh = 1.2 * S;
@@ -398,7 +449,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');
