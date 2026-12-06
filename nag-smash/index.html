@@ -238,11 +238,11 @@ const BOSS_HP = 3;              // 보스는 3번 쳐야 격파
 const BOSS_GAP = .3;            // 보스는 한 번 치고 나서 0.3초 뒤부터 다음 타격이 셈 (한 번 휘두르는 게 3번으로 세지 않게)
 const KICK_PENALTY = 50;        // 복을 걷어차면 -50점
 const SMASH_PTS = 50, HAPPY_PTS = 100, BOSS_PTS = 300;   // 쳐내기 / 받기 / 보스 점수 (쳐내기는 콤보 보너스 +5점씩, 최대 +45)
-const NAG_TIME = [4.6, 3.9, 3.3];   // 잔소리가 나타나서 캐릭터에 닿기까지 걸리는 시간(초) - 단계별
-const HAPPY_TIME = 4.4, BOSS_TIME = 8;
+const NAG_TIME = [6, 5.2, 4.5];   // 잔소리가 나타나서 캐릭터에 닿기까지 걸리는 시간(초) - 단계별
+const HAPPY_TIME = 5.5, BOSS_TIME = 9;
 const SPAWN_GAP = [1.7, 1.35, 1.1]; // 말풍선 나오는 간격(초) - 단계별
 const HAPPY_RATE = .22;         // 새로 나오는 말풍선 중 행복 말풍선 비율
-const BOSS_AT = [PHASE_SEC, PHASE_SEC * 2];   // 보스 등장 시각(초): 10초, 20초 (8초 걸려 도착하므로 30초 전에 끝남)
+const BOSS_AT = [PHASE_SEC, PHASE_SEC * 2];   // 보스 등장 시각(초): 10초, 20초 (9초 걸려 도착하므로 30초 전에 끝남)
 const NS = 0, LS = 11, RS = 12, LE = 13, RE = 14, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26, LA = 27, RA = 28;
 const NEED = [LS, RS, LW, RW];                         /* 필수 관절: 어깨 2 + 손목 2 */
 const OPT = [NS, LE, RE, LH, RH, LK, RK, LA, RA];      /* 선택 관절: 머리(점)·팔꿈치·엉덩이·무릎·발목. 안 보여도 게임은 계속됨(그리기만 함) */
@@ -496,7 +496,7 @@ function updateBody(dt) {
     B.cx += (sx - B.cx) * .3 || 0; B.cy += (ty - B.cy) * .3 || 0;
     if (!B.init) { B.cx = sx; B.cy = ty; B.init = true; }
   } else if (!B.init) { B.cx = innerWidth / 2; B.cy = innerHeight * .45; }
-  B.r = clamp(B.sw * .62, 38, 110);
+  B.r = clamp(B.sw * .36, 28, 62);   /* '나' 원 크기: 작게 (폰에서 너무 빨리 닿지 않도록) */
   /* 게임에서 쓰는 "내 위치"(B.cx, B.ty): 얼굴이 위쪽 HUD 아래로 가려지면 HUD 바로 아래로 내려서, 말풍선이 항상 보이는 곳에 도착하게 함 */
   const [pt, pb] = playfield();
   B.top = pt;
@@ -801,7 +801,7 @@ function updateBubbles(dt, practice) {
     const L = layoutBubble(b);
     /* 캐릭터(점선 원)에 말풍선 몸통이 닿으면 도착 */
     const cx = clamp(tx, b.x - L.w / 2, b.x + L.w / 2), cy = clamp(ty, b.y - L.h / 2, b.y + L.h / 2);
-    if (Math.hypot(tx - cx, ty - cy) < B.r * .8 || b.p >= 1) arrive(b, practice);
+    if (Math.hypot(tx - cx, ty - cy) < B.r * .45 || b.p >= 1) arrive(b, practice);   /* 말풍선 몸통이 원 한가운데 가까이 올 때만 도착 */
   }
   g.bubbles = g.bubbles.filter(b => !(b.done && (b.gone || b.fade >= 1)));
 }
