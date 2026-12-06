@@ -108,8 +108,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라를 준비하고 있어요…</div>
     <div class="row">
-      <button class="btn" id="calibGo" disabled>게임 시작</button>
-      <button class="chip ghost" id="flipBtn">카메라 전환</button>
       <button class="chip ghost" id="calibBack">메뉴</button>
     </div>
     <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
@@ -414,12 +412,6 @@ function startLoop() {
   lastNow = performance.now();
   requestAnimationFrame(t => frame(t, my));
 }
-async function flipCam() {
-  facing = facing === 'user' ? 'environment' : 'user';
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  try { await ensureCamera(); } catch (e) { toast('카메라를 바꾸지 못했어요. 권한을 확인해 주세요.'); }
-}
-$('#flipBtn').onclick = flipCam;
 function paintFit() { if (fit === 'contain') setIcon('#btnFit', 'fitAll', '전체'); else setIcon('#btnFit', 'fitFill', '꽉 참'); }
 $('#btnFit').onclick = () => {
   fit = fit === 'contain' ? 'cover' : 'contain'; paintFit();
@@ -581,7 +573,7 @@ function calibTick(now) {
 
 async function enterCalib() {
   show('calib');
-  calibHold = 0; calibLatched = false; $('#calibGo').disabled = true;
+  calibHold = 0; calibLatched = false;
   $('#readyMsg').textContent = '카메라와 인식 모델을 준비하고 있어요…';
   try {
     await ensureCamera();
@@ -591,7 +583,6 @@ async function enterCalib() {
     $('#readyMsg').textContent = '카메라나 인식 모델을 불러오지 못했어요. 카메라 권한과 인터넷 연결을 확인해 주세요.';
     return;
   }
-  $('#calibGo').disabled = false;
   lastCx = [];
   startLoop();
 }
@@ -910,7 +901,6 @@ $('#goBtn').onclick = () => {
   if (!isFS() && reqFS) { try { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   enterCalib();
 };
-$('#calibGo').onclick = startGame;
 $('#calibBack').onclick = () => { stopCam(); show('start'); refreshStartUI(); };
 setIcon('#btnPause', 'pause', '멈춤');
 GS.setEnabled(soundOn);

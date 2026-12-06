@@ -128,8 +128,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라와 몸 인식을 준비하고 있어요…</div>
     <div class="row">
-      <button class="btn" id="calibGo" disabled>게임 시작</button>
-      <button class="chip ghost" id="flipBtn">카메라 전환</button>
       <button class="chip ghost" id="calibBack">메뉴</button>
     </div>
     <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
@@ -150,7 +148,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <div class="hearts glass" id="hHearts"></div>
     <div class="trow">
       <div class="tbar"><i id="tFill"></i></div>
-      <b id="tSec">90</b>
+      <b id="tSec">40</b>
     </div>
     <div class="grow">
       <div class="gbar" id="gBar"><i id="gFill"></i></div>
@@ -225,22 +223,22 @@ const PROFILES = {
    판정 기준 (모두 너그럽게. 시간은 이름 끝이 _MS 이면 밀리초(ms), _S 이면 초)
    움직임 세기는 "어깨너비 / 초" 단위: 카메라와 거리가 달라도 같은 기준이 되도록
    ============================================================ */
-const GAME_MS = 90000;          /* 한 판 길이 90초 (몸이 화면에 보이는 시간만 흐름) */
+const GAME_MS = 40000;          /* 한 판 길이 40초 (몸이 화면에 보이는 시간만 흐름) */
 const LIVES = 3;                /* 목숨 3개 */
 const WARN_MS = 800;            /* 돌아보기 0.8초 전부터 경고(빨간 점멸 + 경고음) */
-const GRACE_MS = 600;           /* 돌아본 뒤 0.6초는 봐줌(손 내릴 시간): 이후부터 얼음 판정 */
+const GRACE_MS = 400;           /* 돌아본 뒤 0.4초는 봐줌(손 내릴 시간): 이후부터 얼음 판정 */
 const PEEK_MS = 1000;           /* 페이크: 고개만 살짝 돌렸다가 1초 뒤 다시 뒤돌아봄 */
-const FAKE_FROM_MS = 45000;     /* 페이크는 절반(45초) 이후부터 */
-const FAKE_CHANCE = .4;         /* 한 번의 감시마다 페이크일 확률 40% (연속 페이크는 없음) */
-const STAGE_MS = 30000;         /* 30초마다 단계가 올라가 감시가 빨라지고 음악이 바뀜 */
+const FAKE_FROM_MS = 12000;     /* 페이크는 12초(전체의 30%) 이후부터 */
+const FAKE_CHANCE = .5;         /* 한 번의 감시마다 페이크일 확률 50% (연속 페이크는 없음) */
+const STAGE_MS = 13000;         /* 13초마다 단계가 올라가 감시가 빨라지고 음악이 바뀜 (1단계 0~13초, 2단계 13~26초, 3단계 26초~) */
 const MOVE_MIN = 1.0;           /* 이 세기(어깨너비/초) 아래는 가만히 있는 것으로 보고 점수 0 */
 const MOVE_FULL = 5.0;          /* 이 세기 이상이면 점수가 가장 빠르게 오름 (팔 크게 흔들기 정도) */
 const RATE_MAX = 50;            /* 최대 초당 점수 (점/초) */
 const RAISE_BONUS = 1.4;        /* 손목이 어깨보다 위(만세)면 점수 1.4배 */
 const SURVIVE_BONUS = 50;       /* 얼음 성공 보너스 점수 */
-const LIFE_BONUS = 50;          /* 90초 끝까지 버티면 남은 목숨 1개당 보너스 */
-const FREEZE_MOVE = 2.0;        /* 얼음 때: 이 세기(어깨너비/초) 넘게 움직이면 들킴 (숨쉬기·살짝 흔들림은 괜찮음) */
-const MOVE_HOLD_MS = 250;       /* ... 그 움직임이 0.25초 이어질 때만 들킴 */
+const LIFE_BONUS = 50;          /* 40초 끝까지 버티면 남은 목숨 1개당 보너스 */
+const FREEZE_MOVE = 1.6;        /* 얼음 때: 이 세기(어깨너비/초) 넘게 움직이면 들킴 (숨쉬기·살짝 흔들림은 괜찮음) */
+const MOVE_HOLD_MS = 200;       /* ... 그 움직임이 0.2초 이어질 때만 들킴 */
 const HAND_LINE = .35;          /* 손목이 (어깨 + 몸통길이의 35%)보다 높으면 '손이 올라감' (손이 가슴 위에 있으면 올라간 것) */
 const HAND_HOLD_MS = 250;       /* ... 그 상태가 0.25초 이어질 때만 들킴 */
 const RAISE_LINE = .25;         /* 만세 보너스: 손목이 어깨보다 몸통길이의 25% 이상 위 */
@@ -480,11 +478,6 @@ function startLoop() {
   lastNow = performance.now(); lastDetAt = lastNow;
   requestAnimationFrame(t => frame(t, my));
 }
-async function flipCam() {
-  facing = facing === 'user' ? 'environment' : 'user';
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  try { await ensureCamera(); } catch (e) { toast('카메라를 바꾸지 못했어요. 권한을 확인해 주세요.'); }
-}
 
 /* ---------- 몸 읽기 ----------
    B.ok: 어깨·손목이 다 보임 / B.why: 안 보일 때 이유
@@ -675,7 +668,6 @@ function frame(now, my) {
 /* ---------- 준비 화면 (다른 게임과 같은 문구·4초 카운트다운) ---------- */
 async function openCalib() {
   show('calib');
-  $('#calibGo').disabled = true;
   $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
   cdOn = false; readySince = 0; sm = {}; prev = {};
   try { await ensureCamera(); await ensureModel(); }
@@ -683,7 +675,6 @@ async function openCalib() {
     toast('카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.');
     stopCam(); show('start'); showRecord(); return;
   }
-  $('#calibGo').disabled = false;
   if (!running) startLoop();
 }
 function calibTick(now) {
@@ -741,7 +732,7 @@ function startPractice() {
 function startRealGame() {
   Tutorial.unskip();
   show('game'); g = newGame(); g.state = 'play';
-  g.backMs = 4500;
+  g.backMs = 3500;
   paintHUD(); paintFit(); paintSound(); paintFull(); hideBubble();
   banner(`${TH[theme].sbj} 등 돌렸어요! 크게 딴짓해요`, 2400);
   GS.say('딴짓 시작!');
@@ -757,8 +748,8 @@ function enter(ph) {
     g.mood = 'calm'; g.isCaught = false;
     if (real) {
       const p = clamp(g.elapsed / GAME_MS, 0, 1);
-      g.backMs = rand(3200 - 1000 * p, 5200 - 1600 * p);          /* 갈수록 뒤돌아 있는 시간이 짧아짐 (ms) */
-      g.frontMs = 2200 - 200 * p;                                  /* 갈수록 얼음 시간도 약간 짧아짐 (ms) */
+      g.backMs = rand(2000 - 600 * p, 3200 - 1000 * p);           /* 뒤돌아 있는 시간(ms): 처음 2.0~3.2초 → 끝에는 1.4~2.2초 */
+      g.frontMs = 2000;                                            /* 얼음 시간 2.0초 (ms) */
       g.fake = g.elapsed >= FAKE_FROM_MS && !g.lastFake && Math.random() < FAKE_CHANCE;
       if (stageOf(g.elapsed) !== g.stage) {
         g.stage = stageOf(g.elapsed);
@@ -987,9 +978,7 @@ $('#goBtn').onclick = () => {
   if (!isFS() && reqFS) { try { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   openCalib();
 };
-$('#calibGo').onclick = () => { cdOn = false; startGame(); };
 $('#calibBack').onclick = () => { stopCam(); show('start'); showRecord(); };
-$('#flipBtn').onclick = flipCam;
 $('#btnPause').onclick = pauseGame;
 $('#resumeBtn').onclick = resumeGame;
 $('#quitBtn').onclick = quitGame;

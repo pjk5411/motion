@@ -89,8 +89,6 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라를 준비하고 있어요…</div>
     <div class="row">
-      <button class="btn" id="calibGo" disabled>게임 시작</button>
-      <button class="chip ghost" id="flipBtn">카메라 전환</button>
       <button class="chip ghost" id="calibBack">메뉴</button>
     </div>
     <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
@@ -431,11 +429,6 @@ function startLoop() {
   lastNow = performance.now();
   requestAnimationFrame(t => frame(t, my));
 }
-async function flipCam() {
-  facing = facing === 'user' ? 'environment' : 'user';
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  try { await ensureCamera(); } catch (e) { toast('카메라를 바꾸지 못했어요. 권한을 확인해 주세요.'); }
-}
 
 /* ---------- 그리기 ---------- */
 function drawVideo() {
@@ -622,7 +615,6 @@ function frame(now, my) {
 /* ---------- 준비 화면 ---------- */
 async function openCalib() {
   show('calib');
-  $('#calibGo').disabled = true;
   $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
   cdOn = false; readySince = 0;
   try { await ensureCamera(); await ensureModel(); }
@@ -630,7 +622,6 @@ async function openCalib() {
     toast('카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.');
     stopCam(); show('start'); showRecord(); return;
   }
-  $('#calibGo').disabled = false;
   if (!running) startLoop();
 }
 function calibTick(now) {
@@ -921,9 +912,7 @@ function catchBug(b) {
 /* ---------- 버튼 연결 ---------- */
 document.querySelectorAll('#devs .chip').forEach(b => b.onclick = () => applyDevice(b.dataset.d));
 $('#goBtn').onclick = openCalib;
-$('#calibGo').onclick = () => { cdOn = false; startGame(); };
 $('#calibBack').onclick = () => { stopCam(); show('start'); showRecord(); };
-$('#flipBtn').onclick = flipCam;
 $('#btnPause').onclick = pauseGame;
 $('#resumeBtn').onclick = resumeGame;
 $('#quitBtn').onclick = quitGame;

@@ -149,8 +149,6 @@
   <div id="readyBar" class="glass">
     <div id="readyMsg">카메라와 몸 인식을 준비하고 있어요…</div>
     <div class="row">
-      <button class="btn" id="btnStart" disabled>게임 시작</button>
-      <button class="chip ghost" id="btnFlip">카메라 전환</button>
       <button class="chip ghost" id="calibBack">메뉴</button>
     </div>
     <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
@@ -485,10 +483,6 @@ $('goBtn').addEventListener('click', async () => {
   }
 });
 
-$('btnFlip').addEventListener('click', async () => {
-  facing = facing === 'user' ? 'environment' : 'user';
-  try { await startCamera(); } catch(e){ facing = facing === 'user' ? 'environment' : 'user'; }
-});
 $('calibBack').addEventListener('click', () => {
   if (stream) stream.getTracks().forEach(t => t.stop());
   state = 'idle'; bodyStable = 0; rdyOn = false;
@@ -639,7 +633,6 @@ function beginStage(){
   if (soundOn) GS.music('volleyball', stageIdx);
 }
 
-$('btnStart').addEventListener('click', () => { players = []; startPlayer(0, true); });
 $('btnNext').addEventListener('click', () => startPlayer(curP + 1));
 $('btnAgain').addEventListener('click', () => { players = []; startPlayer(0, true); });
 $('btnMenu').addEventListener('click', () => {
@@ -1086,8 +1079,7 @@ function loop(now){
   if (state === 'ready'){
     const good = bodyOK();
     bodyStable = good ? Math.min(1.5, bodyStable + fdt) : Math.max(0, bodyStable - fdt * 1.5);     // 잠깐 놓쳐도 바로 0이 되지 않게
-    const msg = $('readyMsg'), btn = $('btnStart');
-    btn.disabled = false;
+    const msg = $('readyMsg');
     if (bodyStable > 1.2){                       // 자세가 안정되면 4초 뒤 자동 시작 (다른 게임과 같음)
       const now = performance.now();
       if (!rdyOn){ rdyOn = true; rdyEnd = now + 4000; }
