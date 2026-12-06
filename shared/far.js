@@ -57,3 +57,20 @@
     sync();
   });
 })();
+
+/* 안내 문구를 ' · ' 또는 쉼표 단위로 묶어서, 줄이 넘어가도 묶음 중간에서 끊기지 않게 */
+(function () {
+  function wrap() {
+    document.querySelectorAll('.guide,.sub,.howto').forEach(function (el) {
+      if (el.children.length || el.dataset.seg) return;
+      var t = el.textContent.trim(), sep = t.indexOf(' · ') >= 0 ? ' · ' : (t.indexOf(', ') >= 0 ? ', ' : null);
+      el.dataset.seg = '1';
+      if (!sep) return;
+      var parts = t.split(sep), glue = sep === ', ' ? ',' : ' ·';
+      el.innerHTML = parts.map(function (p, i) {
+        return '<span style="white-space:nowrap">' + p.replace(/</g, '&lt;') + (i < parts.length - 1 ? glue : '') + '</span>';
+      }).join(' ');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap); else wrap();
+})();
