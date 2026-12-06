@@ -241,10 +241,10 @@ const HEART_BONUS_PTS = 50;         /* 시간이 다 돼서 끝났을 때 남은
 
 /* --- 난이도: 시간이 흐를수록(0→1) 등장 간격(gap)과 머무는 시간(life)이 start→end 로 줄어듦 --- */
 const DIFFS = {
-  normal: {name:'🛒 보통',   desc:'상품이 천천히 시작해요. 정가 함정은 가끔 나와요',
-           gapStart_S:1.05, gapEnd_S:.60, lifeStart_S:2.8, lifeEnd_S:1.8, trapStart:.22, trapEnd:.32, maxLive:4},
-  spicy:  {name:'🌶️ 매운맛', desc:'처음부터 빠르고, 정가·상한 함정이 많이 섞여요',
-           gapStart_S:.85,  gapEnd_S:.45, lifeStart_S:2.3, lifeEnd_S:1.35, trapStart:.32, trapEnd:.42, maxLive:5}
+  normal: {name:'🛒 보통',   desc:'처음부터 꽤 빨라요. 정가 함정도 자주 섞여요',
+           gapStart_S:.90, gapEnd_S:.48, lifeStart_S:2.3, lifeEnd_S:1.4, trapStart:.28, trapEnd:.38, maxLive:5},
+  spicy:  {name:'🌶️ 매운맛', desc:'아주 빠르고, 정가·상한 함정이 절반 가까이 나와요',
+           gapStart_S:.72,  gapEnd_S:.36, lifeStart_S:1.9, lifeEnd_S:1.15, trapStart:.38, trapEnd:.48, maxLive:6}
 };
 const SPOILED_SHARE = .30;          /* 함정 중 '상한 상품' 비율 (나머지는 '정가') */
 const SPAWN_NEAR_SHARE = .35;       /* 반값 상품의 35%는 지금 서 있는 칸에 나와서 계속 동작하게 함 */
@@ -267,11 +267,11 @@ const FOODS = [
 
 /* --- 등급 (총 아낀 금액 기준) --- */
 const GRADES = [
-  {min:250000, emoji:'👑', name:'마트 오픈런 전설'},   /* 완벽하게 해도 약 30~36만 원: 전설은 70% 이상 득템 */
-  {min:170000, emoji:'🏆', name:'반값 사냥 달인'},
-  {min:100000, emoji:'🥇', name:'마감 세일 고수'},
-  {min:50000,  emoji:'🛒', name:'알뜰 장보기 선수'},
-  {min:15000,  emoji:'🏷️', name:'세일 입문자'},
+  {min:300000, emoji:'👑', name:'마트 오픈런 전설'},   /* 완벽하게 해도 약 35~50만 원: 전설은 60~85% 득템 */
+  {min:200000, emoji:'🏆', name:'반값 사냥 달인'},
+  {min:120000, emoji:'🥇', name:'마감 세일 고수'},
+  {min:60000,  emoji:'🛒', name:'알뜰 장보기 선수'},
+  {min:18000,  emoji:'🏷️', name:'세일 입문자'},
   {min:0,      emoji:'🧾', name:'정가 쇼핑러'}
 ];
 
