@@ -1,1 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>쌍성 궤도 — 모션 게임</title>
+  <link rel="stylesheet" href="../shared/game-common.css?v=3" />
+  <script src="../embed.js"></script>
+  <script src="../sound.js"></script>
+  <script src="../far.js"></script>
+  <script src="../tutorial.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
+    .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+    .screen.active { display: flex; }
+    .start-box { max-width: 540px; width: 100%; text-align: center; overflow-y: auto; max-height: 94vh; }
+    .device-row, .btn-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+    .chip.selected { outline: 2px solid currentColor; font-weight: 700; }
+    .stage-wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    canvas { width: 100%; height: 100%; display: block; background: #090d1a; }
+    .hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; color: #fff; font-weight: 700; z-index: 5; }
+    .banner { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.92); color: #fde68a; padding: 8px 16px; border-radius: 10px; font-weight: 700; z-index: 6; display: none; text-align: center; max-width: 90vw; }
+    .tut-bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 7; display: none; flex-direction: column; align-items: center; gap: 8px; }
+    .result-card { max-width: 480px; width: 100%; text-align: center; background: rgba(15, 23, 42, 0.9); color: #fff; padding: 20px; border-radius: 16px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    .stat-cell { text-align: center; padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.08); }
+    .stat-label { font-size: 0.85rem; opacity: 0.85; text-align: center; }
+    .stat-val { font-size: 1.3rem; font-weight: 800; text-align: center; margin-top: 4px; }
+    @media (max-height: 560px) {
+      .start-box h1 { font-size: 1.25rem; margin: 4px 0; }
+      .chip, button { padding: 6px 10px; font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. 시작 화면 -->
+  <section id="screen-start" class="screen active">
+    <div class="start-box">
+      <h1>쌍성 궤도</h1>
+      <p id="desc-line">양손목 거리와 기울기로 두 위성의 인력을 조절해 구체를 코어로 모으세요.</p>
+      <div class="device-row" id="device-chips">
+        <button type="button" class="chip selected" data-dev="폰">폰</button>
+        <button type="button" class="chip" data-dev="태블릿">태블릿</button>
+        <button type="button" class="chip" data-dev="노트북">노트북</button>
+        <button type="button" class="chip" data-dev="TV">TV</button>
+      </div>
+      <div>최고기록: <strong id="best-score-text">0</strong>점</div>
+      <div class="btn-row">
+        <button type="button" id="btn-start">시작하기</button>
+        <button type="button" id="btn-tutorial">🎓 연습 모드로 시작</button>
+        <button type="button" id="btn-clear-record">기록 지우기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 카메라 준비(calib) 화면 -->
+  <section id="screen-calib" class="screen">
+    <div class="start-box">
+      <p id="calib-status">카메라와 몸 인식을 준비하고 있어요…</p>
+      <p>영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
+      <div class="btn-row">
+        <button type="button" id="btn-calib-menu">메뉴</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 카운트다운 / 게임 화면 -->
+  <section id="screen-game" class="screen">
+    <div class="hud">
+      <span id="hud-time">남은 시간: 38초</span>
+      <span id="hud-score">점수: 0</span>
+      <span id="hud-lives">하트: ♥♥♥</span>
+    </div>
+    <div id="pause-banner" class="banner"></div>
+    <div class="stage-wrap">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+    </div>
+    <div id="tut-bar" class="tut-bar">
+      <div id="tut-guide" class="banner" style="position:static; transform:none; display:block;"></div>
+      <button type="button" id="btn-tut-skip">연습 건너뛰기</button>
+    </div>
+  </section>
+
+  <!-- 4. 결과 화면 -->
+  <section id="screen-result" class="screen">
+    <div class="result-card">
+      <h2 id="result-title">라운드 종료</h2>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-label">점수</div><div class="stat-val" id="res-score">0</div></div>
+        <div class="stat-cell"><div class="stat-label">최고기록</div><div class="stat-val" id="res-best">0</div></div>
+        <div class="stat-cell"><div class="stat-label">수집 구체</div><div class="stat-val" id="res-caught">0</div></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btn-retry">다시 하기</button>
+        <button type="button" id="btn-home">처음으로</button>
+        <a id="btn-feedback" href="#" target="_blank" rel="noopener">의견 보내기</a>
+      </div>
+    </div>
+  </section>
+
+  <script src="../feedback.js"></script>
+  <script>
+    const GAME_SLUG = 'binary-orbit';
+    const GAME_TITLE = '쌍성 궤도';
+    const STORAGE_KEY = 'motion_best_' + GAME_SLUG;
+    const FEEDBACK_BASE_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSc_placeholder/viewform?usp=pp_url&entry.1=' + encodeURIComponent(GAME_TITLE);
+
+    // 난이도 및 시간 상수 (실제 사람 플레이 시 체감에 맞춰 조정 필요)
+    const ROUND_DURATION_MS = 38000;
+    const COUNTDOWN_STEP_MS = 1000;
+    const COUNTDOWN_TOTAL_STEPS = 4;
+    const DT_CAP_MS = 100;
+    const SPAWN_START_MS = 1400;
+    const SPAWN_MIN_MS = 650;
+    const TUT_ACTION_LIMIT_MS = 15000;
+    const TUT_TOTAL_LIMIT_MS = 120000;
+    const TUT_MIN_SUCCESS = 5;
+
+    // 넉넉한 판정 상수 (아이·가족 기준)
+    const CORE_CAPTURE_RADIUS_PX = 58;
+    const MIN_HAND_DIST_PX = 42;       // 이 거리보다 너무 가까우면 위성 충돌 판정
+    const ORBIT_PULL_BASE = 240;       // 양손 거리에 따른 인력 세기(px/s^2 스케일)
+
+    // 필수 관절: 양손목 / 선택 관절: 어깨·팔꿈치·엉덩이·무릎·발목·코
+    const REQUIRED_JOINTS = ['left_wrist', 'right_wrist'];
+    const ALL_DRAW_JOINTS = ['left_shoulder','right_shoulder','left_elbow','right_elbow','left_wrist','right_wrist','left_hip','right_hip','left_knee','right_knee','left_ankle','right_ankle'];
+
+    const screens = {
+      start: document.getElementById('screen-start'),
+      calib: document.getElementById('screen-calib'),
+      game: document.getElementById('screen-game'),
+      result: document.getElementById('screen-result')
+    };
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let audioUnlocked = false;
+    let selectedDevice = '폰';
+    let phase = 'start'; // start | calib | countdown | playing | result
+    let isTutorial = false;
+    let elapsed_MS = 0;
+    let countdown_MS = 0;
+    let spawnTimer_MS = 0;
+    let tutAction_MS = 0;
+    let tutTotal_MS = 0;
+    let tutStepIdx = 0;
+    let tutSuccessCount = 0;
+    let tutDoneSet = new Set();
+    let score = 0;
+    let lives = 3;
+    let caughtCount = 0;
+    let orbs = [];
+    let lastFrame_MS = performance.now();
+    let currentLandmarks = null;
+
+    function unlockAudioOnce() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      if (window.GS && typeof GS.unlock === 'function') GS.unlock();
+      if (window.GS && typeof GS.setTheme === 'function') GS.setTheme(GAME_SLUG);
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach(el => el.classList.remove('active'));
+      screens[name].classList.add('active');
+      if (name === 'game' && window.Far && typeof Far.apply === 'function') {
+        Far.apply(selectedDevice);
+      }
+    }
+
+    function getBest() {
+      return Number(localStorage.getItem(STORAGE_KEY) || '0');
+    }
+
+    function refreshBestUI() {
+      const b = getBest();
+      document.getElementById('best-score-text').textContent = String(b);
+      document.getElementById('res-best').textContent = String(b);
+    }
+
+    function speak(text) {
+      if (window.GS && typeof GS.say === 'function') GS.say(text);
+    }
+
+    function playSfx(type) {
+      if (window.GS && typeof GS.sfx === 'function') GS.sfx(type);
+    }
+
+    function startCalibration(tutorialMode) {
+      unlockAudioOnce();
+      isTutorial = tutorialMode;
+      phase = 'calib';
+      showScreen('calib');
+      document.getElementById('calib-status').textContent = '카메라와 몸 인식을 준비하고 있어요…';
+      speak('카메라와 몸 인식을 준비하고 있어요');
+
+      // 몸 인식 시 4초 카운트다운 진입(가짜/실제 인식기 연결 지점)
+      setTimeout(() => {
+        if (phase !== 'calib') return;
+        let secLeft = COUNTDOWN_TOTAL_STEPS;
+        phase = 'countdown';
+        showScreen('game');
+        countdown_MS = 0;
+        document.getElementById('pause-banner').style.display = 'block';
+        document.getElementById('pause-banner').textContent = `좋아요! ${secLeft}초 뒤에 시작해요`;
+        speak(`좋아요! ${secLeft}초 뒤에 시작해요`);
+      }, 600);
+    }
+
+    function resetGameState() {
+      elapsed_MS = 0;
+      spawnTimer_MS = 0;
+      tutAction_MS = 0;
+      tutTotal_MS = 0;
+      tutStepIdx = 0;
+      tutSuccessCount = 0;
+      tutDoneSet.clear();
+      score = 0;
+      lives = 3;
+      caughtCount = 0;
+      orbs = [];
+      document.getElementById('tut-bar').style.display = isTutorial ? 'flex' : 'none';
+      if (isTutorial && window.Tutorial) {
+        if (typeof Tutorial.needs === 'function') Tutorial.needs(GAME_SLUG, ['spread_pull', 'aim_core']);
+        if (typeof Tutorial.show === 'function') Tutorial.show(GAME_SLUG);
+        document.getElementById('tut-guide').textContent = '양손 거리를 벌렸다 오므리며 구체를 중앙 코어로 모아 보세요';
+      }
+      updateHud();
+    }
+
+    function updateHud() {
+      const rem_S = Math.max(0, Math.ceil((ROUND_DURATION_MS - elapsed_MS) / 1000));
+      document.getElementById('hud-time').textContent = isTutorial ? '연습 모드' : `남은 시간: ${rem_S}초`;
+      document.getElementById('hud-score').textContent = `점수: ${score}`;
+      document.getElementById('hud-lives').textContent = `하트: ${'♥'.repeat(Math.max(0, lives))}`;
+    }
+
+    function finishGame(reasonTitle) {
+      phase = 'result';
+      document.getElementById('tut-bar').style.display = 'none';
+      document.getElementById('pause-banner').style.display = 'none';
+      if (!isTutorial && score > getBest()) {
+        localStorage.setItem(STORAGE_KEY, String(score));
+      }
+      refreshBestUI();
+      document.getElementById('result-title').textContent = reasonTitle || '라운드 종료';
+      document.getElementById('res-score').textContent = String(score);
+      document.getElementById('res-caught').textContent = String(caughtCount);
+      document.getElementById('btn-feedback').href = FEEDBACK_BASE_URL;
+      if (window.GS && typeof GS.setStage === 'function') GS.setStage('end');
+      showScreen('result');
+    }
+
+    function checkMissingRequired(lm) {
+      if (!lm) return REQUIRED_JOINTS.slice();
+      return REQUIRED_JOINTS.filter(k => !lm[k] || lm[k].visibility < 0.35);
+    }
+
+    function spawnOrb() {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.min(canvas.width, canvas.height) * 0.42;
+      const cx = canvas.width * 0.5;
+      const cy = canvas.height * 0.5;
+      const speed = 75 + Math.random() * 55;
+      orbs.push({
+        x: cx + Math.cos(angle) * dist,
+        y: cy + Math.sin(angle) * dist,
+        vx: -Math.cos(angle) * speed * 0.5,
+        vy: -Math.sin(angle) * speed * 0.5,
+        r: 14
+      });
+    }
+
+    function stepFrame(now_MS) {
+      const raw_MS = now_MS - lastFrame_MS;
+      lastFrame_MS = now_MS;
+      const dt_MS = Math.min(Math.max(raw_MS, 0), DT_CAP_MS);
+      const dt_S = dt_MS / 1000;
+
+      if (phase === 'countdown') {
+        countdown_MS += dt_MS;
+        const step = Math.floor(countdown_MS / COUNTDOWN_STEP_MS);
+        const left = Math.max(1, COUNTDOWN_TOTAL_STEPS - step);
+        document.getElementById('pause-banner').textContent = `좋아요! ${left}초 뒤에 시작해요`;
+        if (countdown_MS >= COUNTDOWN_STEP_MS * COUNTDOWN_TOTAL_STEPS) {
+          phase = 'playing';
+          document.getElementById('pause-banner').style.display = 'none';
+          document.getElementById('pause-banner').textContent = '그대로 있어 주세요';
+          resetGameState();
+          speak('시작해요!');
+        }
+        drawScene(null);
+        requestAnimationFrame(stepFrame);
+        return;
+      }
+
+      if (phase === 'playing') {
+        const missing = checkMissingRequired(currentLandmarks);
+        if (missing.length > 0) {
+          const banner = document.getElementById('pause-banner');
+          banner.style.display = 'block';
+          banner.textContent = '양손목이 잘 보이게 카메라 앞에 서 주세요. 그대로 있어 주세요.';
+          drawScene(currentLandmarks);
+          requestAnimationFrame(stepFrame);
+          return;
+        }
+        document.getElementById('pause-banner').style.display = 'none';
+
+        if (!isTutorial) {
+          elapsed_MS += dt_MS;
+          const stage = elapsed_MS < ROUND_DURATION_MS * 0.34 ? 1 : (elapsed_MS < ROUND_DURATION_MS * 0.68 ? 2 : 3);
+          if (window.GS && typeof GS.setStage === 'function') GS.setStage(stage);
+          if (elapsed_MS >= ROUND_DURATION_MS) {
+            finishGame('시간 종료! 수고했어요');
+            requestAnimationFrame(stepFrame);
+            return;
+          }
+        } else {
+          tutAction_MS += dt_MS;
+          tutTotal_MS += dt_MS;
+          if (tutAction_MS >= TUT_ACTION_LIMIT_MS) {
+            tutAction_MS = 0;
+            tutStepIdx = (tutStepIdx + 1) % 2;
+          }
+          if (tutTotal_MS >= TUT_TOTAL_LIMIT_MS) {
+            isTutorial = false;
+            resetGameState();
+            speak('연습 시간이 끝나 본 게임을 시작해요');
+          }
+        }
+
+        const lw = currentLandmarks.left_wrist;
+        const rw = currentLandmarks.right_wrist;
+        const ax = lw.x * canvas.width;
+        const ay = lw.y * canvas.height;
+        const bx = rw.x * canvas.width;
+        const by = rw.y * canvas.height;
+        const handDist = Math.hypot(bx - ax, by - ay);
+
+        if (handDist < MIN_HAND_DIST_PX) {
+          if (!isTutorial) {
+            lives -= 1;
+            playSfx('fail');
+            if (lives <= 0) {
+              finishGame('위성이 충돌했어요!');
+              requestAnimationFrame(stepFrame);
+              return;
+            }
+          }
+        }
+
+        const progress = Math.min(1, elapsed_MS / ROUND_DURATION_MS);
+        const interval_MS = SPAWN_START_MS - (SPAWN_START_MS - SPAWN_MIN_MS) * progress;
+        spawnTimer_MS += dt_MS;
+        if (spawnTimer_MS >= interval_MS) {
+          spawnTimer_MS = 0;
+          spawnOrb();
+        }
+
+        const cx = canvas.width * 0.5;
+        const cy = canvas.height * 0.5;
+        // 거리가 가까울수록 인력 증가
+        const pullFactor = ORBIT_PULL_BASE * (1 + Math.max(0, 1 - handDist / (canvas.width * 0.45)));
+
+        const nextOrbs = [];
+        for (const orb of orbs) {
+          const dxA = ax - orb.x, dyA = ay - orb.y;
+          const dA = Math.max(30, Math.hypot(dxA, dyA));
+          const dxB = bx - orb.x, dyB = by - orb.y;
+          const dB = Math.max(30, Math.hypot(dxB, dyB));
+
+          orb.vx += ((dxA / dA) * pullFactor * 0.55 + (dxB / dB) * pullFactor * 0.55) * dt_S;
+          orb.vy += ((dyA / dA) * pullFactor * 0.55 + (dyB / dB) * pullFactor * 0.55) * dt_S;
+          orb.x += orb.vx * dt_S;
+          orb.y += orb.vy * dt_S;
+
+          if (Math.hypot(cx - orb.x, cy - orb.y) <= CORE_CAPTURE_RADIUS_PX) {
+            caughtCount += 1;
+            playSfx('success');
+            if (isTutorial) {
+              tutSuccessCount += 1;
+              tutDoneSet.add(handDist > 160 ? 'spread_pull' : 'aim_core');
+              if (window.Tutorial && typeof Tutorial.prog === 'function') {
+                Tutorial.prog(tutSuccessCount, TUT_MIN_SUCCESS);
+              }
+              if (tutDoneSet.size >= 2 && tutSuccessCount >= TUT_MIN_SUCCESS) {
+                const goReal = window.confirm('연습 잘했어요! 이제 진짜 게임으로 가볼까요?');
+                if (goReal) {
+                  isTutorial = false;
+                  resetGameState();
+                } else {
+                  tutSuccessCount = 0;
+                  tutAction_MS = 0;
+                }
+              }
+            } else {
+              score += 100;
+            }
+          } else if (orb.x > -80 && orb.x < canvas.width + 80 && orb.y > -80 && orb.y < canvas.height + 80) {
+            nextOrbs.push(orb);
+          }
+        }
+        orbs = nextOrbs;
+        updateHud();
+        drawScene(currentLandmarks);
+      }
+
+      requestAnimationFrame(stepFrame);
+    }
+
+    function drawScene(lm) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width * 0.5;
+      const cy = canvas.height * 0.5;
+
+      // 중앙 코어
+      ctx.beginPath();
+      ctx.arc(cx, cy, CORE_CAPTURE_RADIUS_PX, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.stroke();
+
+      // 구체
+      for (const orb of orbs) {
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+      }
+
+      // 관절 및 양손 위성 표시
+      if (lm) {
+        for (const key of ALL_DRAW_JOINTS) {
+          const pt = lm[key];
+          if (!pt || pt.visibility < 0.25) continue;
+          ctx.beginPath();
+          ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 7, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
+          ctx.fill();
+        }
+        if (lm.nose && lm.nose.visibility >= 0.25) {
+          ctx.beginPath();
+          ctx.arc(lm.nose.x * canvas.width, lm.nose.y * canvas.height, 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fill();
+        }
+        if (lm.left_wrist && lm.right_wrist) {
+          const ax = lm.left_wrist.x * canvas.width;
+          const ay = lm.left_wrist.y * canvas.height;
+          const bx = lm.right_wrist.x * canvas.width;
+          const by = lm.right_wrist.y * canvas.height;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.65)';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(ax, ay, 18, 0, Math.PI * 2);
+          ctx.arc(bx, by, 18, 0, Math.PI * 2);
+          ctx.fillStyle = '#f472b6';
+          ctx.fill();
+        }
+      }
+    }
+
+    // 외부 인식기/테스트 훅 연결용
+    window.MotionGameHook = {
+      setLandmarks(lm) { currentLandmarks = lm; },
+      getState() { return { phase, isTutorial, score, lives, elapsed_MS }; }
+    };
+
+    document.querySelectorAll('#device-chips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        unlockAudioOnce();
+        document.querySelectorAll('#device-chips .chip').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedDevice = btn.dataset.dev;
+      });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => startCalibration(false));
+    document.getElementById('btn-tutorial').addEventListener('click', () => startCalibration(true));
+    document.getElementById('btn-clear-record').addEventListener('click', () => {
+      unlockAudioOnce();
+      localStorage.removeItem(STORAGE_KEY);
+      refreshBestUI();
+    });
+    document.getElementById('btn-calib-menu').addEventListener('click', () => {
+      phase = 'start';
+      showScreen('start');
+    });
+    document.getElementById('btn-tut-skip').addEventListener('click', () => {
+      if (window.Tutorial && typeof Tutorial.skip === 'function') Tutorial.skip(GAME_SLUG);
+      isTutorial = false;
+      resetGameState();
+      speak('본 게임을 시작해요');
+    });
+    document.getElementById('btn-retry').addEventListener('click', () => startCalibration(false));
+    document.getElementById('btn-home').addEventListener('click', () => {
+      phase = 'start';
+      showScreen('start');
+    });
+
+    refreshBestUI();
+    requestAnimationFrame(stepFrame);
+  </script>
+</body>
+</html>
 
