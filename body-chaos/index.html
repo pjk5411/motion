@@ -107,7 +107,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <button class="btn" id="goBtn">시작하기</button>
     <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
     <p class="record" id="record"></p>
-    <p class="howto">40초 · 하트 5개 · 지령대로 제자리 동작 · 장난 지령 조심!</p>
+    <p class="howto">40초 · 하트 3개 · 지령대로 제자리 동작 · 장난 지령 조심!</p>
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>
@@ -216,7 +216,7 @@ const PROFILES = {
    ※ 실제 사람이 해 본 값이 아님: 카메라로 해 보고 조정해 주세요.
    ========================================================== */
 const GAME_S = 40;            /* 한 판 길이(초). 필수 관절이 안 보이는 동안은 흐르지 않음 */
-const LIVES = 5;              /* 시작 하트 */
+const LIVES = 3;              /* 시작 하트 */
 const STAGE_S = 15;           /* 15초마다 단계가 오름 (0~15초 1단계, 15~30초 2단계, 30초~ 3단계) */
 const MIN_VIS = .5;           /* 관절이 '보인다'고 인정하는 최소 신뢰도 */
 const LOST_GRACE_MS = 300;    /* 필수 관절이 순간적으로 흔들려도 이만큼은 직전 위치를 씀 (깜빡임 방지) */
