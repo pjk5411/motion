@@ -114,7 +114,7 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
     </div>
     <p class="note"><b>NEW</b> 새 게임과 기능이 계속 업데이트돼요 🚀<br>오른쪽 아래 <b>전체화면 버튼</b>을 눌러 크게 즐겨 보세요</p>
   </div>
-  <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg><use href="#i-full"/></svg></button></div>
+  <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 </main>
 
 <div id="stage">
@@ -133,7 +133,9 @@ function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('s
 /* 전체화면: 허브 페이지 전체를 전체화면으로. 게임이 그 안에서 열려서 계속 유지됨 */
 const req = el.requestFullscreen || el.webkitRequestFullscreen;
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function paint() { $('#hFull').innerHTML = '<svg><use href="' + (isFS() ? 'i-exit' : 'i-full') + '"/></svg>'; }
+const FULL_ICO = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+const EXIT_ICO = '<svg viewBox="0 0 24 24"><path d="M9 9v-5H4M15 9V4h5M15 15v5h5M9 15v5H4"/></svg>';
+function paint() { $('#hFull').innerHTML = isFS() ? EXIT_ICO : FULL_ICO; }
 $('#hFull').addEventListener('click', () => {
   if (!req) { toast('이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.'); return; }
   try {
@@ -144,6 +146,7 @@ $('#hFull').addEventListener('click', () => {
 document.addEventListener('fullscreenchange', paint);
 document.addEventListener('webkitfullscreenchange', paint);
 paint();
+
 
 /* 게임 열기 / 닫기 */
 function openGame(g, push) {
