@@ -16,11 +16,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 
 /* 시작 화면: 항목이 많아서 키가 작은 화면에서는 글자·간격을 줄이고, 그래도 넘치면 스크롤 */
-.first h1{font-size:1.9rem}
 #diffs{gap:.4rem}
 #diffDesc{font-size:1rem;line-height:1.35;color:#fff;opacity:.9;min-height:1.4em;max-width:92vw}
 .first{overflow-y:auto;justify-content:safe center}
-@media (max-height:760px){
+@media (max-height:560px){
   .first .sbody{gap:.3rem}
   .first h1{font-size:1.5rem}
   .first .sub,.first .hint{font-size:.95rem}

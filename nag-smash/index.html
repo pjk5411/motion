@@ -16,13 +16,13 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 
 /* 시작 화면: 제목이 길어서 조금 작게, 테마 칩 */
-.first h1{font-size:1.75rem}
+.first h1{font-size:2rem}
 #themes{gap:.4rem}
 #themes .chip{font-size:1.1rem;padding:.4rem .75rem}
 #themeDesc{font-size:1rem;line-height:1.35;color:#fff;opacity:.9;min-height:1.4em;max-width:92vw}
 /* 첫 화면 항목이 많아서: 키가 작은 화면에서는 글자·간격을 줄이고, 그래도 넘치면 스크롤 (위·아래가 잘리지 않게) */
 .first{overflow-y:auto;justify-content:safe center}
-@media (max-height:760px){
+@media (max-height:560px){
   .first .sbody{gap:.3rem}
   .first h1{font-size:1.5rem}
   .first .sub,.first .hint{font-size:.95rem}
