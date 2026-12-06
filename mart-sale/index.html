@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>마트 마감 50% 쟁탈전</title>
+<script src="../shared/embed.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
+<script src="../shared/tutorial.js"></script>
+<link rel="stylesheet" href="../shared/game-common.css?v=3">
+<style>
+/* ===== 마트 마감 50% 쟁탈전 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
+video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+
+/* 첫 화면: 난이도 설명 */
+#diffDesc{font-size:1rem;line-height:1.35;color:#fff;opacity:.9;max-width:92vw;word-break:keep-all;text-wrap:balance}
+
+/* 준비 화면 */
+#calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
+#readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
+#readyMsg{font-size:1.5rem;font-weight:900;line-height:1.35;color:#fff}
+#readyBar .privacy{margin:0;text-align:center;font-size:.95rem;line-height:1.35;color:#fff;opacity:.85}
+
+/* 게임 화면: 위쪽 HUD(점수·콤보·단계 / 하트·시간 / 아낀 돈), 가운데 진열대(캔버스), 오른쪽 아래 아이콘 */
+#game{display:none;position:fixed;inset:0;z-index:3}
+#game.on{display:block}
+#hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.35rem;z-index:5;pointer-events:none}
+.hudrow{display:flex;justify-content:space-between;align-items:flex-start;gap:.4rem}
+.hudrow .hud-box{flex:1 1 0;min-width:0;padding:.3rem .3rem}
+.hudrow .hud-box:first-child{flex:1.5 1 0}
+#hud .hud-box b,html.far #hud .hud-box b{font-size:1.5rem;white-space:nowrap}
+#hud .hud-box small,html.far #hud .hud-box small{font-size:.8rem;letter-spacing:.06em}
+.hearts{display:flex;gap:.2rem;padding:.3rem .5rem;align-items:center;flex:none}
+.hearts svg{width:1.3rem;height:1.3rem;display:block}
+.trow{display:flex;align-items:center;gap:.5rem}
+.tbar{flex:1;height:.9rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(0,229,255,.5);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--grn)}
+#tSec{min-width:2.6rem;text-align:right;font-size:1.6rem;font-weight:900;color:var(--yel);text-shadow:0 .12rem 0 var(--ink)}
+#hud .guide{align-self:center;font-size:1rem}
+/* 가로 화면(노트북·TV): 점수 줄과 하트·시간 줄을 한 줄로 합쳐 진열대를 크게 */
+@media (min-aspect-ratio:1/1){
+  #hud{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:.8rem;row-gap:.2rem}
+  .hudrow{flex:0 1 22rem}
+  .trow{flex:1 1 14rem}
+  #hud .guide{flex:1 0 100%}
+}
+/* 알림 띠: 진열대 가운데에 잠깐 떴다 사라짐 (far.js 의 아래쪽 배치를 이 게임에서는 덮어씀) */
+#banner,html.far #banner{position:fixed;left:50%;right:auto;bottom:auto;top:var(--bt,45%);transform:translate(-50%,-50%);width:max-content;max-width:90vw;z-index:6;padding:.5rem 1rem;
+  font-size:1.35rem;font-weight:900;line-height:1.3;text-align:center;white-space:normal;opacity:0;pointer-events:none;transition:opacity .3s}
+html.far #banner{font-size:1.1rem}
+#banner.show{opacity:.96}
+/* 몸이 안 보여 시간이 멈췄을 때 이유를 알려 주는 상자 */
+#lost{position:fixed;left:50%;top:var(--bt,45%);transform:translate(-50%,-50%);z-index:7;width:min(90vw,26rem);padding:.7rem 1rem;text-align:center;border-color:var(--red);pointer-events:none}
+#lost b,html.far #lost b{display:block;font-size:1.05rem;color:var(--red);margin-bottom:.2rem;word-break:keep-all;text-wrap:balance}
+#lost span,html.far #lost span{display:block;font-size:.95rem;line-height:1.35;word-break:keep-all;text-wrap:balance}
+#game .corner{z-index:6}
+/* 연습 건너뛰기 줄이 오른쪽 아래 버튼줄에 가리지 않게 (멀리서 보기 글자 크기에 맞춰 위로) */
+html.far #tutoBar{bottom:calc(4.2rem + var(--sab))}
+
+/* 결과 */
+.panel h2{word-break:keep-all;text-wrap:balance;text-align:center}
+#resTitle{font-size:1.9rem}
+#stats{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+#stats div{text-align:center;background:var(--navy2);border:2px solid rgba(0,229,255,.55);border-radius:1rem;padding:.4rem .3rem}
+#stats div.wide{grid-column:1 / -1}
+#stats small{display:block;font-size:1rem;font-weight:900;color:var(--yel);text-align:center}
+#stats b{display:block;font-size:1.9rem;font-weight:900;line-height:1.15;text-align:center}
+.scorebig{display:flex;flex-direction:column;align-items:center;padding:.4rem 1rem;border:2px solid var(--cy);border-radius:1rem;background:var(--navy2);box-shadow:0 .3rem 0 var(--ink);min-width:60%}
+.scorebig small{font-size:1rem;font-weight:900;letter-spacing:.12em;color:var(--yel)}
+.scorebig b{font-size:3rem;font-weight:900;line-height:1.1;color:#fff}
+#grade{width:100%;text-align:center;border:2px solid var(--yel);border-radius:1rem;padding:.4rem .5rem;background:rgba(255,210,63,.1)}
+#grade small{display:block;font-size:1rem;font-weight:900;color:var(--yel);text-align:center}
+#grade b{display:block;font-size:1.6rem;font-weight:900;color:#fff;line-height:1.25;text-align:center;word-break:keep-all;text-wrap:balance}
+#resMsg{font-size:1.1rem;font-weight:900;color:var(--yel);line-height:1.35;text-align:center;word-break:keep-all;text-wrap:balance}
+#warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,rgba(255,77,109,0) 45%,rgba(255,77,109,.6) 100%);transition:opacity .08s}
+#warnFlash.on{opacity:.55}
+#warnFlash.gold{background:radial-gradient(ellipse at center,rgba(255,210,63,0) 45%,rgba(255,210,63,.5) 100%)}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<canvas id="c"></canvas>
+
+<!-- 시작 -->
+<section id="start" class="screen on first">
+  <div class="sbody">
+    <h1>마트 마감 50% 쟁탈전</h1>
+    <p class="sub">전신 · 좌우 이동 · 만세 · 앉기</p>
+    <div class="label">어떤 맛으로 할까요?</div>
+    <div class="row" id="diffs">
+      <button class="chip" data-k="normal">🛒 보통</button>
+      <button class="chip" data-k="spicy">🌶️ 매운맛</button>
+    </div>
+    <p id="diffDesc"></p>
+    <div class="label">어떤 기기로 하나요?</div>
+    <div class="row" id="devs">
+      <button class="chip" data-d="phone">폰</button>
+      <button class="chip" data-d="tablet">태블릿</button>
+      <button class="chip" data-d="laptop">노트북</button>
+      <button class="chip" data-d="tv">TV</button>
+    </div>
+    <p class="hint" id="devHint"></p>
+    <button class="btn" id="goBtn">시작하기</button>
+    <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
+    <p class="record" id="record"></p>
+    <p class="howto"><span>좌우로 움직여 위 칸은 만세, 아래 칸은 앉기로 반값 세일 상품만 싹쓸이하세요!</span></p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="sSound" aria-label="효과음"></button>
+    <button class="ibtn" id="sFull" aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 준비 (몸 맞추기) -->
+<section id="calib" class="screen">
+  <div id="readyBar" class="glass">
+    <div id="readyMsg">카메라와 몸 인식을 준비하고 있어요…</div>
+    <div class="row">
+      <button class="chip ghost" id="calibBack">메뉴</button>
+    </div>
+    <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="cSound" aria-label="효과음"></button>
+    <button class="ibtn" id="cFull" aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 게임 -->
+<section id="game">
+  <div id="hud">
+    <div class="hudrow">
+      <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
+      <div class="hud-box glass"><small>COMBO</small><b id="hCombo">0</b></div>
+      <div class="hud-box glass"><small>STAGE</small><b id="hStage">1/3</b></div>
+    </div>
+    <div class="trow">
+      <div class="hearts glass" id="hHearts"></div>
+      <div class="tbar"><i id="tFill"></i></div>
+      <b id="tSec">40</b>
+    </div>
+    <p class="guide" id="hGuide">💰 아낀 돈 0원 · 득템 0개</p>
+  </div>
+  <div id="banner" class="glass"></div>
+  <div id="lost" class="glass hidden"><b>⏸ 게임 시간이 멈췄어요</b><span id="lostWhy"></span></div>
+  <div class="corner">
+    <button class="ibtn" id="btnPause" aria-label="멈춤"></button>
+    <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
+    <button class="ibtn" id="btnSound" aria-label="효과음"></button>
+    <button class="ibtn" id="btnFull" aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 일시정지 -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="panel glass">
+    <h2>잠깐 멈춤</h2>
+    <div class="row">
+      <button class="btn" id="resumeBtn">계속하기</button>
+      <button class="btn ghost" id="quitBtn">게임 나가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<section id="result" class="overlay" style="display:none">
+  <div class="panel glass">
+    <h2 id="resTitle">마감 종료!</h2>
+    <div class="scorebig"><small>최종 점수</small><b id="resScore">0</b></div>
+    <div id="stats">
+      <div><small>득템 개수</small><b id="resGot">0</b></div>
+      <div><small>최대 콤보</small><b id="resCombo">0</b></div>
+      <div class="wide"><small>총 아낀 금액</small><b id="resSaved">0원</b></div>
+    </div>
+    <div id="grade"><small>등급</small><b id="resGrade"></b></div>
+    <div id="resMsg"></div>
+    <div class="row">
+      <button class="btn" id="againBtn">다시 하기</button>
+      <button class="btn ghost" id="menuBtn">처음으로</button>
+    </div>
+    <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=%EB%A7%88%ED%8A%B8%20%EB%A7%88%EA%B0%90%2050%25%20%EC%9F%81%ED%83%88%EC%A0%84" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
+  </div>
+</section>
+
+<div id="toast" class="glass hidden"></div>
+<div id="warnFlash"></div>
+
+<script type="module">
+import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+
+const $ = s => document.querySelector(s);
+const video = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+
+/* 기기별 설정: 글자 크기(ui)와 안내 문구만 다름. 판정은 모든 기기가 같음 */
+const PROFILES = {
+  phone:  {label:'폰',     ui:1,    hint:'폰을 세워 두고, 어깨~엉덩이가 보이게 멀리 서 주세요.'},
+  tablet: {label:'태블릿', ui:1.25, hint:'조금 물러서서 어깨~엉덩이가 보이게 서 주세요.'},
+  laptop: {label:'노트북', ui:1.1,  hint:'카메라에서 떨어져 어깨~엉덩이가 보이게 서 주세요.'},
+  tv:     {label:'TV',    ui:1.2,  hint:'TV에서 멀찍이 떨어져 어깨~엉덩이가 보이게 서 주세요.'}
+};
+
+/* =====================================================================
+   판정·난이도 수치 (모두 여기서 조절합니다)
+   시간 단위: 이름이 _S 로 끝나면 초, _MS 로 끝나면 밀리초.
+   한 프레임의 시간 dt_S = (이번 프레임 ms − 지난 프레임 ms) ÷ 1000 (초). 최대 0.05초로 끊어서 씀.
+   ===================================================================== */
+const GAME_S = 40;                  /* 한 판 길이(초). 몸이 안 보이는 동안은 흐르지 않음 */
+const PHASES = 3;                   /* 40초를 3단계로 나눔 (단계마다 음악·안내가 바뀜) */
+const LIVES = 3;                    /* 하트 */
+const MIN_VIS = .5;                 /* 필수 관절이 이 값(0~1) 이상 보여야 '보임' */
+
+/* --- 칸(열) 고르기: 몸 중심 = 어깨 중심과 엉덩이 중심의 가운데 --- */
+const COL_COUNT = 3;                /* 왼쪽·중앙·오른쪽 */
+const COL_HYST_RATIO = .03;         /* 칸 경계에서 화면 너비의 3% 안쪽까지는 원래 칸으로 인정 (경계에서 깜빡이지 않게) */
+
+/* --- 위 칸: 만세 (한 손 또는 양손) --- */
+const HAND_UP_RATIO = .10;          /* 손목이 어깨선보다 (몸통 길이 × 10%) 이상 위로 올라가면 '들었다' = 어깨 위만 넘으면 됨 */
+const ELBOW_UP_RATIO = .15;         /* 손목이 안 보이면(화면 밖 등) 팔꿈치가 어깨선보다 15% 이상 위여도 '들었다' */
+const UP_HOLD_S = .10;              /* 이 자세를 0.1초 이어서 유지하면 집기 */
+
+/* --- 아래 칸: 앉기(스쿼트) --- */
+const SQUAT_DROP_RATIO = .20;       /* 어깨 중심이 '서 있을 때 기준'보다 (몸통 길이 × 20%) 이상 내려가면 '앉았다' (무릎 안 보여도 OK) */
+const SIT_HOLD_S = .10;             /* 이 자세를 0.1초 이어서 유지하면 집기 */
+
+/* --- 집기 공통 --- */
+const GRAB_GRACE_S = .40;           /* 상품이 나타난 뒤 0.4초 동안은 집히지 않음 (나오자마자 닿아서 억울한 일 방지, 정가 상품도 마찬가지) */
+const TRAP_LOCK_S = .6;             /* 정가를 잡아 하트가 닳으면 0.6초 동안은 다른 상품도 못 집음 (연속으로 하트가 순식간에 닳지 않게) */
+
+/* --- 점수 --- */
+const SALE_PTS = 150;               /* 반값 상품 기본 점수 */
+const COMBO_STEP_PTS = 15;          /* 콤보 1단계마다 추가 점수 */
+const COMBO_CAP = 9;                /* 콤보 보너스는 최대 9단계(+135)까지 */
+const PASS_PTS = 20;                /* 정가·상한 상품을 잡지 않고 넘기면 +20 */
+const SALE_RATE = .5;               /* 반값: 정가의 50%를 아낌 */
+const HEART_BONUS_PTS = 50;         /* 시간이 다 돼서 끝났을 때 남은 하트 1개당 보너스 */
+
+/* --- 난이도: 시간이 흐를수록(0→1) 등장 간격(gap)과 머무는 시간(life)이 start→end 로 줄어듦 --- */
+const DIFFS = {
+  normal: {name:'🛒 보통',   desc:'상품이 천천히 시작해요. 정가 함정은 가끔 나와요',
+           gapStart_S:1.05, gapEnd_S:.60, lifeStart_S:2.8, lifeEnd_S:1.8, trapStart:.22, trapEnd:.32, maxLive:4},
+  spicy:  {name:'🌶️ 매운맛', desc:'처음부터 빠르고, 정가·상한 함정이 많이 섞여요',
+           gapStart_S:.85,  gapEnd_S:.45, lifeStart_S:2.3, lifeEnd_S:1.35, trapStart:.32, trapEnd:.42, maxLive:5}
+};
+const SPOILED_SHARE = .30;          /* 함정 중 '상한 상품' 비율 (나머지는 '정가') */
+const SPAWN_NEAR_SHARE = .35;       /* 반값 상품의 35%는 지금 서 있는 칸에 나와서 계속 동작하게 함 */
+
+/* --- 연습 --- */
+const PRAC_TOTAL_MAX_S = 120;       /* 연습은 전체 최대 2분 */
+const PRAC_SALE_MAX_S = 15;         /* 동작 하나당 최대 15초 (반값 상품이 머무는 시간) */
+const PRAC_TRAP_S = 4.5;            /* 정가 상품은 4.5초 안 잡고 두면 '넘기기 성공' */
+const PRAC_NEED_OK = 5;             /* 성공 5번 이상 + 동작 3가지(위 칸·아래 칸·넘기기) 모두 해 보면 확인창 */
+
+/* --- 상품 (위 칸 3가지 / 아래 칸 3가지) --- */
+const FOODS = [
+  {row:0, emoji:'🍓', name:'딸기',   price:12000},
+  {row:0, emoji:'🍗', name:'치킨',   price:20000},
+  {row:0, emoji:'🍣', name:'초밥',   price:18000},
+  {row:1, emoji:'🥩', name:'한우',   price:60000},
+  {row:1, emoji:'🥛', name:'우유',   price:3000},
+  {row:1, emoji:'🥓', name:'삼겹살', price:16000}
+];
+
+/* --- 등급 (총 아낀 금액 기준) --- */
+const GRADES = [
+  {min:250000, emoji:'👑', name:'마트 오픈런 전설'},   /* 완벽하게 해도 약 30~36만 원: 전설은 70% 이상 득템 */
+  {min:170000, emoji:'🏆', name:'반값 사냥 달인'},
+  {min:100000, emoji:'🥇', name:'마감 세일 고수'},
+  {min:50000,  emoji:'🛒', name:'알뜰 장보기 선수'},
+  {min:15000,  emoji:'🏷️', name:'세일 입문자'},
+  {min:0,      emoji:'🧾', name:'정가 쇼핑러'}
+];
+
+/* --- 관절 번호 (MediaPipe) --- */
+const NOSE = 0, LS = 11, RS = 12, LE = 13, RE = 14, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26, LA = 27, RA = 28;
+const NEED = [LS, RS, LH, RH];                          /* 필수: 어깨 2 + 엉덩이 2 (몸 중심과 앉기 판정에 필요) */
+const OPT = [NOSE, LE, RE, LW, RW, LK, RK, LA, RA];     /* 선택: 안 보여도 게임은 멈추지 않음 (보이면 그리기·판정에 씀) */
+const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+
+/* 상태 */
+let dev = 'phone', prof = PROFILES.phone, facing = 'user', fit = 'contain', D = 1;
+let diff = localStorage.getItem('mart-diff') === 'spicy' ? 'spicy' : 'normal';
+let soundOn = localStorage.getItem('mart-sound') !== 'off';
+let landmarker = null, stream = null, running = false, loopId = 0;
+let lastVT = -1, lastNow_MS = 0, poses = [], screen = 'start';
+let G = {ox:0, oy:0, dw:1, dh:1, m:true};
+let cdOn = false, cdEnd_MS = 0, readySince_MS = 0;
+let toastT = 0, bannerT = 0, resetArmed = 0, warnT = 0, lostMsgAt_MS = 0;
+let g = newGame();
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+/* 조사: 받침이 있으면 을/이, 없으면 를/가 */
+const hasBatchim = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+const eulReul = w => hasBatchim(w) ? '을' : '를';
+const iGa = w => hasBatchim(w) ? '이' : '가';
+
+function newGame() {
+  return {state:'idle', prev:'play', score:0, got:0, saved:0, combo:0, maxCombo:0, lives:LIVES, t_S:0, left_S:GAME_S,
+          phase:0, spawn_S:1.0, lock_S:0, items:[], pops:[], warned10:false, prac:null, passed:0, missed:0, bad:0};
+}
+
+/* ---------- 기기 / 화면 ---------- */
+function autoDevice() {
+  const touch = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (touch) return Math.min(innerWidth, innerHeight) >= 600 ? 'tablet' : 'phone';
+  return innerWidth >= 1600 ? 'tv' : 'laptop';
+}
+function applyDevice(d) {
+  dev = d; prof = PROFILES[d];
+  document.documentElement.style.setProperty('--ui', prof.ui);
+  document.querySelectorAll('#devs .chip').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+  $('#devHint').textContent = prof.hint;
+  fitStart();
+}
+function applyDiff(k) {
+  diff = k;
+  try { localStorage.setItem('mart-diff', k); } catch (e) {}
+  document.querySelectorAll('#diffs .chip').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  $('#diffDesc').textContent = DIFFS[k].desc;
+  showRecord();
+  fitStart();
+}
+/* 첫 화면이 화면 높이보다 크면(작은 폰·가로 화면) 통째로 줄여서 한 화면에 다 보이게 */
+function fitStart() {
+  const b = document.querySelector('#start .sbody'); if (!b) return;
+  b.style.zoom = '';
+  if (!$('#start').classList.contains('on')) return;
+  const rem = parseFloat(getComputedStyle(docEl).fontSize) || 20;
+  const avail = innerHeight - 5.2 * rem, h = b.getBoundingClientRect().height;
+  if (h > avail) b.style.zoom = Math.max(.5, avail / h).toFixed(3);
+}
+window.addEventListener('resize', fitStart);
+document.addEventListener('DOMContentLoaded', fitStart);   /* 🎓 연습 버튼(tutorial.js)이 들어온 뒤에 다시 맞춤 */
+window.addEventListener('load', fitStart);
+function show(id) {
+  screen = id;
+  ['start', 'calib', 'game'].forEach(s => $('#' + s).classList.toggle('on', s === id));
+  if (id !== 'game') setLost(false);
+  fitStart();
+}
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.remove('hidden'); el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function banner(txt, ms) {
+  const el = $('#banner'); el.textContent = txt; el.classList.add('show');
+  clearTimeout(bannerT); bannerT = setTimeout(() => el.classList.remove('show'), ms);
+}
+function resize() {
+  const R = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(innerWidth * R), h = Math.round(innerHeight * R);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  D = cv.width / innerWidth;
+}
+
+/* 전체화면 */
+const docEl = document.documentElement;
+const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function paintFull() {
+  const f = isFS();
+  setIcon('#btnFull', f ? 'exit' : 'full', f ? '원래대로' : '전체화면');
+  setIcon('#cFull', f ? 'exit' : 'full');
+  setIcon('#sFull', f ? 'exit' : 'full');
+}
+const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
+function toggleFull() {
+  if (!reqFS) { toast(FS_FAIL); return; }
+  try {
+    if (isFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => toast(FS_FAIL)); }
+  } catch (e) { toast(FS_FAIL); }
+}
+document.addEventListener('fullscreenchange', paintFull);
+document.addEventListener('webkitfullscreenchange', paintFull);
+
+/* ---------- 아이콘 (SVG: 기기마다 깨지지 않음) ---------- */
+const ICON = {
+  pause:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>',
+  full:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  exit:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></svg>',
+  sound:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  fitAll:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>',
+  fitFill:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="6" width="18" height="12" rx="2" fill="currentColor"/></svg>'
+};
+function setIcon(sel, name, cap) {
+  const el = $(sel); if (!el) return;
+  el.innerHTML = ICON[name] + (cap ? `<span class="cap">${cap}</span>` : '');
+}
+function paintFit() {
+  if (fit === 'contain') setIcon('#btnFit', 'fitAll', '전체');
+  else setIcon('#btnFit', 'fitFill', '꽉 참');
+}
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z" fill="COL" stroke="#05071a" stroke-width="1.4"/></svg>';
+function paintHearts() {
+  let h = '';
+  for (let i = 0; i < LIVES; i++) h += HEART.replace('COL', i < g.lives ? '#ff4d6d' : '#3a4256');
+  $('#hHearts').innerHTML = h;
+}
+
+/* ---------- 기록 (난이도별 최고 점수) ---------- */
+const loadRec = () => { try { return JSON.parse(localStorage.getItem('mart-rec') || '{}'); } catch (e) { return {}; } };
+function showRecord() {
+  const r = loadRec(), b = r.best && r.best[diff];
+  $('#record').textContent = r.plays
+    ? `${DIFFS[diff].name} 최고 ${b ?? 0}점 · 최대 아낀 돈 ${fmt((r.saved && r.saved[diff]) || 0)}원 · 총 ${r.plays}판`
+    : '아직 기록이 없어요. 한 판 해 볼까요?';
+  fitStart();
+}
+function saveRecord(score, saved) {
+  const r = loadRec();
+  r.plays = (r.plays || 0) + 1;
+  r.best = r.best || {}; r.saved = r.saved || {};
+  if (r.best[diff] === undefined || score > r.best[diff]) r.best[diff] = score;
+  if (r.saved[diff] === undefined || saved > r.saved[diff]) r.saved[diff] = saved;
+  try { localStorage.setItem('mart-rec', JSON.stringify(r)); } catch (e) {}
+  return r.best[diff];
+}
+$('#resetBtn').onclick = () => {
+  if (!resetArmed) {
+    resetArmed = setTimeout(() => { resetArmed = 0; $('#resetBtn').textContent = '기록 지우기'; }, 3000);
+    $('#resetBtn').textContent = '한 번 더 누르면 지워요';
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = 0;
+  try { localStorage.removeItem('mart-rec'); } catch (e) {}
+  $('#resetBtn').textContent = '기록 지우기';
+  showRecord();
+  toast('기록을 지웠어요');
+};
+
+/* ---------- 소리 (sound.js 의 GS 사용: 첫 터치에 자동으로 켜짐) ---------- */
+function paintSound() {
+  const on = soundOn;
+  setIcon('#btnSound', on ? 'sound' : 'mute', on ? '소리' : '무음');
+  $('#btnSound').classList.toggle('off', !on);
+  setIcon('#cSound', on ? 'sound' : 'mute');
+  setIcon('#sSound', on ? 'sound' : 'mute');
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { localStorage.setItem('mart-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+  GS.setEnabled(soundOn);
+  if (soundOn && (g.state === 'play' || g.state === 'prac')) GS.music('mart', g.state === 'play' ? g.phase : 0);
+  paintSound();
+}
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('button')) GS.tone({f:740, dur:.06, type:'triangle', vol:.1});
+}, true);
+
+/* ---------- 카메라 / 모델 ---------- */
+async function ensureCamera() {
+  if (!stream) {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
+    });
+    video.srcObject = stream;
+  }
+  await video.play();
+  if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+}
+async function ensureModel() {
+  if (landmarker) return;
+  const vision = await FilesetResolver.forVisionTasks(WASM);
+  const opts = {runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5};
+  try {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'GPU'}});
+  } catch (e) {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'CPU'}});
+  }
+}
+function stopCam() {
+  running = false;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+}
+function startLoop() {
+  running = true;
+  const my = ++loopId;
+  lastNow_MS = performance.now();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 몸 읽기 ----------
+   B.cx: 몸 중심 가로 위치(어깨·엉덩이 가운데) / B.col: 지금 서 있는 칸(0~2)
+   B.up: 손(또는 팔꿈치)이 어깨 위 / B.sit: 앉음 / B.upT_S·B.sitT_S: 그 자세를 이어 온 시간(초) */
+let sm = {};                       /* 관절별 부드러운 위치 (화면 CSS 픽셀) */
+let base = null;                   /* 똑바로 섰을 때의 기준값 */
+let B = {ok:false, missing:'none', cx:0, sy:0, sw:0, torso:0, col:1, up:false, sit:false, upT_S:0, sitT_S:0, pts:{}, ex:{}};
+const SMOOTH = .5;
+function smooth(i, x, y) {
+  const s = sm[i];
+  return sm[i] = s ? {x: s.x + (x - s.x) * SMOOTH, y: s.y + (y - s.y) * SMOOTH} : {x, y};
+}
+function updateBody(dt_S) {
+  const p = poses[0], pts = {}, ex = {};
+  let ok = !!p, noShoulder = false, noHip = false;
+  for (const i of NEED) {
+    const q = p && p[i];
+    if (q && (q.visibility ?? 1) >= MIN_VIS) {
+      pts[i] = smooth(i, (G.ox + (G.m ? 1 - q.x : q.x) * G.dw) / D, (G.oy + q.y * G.dh) / D);
+    } else { sm[i] = null; ok = false; if (i === LS || i === RS) noShoulder = true; else noHip = true; }
+  }
+  for (const i of OPT) {
+    const q = p && p[i];
+    if (q && (q.visibility ?? 1) >= MIN_VIS) ex[i] = smooth(i, (G.ox + (G.m ? 1 - q.x : q.x) * G.dw) / D, (G.oy + q.y * G.dh) / D);
+    else sm[i] = null;
+  }
+  B.ex = ex; B.pts = pts; B.ok = ok;
+  B.missing = !p ? 'none' : [noShoulder ? '어깨' : '', noHip ? '엉덩이' : ''].filter(Boolean).join('와 ');
+  if (!ok) { B.upT_S = 0; B.sitT_S = 0; B.up = false; B.sit = false; return; }
+  const ls = pts[LS], rs = pts[RS], lh = pts[LH], rh = pts[RH];
+  const sx = (ls.x + rs.x) / 2, sy = (ls.y + rs.y) / 2, hx = (lh.x + rh.x) / 2, hy = (lh.y + rh.y) / 2;
+  B.cx = (sx + hx) / 2; B.sy = sy;
+  B.sw = Math.max(20, Math.hypot(ls.x - rs.x, ls.y - rs.y));
+  B.torso = Math.max(40, Math.hypot(sx - hx, sy - hy));
+  if (!base) base = {sy, torso: B.torso, sw: B.sw};
+  /* 앉음: 어깨 중심이 기준보다 몸통 길이의 SQUAT_DROP_RATIO 이상 내려감 */
+  B.sit = sy - base.sy > base.torso * SQUAT_DROP_RATIO;
+  if (!B.sit) {      /* 서 있을 때만 기준을 천천히 따라감 (카메라와의 거리가 바뀌어도 맞도록). 기준보다 높아지면 빨리 따라감 */
+    base.sy += (sy - base.sy) * (sy < base.sy ? .08 : .01);
+    base.torso += (B.torso - base.torso) * .01;
+    base.sw += (B.sw - base.sw) * .01;
+  }
+  /* 만세: 손목이 어깨선보다 HAND_UP_RATIO 이상 위. 손목이 안 보이면 팔꿈치가 ELBOW_UP_RATIO 이상 위 */
+  const up = (w, e) => w ? (sy - w.y) > B.torso * HAND_UP_RATIO : !!(e && (sy - e.y) > B.torso * ELBOW_UP_RATIO);
+  B.up = up(ex[LW], ex[LE]) || up(ex[RW], ex[RE]);
+  B.upT_S = B.up ? B.upT_S + dt_S : 0;
+  B.sitT_S = B.sit ? B.sitT_S + dt_S : 0;
+  /* 칸: 화면을 3등분. 경계 근처에서는 원래 칸을 유지 */
+  const cw = innerWidth / COL_COUNT, hy2 = innerWidth * COL_HYST_RATIO;
+  let c = clamp(Math.floor(B.cx / cw), 0, COL_COUNT - 1);
+  if (c !== B.col && B.cx >= B.col * cw - hy2 && B.cx <= (B.col + 1) * cw + hy2) c = B.col;
+  B.col = c;
+}
+const bs = () => base || {sy: innerHeight * .4, torso: innerHeight * .28, sw: innerHeight * .2};
+
+/* ---------- 진열대 배치 (HUD 아래 ~ 아래 버튼 위를 2줄로) ---------- */
+let L = {top:0, bottom:0, rowH:0, colW:0, W:0, H:0, rem:20};
+function layout() {
+  const W = innerWidth, H = innerHeight, rem = parseFloat(getComputedStyle(docEl).fontSize) || 20;
+  const hud = $('#hud').getBoundingClientRect();
+  const top = hud.bottom + .4 * rem;
+  const reserve = Math.max(5.2 * rem, (g.state === 'prac' || g.state === 'ask') ? 6.6 * rem : 0);   /* 아래 버튼줄·연습 건너뛰기 줄을 피함 */
+  const bottom = Math.max(top + 120, H - reserve);
+  L = {top, bottom, rowH: (bottom - top) / 2, colW: W / COL_COUNT, W, H, rem};
+  docEl.style.setProperty('--bt', (top + (bottom - top) / 2) + 'px');
+}
+const cell = (col, row) => ({x: col * L.colW, y: L.top + row * L.rowH, w: L.colW, h: L.rowH});
+
+/* ---------- 그리기 ---------- */
+function drawVideo() {
+  const W = cv.width, H = cv.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#060a1c'; ctx.fillRect(0, 0, W, H);
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return;
+  const s = fit === 'contain' ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
+  const dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  const m = facing === 'user';
+  G = {ox, oy, dw, dh, m};
+  ctx.save();
+  if (m) { ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, W - ox - dw, oy, dw, dh); }
+  else ctx.drawImage(video, ox, oy, dw, dh);
+  ctx.restore();
+  const gr = ctx.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, 'rgba(6,10,28,.55)'); gr.addColorStop(.35, 'rgba(6,10,28,.2)');
+  gr.addColorStop(.7, 'rgba(6,10,28,.25)'); gr.addColorStop(1, 'rgba(6,10,28,.7)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+}
+function rrect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+function drawShelf() {
+  const {top, bottom, rowH, colW, W, rem} = L;
+  ctx.fillStyle = 'rgba(6,10,28,.3)'; ctx.fillRect(0, top, W, bottom - top);
+  if (B.ok) {       /* 내가 서 있는 칸 */
+    ctx.fillStyle = 'rgba(63,214,255,.16)'; ctx.fillRect(B.col * colW, top, colW, bottom - top);
+    ctx.strokeStyle = 'rgba(63,214,255,.9)'; ctx.lineWidth = 3;
+    ctx.strokeRect(B.col * colW + 1.5, top + 1.5, colW - 3, bottom - top - 3);
+  }
+  ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.28)';
+  for (let c = 1; c < COL_COUNT; c++) { ctx.beginPath(); ctx.moveTo(c * colW, top); ctx.lineTo(c * colW, bottom); ctx.stroke(); }
+  ctx.setLineDash([]);
+  for (let r = 0; r <= 2; r++) {      /* 선반 판자 */
+    const y = top + r * rowH;
+    ctx.fillStyle = '#7a4f2b'; ctx.fillRect(0, y - 3, W, 6);
+    ctx.fillStyle = 'rgba(255,214,150,.45)'; ctx.fillRect(0, y - 3, W, 2);
+  }
+  ctx.font = `900 ${Math.round(rem * .68)}px sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  [['위 칸 · 만세 🙌', 0], ['아래 칸 · 앉기 🧎', 1]].forEach(([txt, r]) => {
+    const w = ctx.measureText(txt).width + rem * .7, h = rem * 1.15, x = 5, y = top + r * rowH + 7;
+    ctx.fillStyle = 'rgba(5,7,26,.72)'; rrect(x, y, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = '#ffd23f'; ctx.fillText(txt, x + rem * .35, y + h / 2 + 1);
+  });
+  ctx.textBaseline = 'alphabetic';
+}
+function drawItem(it) {
+  const c = cell(it.col, it.row), zone = L.rem * 1.15 + 10, avail = c.h - zone, S = Math.min(c.w * .8, avail * .94);
+  let cx = c.x + c.w / 2, cy = c.y + zone + avail / 2, sc = 1, al = 1;
+  const fx = it.fx;
+  if (!fx) { const a = clamp(it.age_S / .2, 0, 1); sc = .3 + .7 * (1 + 2.7 * Math.pow(a - 1, 3) + 1.7 * Math.pow(a - 1, 2)); }
+  else {
+    const p = clamp(fx.t_S / fx.dur_S, 0, 1);
+    if (fx.type === 'got') { sc = 1 + .45 * p; al = 1 - p; cy -= p * S * .3; }
+    else if (fx.type === 'bad') { cx += Math.sin(fx.t_S * 70) * S * .05; al = 1 - p * .7; }
+    else { sc = 1 - .2 * p; al = 1 - p; }
+  }
+  if (!fx && it.life_S - it.age_S < .6 && Math.floor(it.age_S * 10) % 2) al = .65;
+  const sale = it.kind === 'sale', w = S * .92, h = S;
+  ctx.save(); ctx.globalAlpha = al; ctx.translate(cx, cy); ctx.scale(sc, sc);
+  /* 카드 */
+  ctx.shadowColor = sale ? 'rgba(255,210,63,.85)' : 'rgba(255,77,109,.7)'; ctx.shadowBlur = S * .12;
+  rrect(-w / 2, -h / 2, w, h, S * .1);
+  const gr = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+  if (sale) { gr.addColorStop(0, '#1b3250'); gr.addColorStop(1, '#0d1a2e'); }
+  else if (it.kind === 'spoiled') { gr.addColorStop(0, '#3d4a1c'); gr.addColorStop(1, '#241218'); }
+  else { gr.addColorStop(0, '#4a1424'); gr.addColorStop(1, '#240a14'); }
+  ctx.fillStyle = gr; ctx.fill(); ctx.shadowBlur = 0;
+  ctx.lineWidth = Math.max(3, S * .04); ctx.strokeStyle = sale ? '#ffd23f' : '#ff4d6d';
+  if (!sale) ctx.setLineDash([S * .08, S * .05]);
+  ctx.stroke(); ctx.setLineDash([]);
+  /* 남은 시간 막대 */
+  if (!fx) {
+    const r = clamp(1 - it.age_S / it.life_S, 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-w / 2 + S * .08, -h / 2 + S * .06, w - S * .16, S * .04);
+    ctx.fillStyle = sale ? '#ffd23f' : '#ff8fa3'; ctx.fillRect(-w / 2 + S * .08, -h / 2 + S * .06, (w - S * .16) * r, S * .04);
+  }
+  /* 상품 그림 */
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `${Math.round(S * .34)}px ${EMOJI_FONT}`;
+  ctx.fillText(it.food.emoji, 0, -h * .27);
+  if (it.kind === 'spoiled') { ctx.font = `${Math.round(S * .24)}px ${EMOJI_FONT}`; ctx.fillText('🤢', w * .28, -h * .36); ctx.fillText('🪰', -w * .3, -h * .1); }
+  /* 가격 줄 */
+  if (sale) {
+    ctx.font = `700 ${Math.round(S * .11)}px sans-serif`; ctx.fillStyle = '#9fb0c8';
+    const o = fmt(it.food.price), ow = ctx.measureText(o).width;
+    ctx.fillText(o, 0, -h * .03);
+    ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-ow / 2 - 2, -h * .03); ctx.lineTo(ow / 2 + 2, -h * .03); ctx.stroke();
+    ctx.font = `900 ${Math.round(S * .16)}px sans-serif`; ctx.fillStyle = '#ffd23f';
+    ctx.fillText(fmt(it.food.price * SALE_RATE) + '원', 0, h * .095);
+  } else {
+    ctx.font = `900 ${Math.round(S * (it.kind === 'spoiled' ? .12 : .17))}px sans-serif`; ctx.fillStyle = '#fff';
+    ctx.fillText(it.kind === 'spoiled' ? '유통기한 지남' : fmt(it.food.price) + '원', 0, h * .06);
+  }
+  /* 띠: 노란 '50% 세일!' / 빨간 '정가' · '상한 상품' */
+  const rh = h * .25, ry = h / 2 - rh - h * .05;
+  ctx.fillStyle = sale ? '#ffd23f' : '#ff4d6d'; rrect(-w / 2 + S * .06, ry, w - S * .12, rh, rh * .3); ctx.fill();
+  ctx.fillStyle = sale ? '#05071a' : '#fff'; ctx.font = `900 ${Math.round(S * (sale ? .16 : .17))}px sans-serif`;
+  ctx.fillText(sale ? '50% 세일!' : it.kind === 'spoiled' ? '상한 상품' : '정가', 0, ry + rh / 2 + 1);
+  ctx.restore();
+}
+function drawFrame() {
+  ctx.setTransform(D, 0, 0, D, 0, 0);
+  if (screen === 'game') {
+    layout();
+    drawShelf();
+    /* 연습: 목표 칸이 내 칸이 아니면 그쪽으로 가라는 화살표 */
+    if (g.state === 'prac') {
+      const t = g.items.find(i => !i.fx);
+      if (t && B.ok && t.col !== B.col) {
+        ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#05071a'; ctx.lineWidth = 5; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.round(L.rem * 2.2)}px sans-serif`;
+        const txt = t.col > B.col ? '▶▶' : '◀◀', x = (B.col + .5) * L.colW, y = L.top + L.rowH;
+        ctx.strokeText(txt, x, y); ctx.fillText(txt, x, y); ctx.textBaseline = 'alphabetic';
+      }
+    }
+    for (const it of g.items) drawItem(it);
+    for (const p of g.pops) {
+      const y = p.y - p.t * 60, a = 1 - p.t / 1.1;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.font = `900 ${Math.round(24 * prof.ui * (docEl.classList.contains('far') ? 1.25 : 1))}px sans-serif`;
+      ctx.textAlign = 'center';
+      const w = ctx.measureText(p.txt).width, x = clamp(p.x, w / 2 + 8, innerWidth - w / 2 - 8);
+      ctx.lineWidth = 5; ctx.strokeStyle = '#05071a'; ctx.strokeText(p.txt, x, y);
+      ctx.fillStyle = p.col; ctx.fillText(p.txt, x, y);
+      ctx.restore();
+    }
+  }
+  /* 몸 표시: 어깨·팔꿈치·손목·엉덩이·무릎·발목은 선과 점, 머리는 점 (다른 게임과 같은 표시) */
+  if (B.ok) {
+    const P = B.pts;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(63,214,255,.85)'; ctx.lineWidth = 5;
+    const A = Object.assign({}, B.ex, P);
+    LINKS.forEach(([a, b]) => {
+      if (!A[a] || !A[b]) return;
+      ctx.beginPath(); ctx.moveTo(A[a].x, A[a].y); ctx.lineTo(A[b].x, A[b].y); ctx.stroke();
+    });
+    for (const i of [NOSE, LS, RS, LE, RE, LW, RW, LH, RH, LK, RK, LA, RA]) {
+      if (!A[i]) continue;
+      ctx.beginPath(); ctx.arc(A[i].x, A[i].y, (i === LA || i === RA) ? 10 : i === NOSE ? 11 : 7, 0, 7);
+      ctx.fillStyle = (i === LW || i === RW) ? '#ffd23f' : '#fff'; ctx.fill();
+    }
+    /* 지금 인정되는 자세 알려 주기 */
+    if (screen === 'game' && (B.up || B.sit)) {
+      const txt = (B.up ? '🙌 만세!' : '') + (B.up && B.sit ? ' ' : '') + (B.sit ? '🧎 앉았어요!' : '');
+      ctx.font = `900 ${Math.round(L.rem * .8)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(txt).width + L.rem, h = L.rem * 1.4, x = clamp(B.cx, w / 2 + 6, innerWidth - w / 2 - 6), y = L.bottom - h * .8;
+      ctx.fillStyle = 'rgba(5,7,26,.78)'; rrect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+      ctx.fillStyle = '#6bf178'; ctx.fillText(txt, x, y + 1); ctx.textBaseline = 'alphabetic';
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ---------- 루프 ---------- */
+function frame(now_MS, my) {
+  if (my !== loopId || !running) return;
+  const dt_S = Math.min(.05, (now_MS - lastNow_MS) / 1000); lastNow_MS = now_MS;
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
+    lastVT = video.currentTime;
+    try { poses = landmarker.detectForVideo(video, now_MS).landmarks || []; } catch (e) {}
+  }
+  resize();
+  drawVideo();
+  updateBody(dt_S);
+  if (screen === 'calib') calibTick(now_MS);
+  else if (screen === 'game') gameTick(dt_S);
+  updateLost();
+  drawFrame();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* 필수 관절이 안 보이면 시간을 멈추고 이유를 화면에 알림 */
+function setLost(on, why) {
+  const el = $('#lost'); if (!el) return;
+  el.classList.toggle('hidden', !on);
+  if (on && why) $('#lostWhy').textContent = why;
+}
+function updateLost() {
+  const active = screen === 'game' && (g.state === 'play' || g.state === 'prac') && !B.ok;
+  if (!active) { setLost(false); return; }
+  const why = B.missing === 'none'
+    ? '카메라에 몸이 안 보여요. 화면 안으로 들어와 서 주세요'
+    : `${B.missing}가 화면에 안 보여요. 어깨~엉덩이가 다 보이게 서 주세요`;
+  setLost(true, why);
+}
+
+/* ---------- 준비 화면 ---------- */
+async function openCalib() {
+  show('calib');
+  $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
+  cdOn = false; readySince_MS = 0; base = null;
+  try { await ensureCamera(); await ensureModel(); }
+  catch (e) {
+    toast('카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.');
+    stopCam(); show('start'); showRecord(); return;
+  }
+  if (!running) startLoop();
+}
+function calibTick(now_MS) {
+  const msg = $('#readyMsg');
+  if (cdOn) {
+    if (!B.ok) { cdOn = false; readySince_MS = 0; return; }          /* 몸을 놓치면 취소 */
+    const left = Math.ceil((cdEnd_MS - now_MS) / 1000);
+    if (left <= 0) { cdOn = false; startGame(); return; }
+    msg.textContent = `좋아요! ${left}초 뒤에 시작해요`;
+    return;
+  }
+  if (!poses[0]) { msg.textContent = '카메라에 몸이 보이도록 서 주세요'; readySince_MS = 0; return; }
+  if (!B.ok) {
+    msg.textContent = '어깨와 엉덩이가 다 보이게 조금 뒤로 서 주세요'; readySince_MS = 0; return;
+  }
+  if (!readySince_MS) readySince_MS = now_MS;
+  if (now_MS - readySince_MS > 1200) {
+    cdOn = true; cdEnd_MS = now_MS + 4000;
+    msg.textContent = '좋아요! 4초 뒤에 시작해요';
+  } else {
+    msg.textContent = '그대로 있어 주세요';
+  }
+}
+
+/* ---------- 게임 ---------- */
+function paintHUD() {
+  $('#hScore').textContent = g.score;
+  $('#hCombo').textContent = g.combo;
+  $('#hStage').textContent = `${Math.min(g.phase + 1, PHASES)}/${PHASES}`;
+  const f = $('#tFill');
+  f.style.width = (g.left_S / GAME_S * 100) + '%';
+  f.style.background = g.left_S <= 8 ? 'var(--red)' : 'var(--grn)';
+  $('#tSec').textContent = Math.ceil(g.left_S);
+  paintHearts();
+  const gd = $('#hGuide'), txt = g.state === 'prac' ? '연습 중이에요 · 점수와 하트는 그대로예요' : `💰 아낀 돈 ${fmt(g.saved)}원 · 득템 ${g.got}개`;
+  if (gd.textContent !== txt) gd.textContent = txt;
+}
+const TUTO = 'mart';
+function startGame() {
+  if (!Tutorial.needs(TUTO)) { startRealGame(); return; }
+  show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintFull();
+  Tutorial.show({
+    steps: [
+      {demo: 'martup', name: '위 칸: 만세', text: '노란 "50% 세일!"이 위 칸에 나오면 그 줄로 옮겨 가서 한 손(또는 양손)을 어깨 위로 번쩍 들어요'},
+      {demo: 'martdown', name: '아래 칸: 앉기', text: '노란 "50% 세일!"이 아래 칸에 나오면 그 줄로 옮겨 가서 무릎을 굽혀 앉아요'},
+      {demo: 'martpass', name: '빨간 정가는 패스', text: '빨간 "정가"나 "상한 상품"은 잡으면 하트가 줄어요. 손도 앉기도 하지 말고 그냥 넘겨요'}
+    ],
+    onGo: startPractice,
+    onSkip: () => { Tutorial.done(TUTO); startRealGame(); }
+  });
+}
+function startPractice() {
+  g = newGame(); g.state = 'prac';
+  g.prac = {ok: 0, need: PRAC_NEED_OK, seen: {}, gap_S: 1.0, total_S: 0, n: 0};
+  paintHUD(); GS.music('mart', 0);
+  Tutorial.skip(() => { g.state = 'idle'; g.items = []; Tutorial.done(TUTO); GS.stopMusic(); startRealGame(); });
+  pracProg();
+  banner('연습이에요! 하트도 점수도 그대로예요', 2200); GS.say('연습이에요! 하트는 줄지 않아요');
+}
+const PKINDS = ['up', 'down', 'pass'];
+function pracProg() {
+  const P = g.prac, n = Object.keys(P.seen).length;
+  Tutorial.prog(`성공 ${Math.min(P.ok, P.need)}/${P.need} · 동작 ${n}/${PKINDS.length}`);
+}
+function pracSpawn() {
+  const P = g.prac, unseen = PKINDS.filter(k => !P.seen[k]);
+  const kind = unseen.length ? unseen[0] : PKINDS[Math.floor(Math.random() * PKINDS.length)];
+  const cols = [0, 1, 2].filter(c => c !== B.col), col = cols[Math.floor(Math.random() * cols.length)];
+  let it;
+  if (kind === 'up' || kind === 'down') {
+    it = makeItem(col, kind === 'up' ? 0 : 1, 'sale', PRAC_SALE_MAX_S);
+    const n = it.food.name;
+    banner(kind === 'up' ? `${n}${iGa(n)} 위 칸에! 그 줄로 가서 손을 번쩍!` : `${n}${iGa(n)} 아래 칸에! 그 줄로 가서 앉아요!`, 3200);
+    GS.say(kind === 'up' ? `${n}${iGa(n)} 위 칸에 나왔어요! 손을 번쩍!` : `${n}${iGa(n)} 아래 칸에 나왔어요! 앉아요!`);
+  } else {
+    it = makeItem(col, Math.random() < .5 ? 0 : 1, Math.random() < SPOILED_SHARE ? 'spoiled' : 'full', PRAC_TRAP_S);
+    banner('빨간 건 건드리지 말고 그냥 넘겨요!', 3200); GS.say('빨간 건 그냥 넘겨요!');
+  }
+  it.prac = kind;
+  g.items.push(it);
+}
+function practiceTick(dt_S) {
+  const P = g.prac;
+  P.total_S += dt_S;                                  /* 연습 전체 시간: 몸이 안 보여도 흐름 (최대 2분) */
+  if (P.total_S >= PRAC_TOTAL_MAX_S) { practiceEnd(); return; }
+  if (!B.ok) return;                                  /* 몸이 안 보이면 상품도 멈춤 (화면에 이유가 나옴) */
+  itemsTick(dt_S);
+  if (g.state !== 'prac') return;
+  if (!g.items.length) { P.gap_S -= dt_S; if (P.gap_S <= 0) pracSpawn(); }
+}
+function pracDone(it, okFlag) {
+  const P = g.prac;
+  if (okFlag) { P.ok++; P.seen[it.prac] = 1; }
+  P.gap_S = 1.4; P.n++; pracProg();
+  if (P.ok >= P.need && Object.keys(P.seen).length >= PKINDS.length) practiceAsk();
+}
+function practiceAsk() {
+  g.state = 'ask'; g.items = []; $('#banner').classList.remove('show'); GS.win();
+  Tutorial.ask({
+    onGo: () => { Tutorial.done(TUTO); Tutorial.unskip(); GS.stopMusic(); startRealGame(); },
+    onMore: () => { g.state = 'prac'; g.prac.ok = 0; g.prac.need = 3; g.prac.gap_S = 1.2; pracProg(); }
+  });
+}
+function practiceEnd() {                              /* 2분이 지남 */
+  const P = g.prac, enough = P.ok >= 1;
+  if (enough) practiceAsk();
+  else { Tutorial.done(TUTO); Tutorial.unskip(); GS.stopMusic(); g.state = 'idle'; g.items = []; toast('연습 시간이 끝났어요. 진짜 게임을 시작해요!'); startRealGame(); }
+}
+function startRealGame() {
+  Tutorial.unskip();
+  show('game');
+  g = newGame();
+  g.state = 'play';
+  paintFit(); paintSound(); paintFull();
+  startPhase(0);
+  paintHUD();
+}
+const PHASE_MSG = ['1단계 · 반값 상품만 쏙쏙!', '2단계 · 마감 임박! 더 빨라져요', '3단계 · 폐점 직전! 싹쓸이하세요'];
+const PHASE_SAY = ['반값 세일 시작!', '마감 임박! 빨라져요', '폐점 직전! 싹쓸이!'];
+function startPhase(i) {
+  g.phase = i;
+  banner(PHASE_MSG[i], 2200); GS.say(PHASE_SAY[i]);
+  GS.music('mart', i);
+}
+function pauseGame() {
+  if (g.state !== 'play' && g.state !== 'prac') return;
+  g.prev = g.state; g.state = 'pause';
+  $('#pauseOverlay').classList.remove('hidden');
+  GS.stopMusic();
+}
+function resumeGame() {
+  if (g.state !== 'pause') return;
+  g.state = g.prev || 'play';
+  $('#pauseOverlay').classList.add('hidden');
+  GS.music('mart', g.state === 'play' ? g.phase : 0);
+}
+function quitGame() {
+  Tutorial.unskip(); g.state = 'idle'; g.items = []; GS.stopMusic();
+  $('#pauseOverlay').classList.add('hidden');
+  stopCam(); show('start'); showRecord();
+}
+function gradeOf(saved) { return GRADES.find(x => saved >= x.min); }
+function finishGame(win) {
+  g.state = 'over'; g.items = []; GS.stopMusic();
+  $('#banner').classList.remove('show');
+  if (win) GS.win(); else GS.over();
+  setTimeout(() => GS.say(win ? '마감 종료!' : '하트가 다 닳았어요'), 900);
+  if (win) g.score += g.lives * HEART_BONUS_PTS;
+  const best = saveRecord(g.score, g.saved);
+  const gr = gradeOf(g.saved), next = GRADES[GRADES.indexOf(gr) - 1];
+  $('#resTitle').textContent = win ? '마감 종료!' : '하트가 다 닳았어요';
+  $('#resScore').textContent = g.score;
+  $('#resGot').textContent = g.got + '개';
+  $('#resCombo').textContent = g.maxCombo;
+  $('#resSaved').textContent = fmt(g.saved) + '원';
+  $('#resGrade').textContent = `${gr.emoji} ${gr.name}`;
+  $('#resMsg').textContent = (next ? `다음 등급 "${next.name}"까지 ${fmt(next.min - g.saved)}원!` : '최고 등급이에요! 🎉') +
+    ` · ${DIFFS[diff].name} 최고 ${best}점` + (win && g.lives ? ` · 하트 보너스 +${g.lives * HEART_BONUS_PTS}` : '');
+  stopCam();
+  $('#result').style.display = 'flex';
+}
+function popAt(x, y, txt, col) { g.pops.push({x, y, t: 0, col, txt}); }
+function flashWarn(gold) {
+  const el = $('#warnFlash');
+  el.classList.toggle('gold', !!gold);
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(warnT); warnT = setTimeout(() => el.classList.remove('on'), 320);
+}
+
+/* ---------- 상품 ---------- */
+function makeItem(col, row, kind, life_S) {
+  const foods = FOODS.filter(f => f.row === row), food = foods[Math.floor(Math.random() * foods.length)];
+  return {col, row, kind, food, age_S: 0, life_S, fx: null};
+}
+function spawnItem() {
+  const cfg = DIFFS[diff], p = clamp(g.t_S / GAME_S, 0, 1);
+  const live = g.items.filter(i => !i.fx).length;
+  if (live >= cfg.maxLive) return false;
+  const free = [];
+  for (let c = 0; c < COL_COUNT; c++) for (let r = 0; r < 2; r++) if (!g.items.some(i => i.col === c && i.row === r)) free.push([c, r]);
+  if (!free.length) return false;
+  const trap = Math.random() < lerp(cfg.trapStart, cfg.trapEnd, p);
+  let pick = null;
+  if (!trap && Math.random() < SPAWN_NEAR_SHARE) { const near = free.filter(f => f[0] === B.col); if (near.length) pick = near[Math.floor(Math.random() * near.length)]; }
+  if (!pick) pick = free[Math.floor(Math.random() * free.length)];
+  const kind = trap ? (Math.random() < SPOILED_SHARE ? 'spoiled' : 'full') : 'sale';
+  g.items.push(makeItem(pick[0], pick[1], kind, lerp(cfg.lifeStart_S, cfg.lifeEnd_S, p)));
+  return true;
+}
+/* 상품마다: 나타난 뒤 GRAB_GRACE_S 가 지나면 → 내가 그 칸에 서 있고 + (위 칸: 만세 / 아래 칸: 앉기)를 UP/SIT_HOLD_S 유지하면 집힘 */
+function itemsTick(dt_S) {
+  g.lock_S = Math.max(0, g.lock_S - dt_S);
+  for (const it of g.items) {
+    if (g.state !== 'play' && g.state !== 'prac') break;      /* 하트 0·연습 확인창 등으로 상태가 바뀌면 중단 */
+    if (it.fx) { it.fx.t_S += dt_S; continue; }
+    it.age_S += dt_S;
+    if (it.age_S >= GRAB_GRACE_S && B.col === it.col && g.lock_S <= 0) {
+      const ready = it.row === 0 ? B.upT_S >= UP_HOLD_S : B.sitT_S >= SIT_HOLD_S;
+      if (ready) { grab(it); continue; }
+    }
+    if (it.age_S >= it.life_S) expire(it);
+  }
+  g.items = g.items.filter(i => !i.fx || i.fx.t_S < i.fx.dur_S);
+}
+function cellPos(it) { const c = cell(it.col, it.row); return {x: c.x + c.w / 2, y: c.y + c.h * .4}; }
+function grab(it) {
+  const pos = cellPos(it), prac = g.state === 'prac', n = it.food.name;
+  if (it.kind === 'sale') {
+    it.fx = {type: 'got', t_S: 0, dur_S: .35};
+    if (prac) { popAt(pos.x, pos.y, `${n}${eulReul(n)} 득템! 잘했어요`, '#6bf178'); GS.success(); pracDone(it, true); return; }
+    g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); g.got++;
+    const pts = SALE_PTS + Math.min(g.combo - 1, COMBO_CAP) * COMBO_STEP_PTS, won = it.food.price * SALE_RATE;
+    g.score += pts; g.saved += won;
+    popAt(pos.x, pos.y, `+${pts} ${n}${eulReul(n)} 득템!`, '#ffd23f');
+    popAt(pos.x, pos.y + L.rem * 1.5, `${fmt(won)}원 아꼈다!`, '#6bf178');
+    if (g.combo >= 5 && g.combo % 5 === 0) popAt(pos.x, pos.y - L.rem * 1.6, `콤보 ×${g.combo}!`, '#3fd6ff');
+    GS.success(g.combo); flashWarn(true);
+    if (g.combo === 5 || g.combo === 10 || g.combo === 15) GS.say(`${g.combo}콤보!`, {queue: true});
+    paintHUD();
+  } else {
+    it.fx = {type: 'bad', t_S: 0, dur_S: .5};
+    const msg = it.kind === 'spoiled' ? '아깝다! 상한 상품 샀네!' : '아깝다! 정가 샀네!';
+    if (prac) { popAt(pos.x, pos.y, '건드리면 안 돼요! 괜찮아요, 다시!', '#ffd23f'); banner(msg, 1500); GS.fail(); g.lock_S = TRAP_LOCK_S; pracDone(it, false); return; }
+    g.lives--; g.combo = 0; g.bad++; g.lock_S = TRAP_LOCK_S;
+    popAt(pos.x, pos.y, msg, '#ff4d6d');
+    popAt(pos.x, pos.y + L.rem * 1.5, '하트 −1', '#ff4d6d');
+    banner(msg, 1500); flashWarn(false); GS.fail(); GS.say('아깝다! 정가 샀네!');
+    paintHUD();
+    if (g.lives <= 0) finishGame(false);
+  }
+}
+function expire(it) {
+  const pos = cellPos(it), prac = g.state === 'prac';
+  it.fx = {type: 'gone', t_S: 0, dur_S: .25};
+  if (it.kind === 'sale') {
+    if (prac) { popAt(pos.x, pos.y, '시간이 지났어요. 다음에!', '#ffd23f'); pracDone(it, false); return; }
+    g.combo = 0; g.missed++; GS.miss();
+    popAt(pos.x, pos.y, '놓쳤다!', '#9fb0c8'); paintHUD();
+  } else {
+    if (prac) { popAt(pos.x, pos.y, '잘 넘겼어요!', '#6bf178'); GS.success(); pracDone(it, true); return; }
+    g.score += PASS_PTS; g.passed++;
+    popAt(pos.x, pos.y, `+${PASS_PTS} 잘 넘겼다!`, '#6bf178'); GS.tone({f: 880, dur: .08, type: 'triangle', vol: .2});
+    paintHUD();
+  }
+}
+
+function gameTick(dt_S) {
+  for (const p of g.pops) p.t += dt_S;
+  g.pops = g.pops.filter(p => p.t < 1.1);
+  if (g.state === 'prac') { practiceTick(dt_S); return; }
+  if (g.state !== 'play') return;
+  /* 필수 관절(어깨·엉덩이)이 안 보이면 시간과 상품을 멈춤 (공정하게). 이유는 updateLost()가 화면에 띄움 */
+  if (!B.ok) return;
+  g.t_S += dt_S; g.left_S = Math.max(0, GAME_S - g.t_S);
+  const ph = Math.min(PHASES - 1, Math.floor(g.t_S / (GAME_S / PHASES)));
+  if (ph !== g.phase) startPhase(ph);
+  if (!g.warned10 && g.left_S <= 10) { g.warned10 = true; banner('10초 남았어요!', 1400); GS.say('10초 남았어요!', {queue: true}); }
+  itemsTick(dt_S);
+  if (g.state !== 'play') return;           /* 하트가 다 닳아 끝났다면 */
+  if (g.left_S <= 0) { paintHUD(); finishGame(true); return; }
+  g.spawn_S -= dt_S;
+  if (g.spawn_S <= 0) {
+    const cfg = DIFFS[diff], p = clamp(g.t_S / GAME_S, 0, 1);
+    g.spawn_S = lerp(cfg.gapStart_S, cfg.gapEnd_S, p) * rand(.8, 1.25);
+    if (!spawnItem()) g.spawn_S = .2;
+  }
+  paintHUD();
+}
+
+/* ---------- 버튼 연결 ---------- */
+document.querySelectorAll('#devs .chip').forEach(b => b.onclick = () => applyDevice(b.dataset.d));
+document.querySelectorAll('#diffs .chip').forEach(b => b.onclick = () => applyDiff(b.dataset.k));
+$('#goBtn').onclick = openCalib;
+$('#calibBack').onclick = () => { stopCam(); show('start'); showRecord(); };
+$('#btnPause').onclick = pauseGame;
+$('#resumeBtn').onclick = resumeGame;
+$('#quitBtn').onclick = quitGame;
+$('#againBtn').onclick = () => { $('#result').style.display = 'none'; openCalib(); };
+$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; stopCam(); show('start'); showRecord(); };
+$('#btnFit').onclick = () => {
+  fit = fit === 'contain' ? 'cover' : 'contain'; paintFit(); base = null;
+  toast(fit === 'contain' ? '카메라 화면을 전부 보여요' : '화면을 꽉 채워서 크게 봐요');
+};
+['#btnFull', '#cFull', '#sFull'].forEach(s => $(s).onclick = toggleFull);
+['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).onclick = toggleSound);
+document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') pauseGame(); });
+
+/* 시작 */
+applyDevice(autoDevice());
+applyDiff(diff);
+setIcon('#btnPause', 'pause', '멈춤');
+GS.setEnabled(soundOn);
+paintSound(); paintFull(); paintFit(); paintHearts();
+showRecord();
+</script>
+<script src="../shared/feedback.js"></script>
+</body>
+</html>

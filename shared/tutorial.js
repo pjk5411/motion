@@ -152,6 +152,32 @@
       c.flash = p < .6; c.check = p > .65;
       return j;
     },
+    martup: function (t, c) {                         /* 위 칸 세일 상품: 그 줄로 옮겨 가서 한 손 번쩍 */
+      var p = (t * .3) % 1, j = base(), mv = sm(Math.min(1, Math.max(0, (p - .1) / .25))), h = sm(Math.min(1, Math.max(0, (p - .45) / .15)));
+      j.re = [.7 + .25 * h, -1.0 - .8 * h]; j.rw = [.75 + .15 * h, -.45 - 2.1 * h];
+      shift(j, 2.4 * mv, 0);
+      c.cols = true; c.card = { x: 3.15, y: -2.95, col: 'sale', txt: '50%', a: p > .75 ? Math.max(0, 1 - (p - .75) / .2) : 1 };
+      c.check = p > .62 && p < .95;
+      return j;
+    },
+    martdown: function (t, c) {                       /* 아래 칸 세일 상품: 그 줄로 옮겨 가서 앉기 */
+      var p = (t * .3) % 1, j = base(), mv = sm(Math.min(1, Math.max(0, (p - .1) / .25))), q = sm(Math.min(1, Math.max(0, (p - .45) / .15)));
+      j.head = [0, -2.05 + 1.0 * q]; j.ls = [-.45, -1.55 + .95 * q]; j.rs = [.45, -1.55 + .95 * q];
+      j.le = [-.75 - .1 * q, -1.0 + .8 * q]; j.re = [.75 + .1 * q, -1.0 + .8 * q];
+      j.lw = [-.8, -.45 + .55 * q]; j.rw = [.8, -.45 + .55 * q];
+      j.lh = [-.28, .0 + .7 * q]; j.rh = [.28, .0 + .7 * q];
+      j.lk = [-.3 - .5 * q, .95 - .05 * q]; j.rk = [.3 + .5 * q, .95 - .05 * q];
+      shift(j, -2.2 * mv, 0);
+      c.cols = true; c.card = { x: -3.85, y: 1.2, col: 'sale', txt: '50%', a: p > .75 ? Math.max(0, 1 - (p - .75) / .2) : 1 };
+      c.check = p > .62 && p < .95;
+      return j;
+    },
+    martpass: function (t, c) {                       /* 빨간 정가 상품: 손도 앉기도 하지 않고 그냥 넘김 */
+      var p = (t * .3) % 1, j = base();
+      c.cols = true; c.card = { x: 0, y: -2.95, col: 'full', txt: '정가', a: p > .7 ? Math.max(0, 1 - (p - .7) / .25) : 1 };
+      c.check = p > .6 && p < .95;
+      return j;
+    },
     pose: function (t, c) {                           /* 화면 속 포즈를 똑같이 따라 함 */
       var p = (t * .35) % 1, q = sm(Math.min(1, Math.max(0, (p - .3) / .3))), j = base();
       j.le = [-.7 - .8 * q, -1.55 + .55 * q]; j.re = [.7 + .8 * q, -1.55 + .55 * q];
@@ -180,6 +206,20 @@
       var rr = c.ring.r * S * (.85 + .15 * Math.sin(t * 6));
       ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.strokeStyle = kind === 'side' ? RED : YEL;
       ctx.beginPath(); ctx.arc(cx + c.ring.x * S, cy + c.ring.y * S, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (c.cols) {                                      /* 진열대 3열 구분선 */
+      ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(63,214,255,.45)';
+      [-1.55, 1.55].forEach(function (gx) { ctx.beginPath(); ctx.moveTo(cx + gx * S, 6); ctx.lineTo(cx + gx * S, H - 6); ctx.stroke(); });
+      ctx.setLineDash([]);
+    }
+    if (c.card) {                                      /* 상품 카드: 노란색 세일 / 빨간색 정가 */
+      var cd = c.card, kx = cx + cd.x * S, ky = cy + cd.y * S, kw = 1.4 * S, kh = 1.0 * S, sale = cd.col === 'sale';
+      ctx.globalAlpha = cd.a == null ? 1 : cd.a;
+      ctx.fillStyle = sale ? '#14233a' : '#3a0f1a'; ctx.strokeStyle = sale ? YEL : RED; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(kx - kw / 2 + 10, ky - kh / 2); ctx.arcTo(kx + kw / 2, ky - kh / 2, kx + kw / 2, ky + kh / 2, 10); ctx.arcTo(kx + kw / 2, ky + kh / 2, kx - kw / 2, ky + kh / 2, 10);
+      ctx.arcTo(kx - kw / 2, ky + kh / 2, kx - kw / 2, ky - kh / 2, 10); ctx.arcTo(kx - kw / 2, ky - kh / 2, kx + kw / 2, ky - kh / 2, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = sale ? YEL : RED; ctx.font = '900 ' + Math.round(S * .55) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(cd.txt, kx, ky); ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
     }
     if (c.wall != null) {
       ctx.fillStyle = 'rgba(110,76,44,.9)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx - 2.3 * S + c.wall * 1.1 * S, 0);
@@ -358,7 +398,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');

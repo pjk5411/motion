@@ -33,7 +33,7 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
 .tile .art svg{width:86px;height:86px;overflow:visible;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55)) drop-shadow(0 0 12px color-mix(in srgb,var(--c) 55%,transparent));animation:fl 3.2s ease-in-out infinite}
 .tile:nth-child(2) .art svg{animation-delay:-.8s}.tile:nth-child(3) .art svg{animation-delay:-1.6s}.tile:nth-child(4) .art svg{animation-delay:-2.4s}
 @keyframes fl{50%{transform:translateY(-5px)}}
-.tile b{display:block;font-size:17px;color:#fff;letter-spacing:.02em;line-height:1.25}
+.tile b{display:block;font-size:17px;color:#fff;letter-spacing:.02em;line-height:1.25;word-break:keep-all}
 .tile span.tg{display:block;font-size:12px;color:#8fb1c8;margin-top:4px;letter-spacing:.05em}
 
 /* 오른쪽 아래 버튼 (네온) */
@@ -97,6 +97,9 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
       <button class="tile" style="--c:#e0a040" data-g="wood-chop"><span class="no">08</span>
         <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="22" ry="4" fill="rgba(0,0,0,.5)"/><rect x="14" y="26" width="30" height="30" rx="4" fill="#a8693a" stroke="#3a1f0c" stroke-width="2.5"/><ellipse cx="29" cy="26" rx="15" ry="5" fill="#e8c391" stroke="#3a1f0c" stroke-width="2.5"/><ellipse cx="29" cy="26" rx="8" ry="2.6" fill="none" stroke="#a8693a" stroke-width="1.5"/><path d="M22 36v16M30 34v18M37 36v16" stroke="#6b3d1a" stroke-width="1.5" opacity=".6"/><path d="M44 6L24 36" stroke="#6b4020" stroke-width="4" stroke-linecap="round"/><path d="M40 4l12 4-2 12-9-4z" fill="#d6e2ee" stroke="#1a2330" stroke-width="2.2" stroke-linejoin="round"/></svg></div>
         <b>전설의 장작 패기</b><span class="tg">전신 · 스쿼트 · 내려치기</span></button>
+      <button class="tile" style="--c:#2ee6a8" data-g="mart-sale"><span class="no">09</span>
+        <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="22" ry="4" fill="rgba(0,0,0,.5)"/><path d="M20 26c0-12 24-12 24 0" fill="none" stroke="#7a4f2b" stroke-width="4" stroke-linecap="round"/><path d="M6 26h52l-6 28a5 5 0 0 1-5 4H17a5 5 0 0 1-5-4z" fill="#ff7a45" stroke="#4a1d08" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 34v16M28 34v16M38 34v16M48 34v16" stroke="#4a1d08" stroke-width="2" opacity=".35"/><circle cx="46" cy="16" r="13" fill="#ffd23f" stroke="#7a5a00" stroke-width="2.5"/><text x="46" y="21" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="900" fill="#c4132f">50%</text></svg></div>
+        <b>마트 마감 50% 쟁탈전</b><span class="tg">전신 · 이동 · 만세 · 앉기</span></button>
     </div>
     <p class="note"><b>NEW</b> 새 게임과 기능이 계속 업데이트돼요 🚀<br>오른쪽 아래 <b>전체화면 버튼</b>을 눌러 크게 즐겨 보세요</p>
   </div>
@@ -112,7 +115,7 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
 <script>
 const $ = s => document.querySelector(s);
 const el = document.documentElement, frame = $('#frame'), stage = $('#stage');
-const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time', 'nag-smash', 'wood-chop'];
+const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time', 'nag-smash', 'wood-chop', 'mart-sale'];
 let toastT = 0;
 function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('show'), 2600); }
 
