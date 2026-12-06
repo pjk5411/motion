@@ -641,7 +641,7 @@ function setHud() {
 }
 let pracN = 0;
 const PCARDS = [1, 6, 2];   /* 연습 포즈: 좀비 · 기지개 · 로봇 */
-function setRoundLabel() { $('#roundNum').textContent = round === 0 ? `연습 ${pracN + 1}/3` : `${round}/10`; }
+function setRoundLabel() { $('#roundNum').textContent = round === 0 ? `연습` : `${round}/10`; }
 
 const TUTO = 'pose';
 function startGame() {
@@ -702,8 +702,8 @@ function nextRound() {
   if (kind === 'mirror') { setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true); GS.say('거울 라운드! 반대로 따라 해요'); }
   else if (kind === 'praise') { setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true); GS.say('칭찬 라운드! 박수 한 번'); }
   else if (round === 0) {
-    setMsg(`연습 ${pracN + 1}/3 · 화면의 포즈를 똑같이 따라 해 봐요`, true); GS.say(pracN ? '다음 연습! 포즈를 따라 해요' : '연습이에요! 화면의 포즈를 따라 해요');
-    Tutorial.prog(`연습 ${pracN + 1}/3 · 점수는 들어가지 않아요`);
+    setMsg('연습! 화면의 포즈를 똑같이 따라 해 봐요', true); GS.say('연습이에요! 화면의 포즈를 따라 해요');
+    Tutorial.prog('연습 · 점수는 들어가지 않아요');
     Tutorial.skip(() => { Tutorial.done(TUTO); Tutorial.unskip(); phase = ''; round = 0; nextRound(); });
   }
   else setMsg('다음 포즈 준비!');
@@ -767,11 +767,11 @@ function gameTick(slots, now) {
   } else if (phase === 'result' && el >= 2800) {
     if (round === 0) {
       pracN++;
-      if (pracN >= 3) {
+      if (pracN >= 1) {
         phase = 'ask'; setMsg('');
         Tutorial.ask({
           onGo: () => { Tutorial.done(TUTO); Tutorial.unskip(); nextRound(); },
-          onMore: () => { pracN = 1; round = -1; nextRound(); }
+          onMore: () => { pracN = 0; round = -1; nextRound(); }
         });
       } else { round = -1; nextRound(); }
       return;
