@@ -12,8 +12,9 @@
 <link rel="stylesheet" href="../shared/game-common.css?v=3">
 <style>
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
-#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:1;pointer-events:none}
 
+.screen{z-index:4}
 .first{overflow-y:auto;justify-content:safe center}
 @media (max-height:560px){
   .first .sbody{gap:.3rem}
@@ -91,16 +92,14 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <p class="sub">양손목 거리와 기울기로 두 위성의 인력을 조절해 떠다니는 구체를 중앙 코어로 모아 보세요.</p>
     <div class="label">어떤 기기로 하나요?</div>
     <div class="row" id="devs">
-      <button class="chip" data-d="phone">폰</button>
+      <button class="chip on" data-d="phone">폰</button>
       <button class="chip" data-d="tablet">태블릿</button>
       <button class="chip" data-d="laptop">노트북</button>
       <button class="chip" data-d="tv">TV</button>
     </div>
-    <p class="hint" id="devHint"></p>
-    <div class="row">
-      <button class="btn" id="goBtn">시작하기</button>
-      <button class="chip" id="tutoBtn">🎓 연습 모드로 시작</button>
-    </div>
+    <p class="hint" id="devHint">폰을 세워 두고, 양손목과 상체가 화면에 잘 보이게 조금 떨어져 서 주세요.</p>
+    <button class="btn" id="goBtn">시작하기</button>
+    <div class="row"><button class="chip" id="tutoBtn">🎓 연습 모드로 시작</button></div>
     <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
     <p class="record" id="record"></p>
     <p class="howto">38초 · 하트 3개 · 양손 거리로 인력 조절 · 두 손 너무 붙으면 충돌 주의</p>
@@ -189,8 +188,8 @@ import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@med
 
 const GAME_KEY = 'binary-orbit';
 const BEST_KEY = 'motion_best_' + GAME_KEY;
+const PLAYS_KEY = 'motion_plays_' + GAME_KEY;
 
-// 난이도 및 시간 상수 (실제 사람 플레이 시 체감에 따라 조정)
 const ROUND_DURATION_MS = 38000;
 const COUNTDOWN_STEP_MS = 1000;
 const COUNTDOWN_TOTAL = 4;
@@ -201,10 +200,6 @@ const TUT_STEP_LIMIT_MS = 15000;
 const TUT_TOTAL_LIMIT_MS = 120000;
 const TUT_NEED_SUCCESS = 5;
 
-// 판정 기준 상수 (아이·가족 기준 넉넉하게 설정)
-// 1) 코어 수집: 중심으로부터 CORE_RADIUS_PX(60px) 이내 진입 시 성공
-// 2) 위성 충돌: 양손목 거리가 화면 폭 * MIN_DIST_RATIO(0.055) 미만일 때 패널티
-// 3) 관절 가시성: visibility >= 0.35 이상일 때 유효 판정
 const CORE_RADIUS_PX = 60;
 const MIN_HAND_DIST_RATIO = 0.055;
 const ORBIT_ACCEL_PX_S2 = 250;
@@ -220,7 +215,20 @@ const JOINT_MAP = {
   left_ankle: 27, right_ankle: 28
 };
 const REQUIRED_JOINTS = ['left_wrist', 'right_wrist'];
-const OPTIONAL_JOINTS = ['nose', 'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow', 'left_hip', 'right_hip', 'left_knee', 'right_knee', 'left_ankle', 'right_ankle'];
+
+const DEV_HINTS = {
+  phone: '폰을 세워 두고, 양손목과 상체가 화면에 잘 보이게 조금 떨어져 서 주세요.',
+  tablet: '태블릿을 거치하고, 두 팔을 벌려도 양손이 화면 안에 들어오게 맞춰 주세요.',
+  laptop: '노트북 화면을 살짝 뒤로 젖히고, 한 걸음 뒤로 물러서서 서 주세요.',
+  tv: 'TV 앞 카메라 위치에 맞추고, 온몸과 양손이 여유 있게 잡히게 서 주세요.'
+};
+
+const SOUND_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>`;
+const MUTE_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>`;
+const FULL_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>`;
+const EXIT_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></svg>`;
+const PAUSE_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14"/></svg>`;
+const FIT_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><path d="M5 13h14M12 10v6l-3 5M12 16l3 5"/></svg>`;
 
 const video = document.getElementById('v');
 const canvas = document.getElementById('c');
@@ -228,7 +236,7 @@ const ctx = canvas.getContext('2d');
 
 let poseLandmarker = null;
 let stream = null;
-let mode = 'start'; // start | calib | countdown | playing | paused | result
+let mode = 'start';
 let isTutorial = false;
 let selectedDevice = 'phone';
 let elapsed_MS = 0;
@@ -247,16 +255,72 @@ let orbs = [];
 let landmarksMap = {};
 let last_MS = performance.now();
 let lastVideoTime = -1;
+let resetArmed = false;
+let resetTimer = null;
+
+function paintUtilityButtons() {
+  const muted = !!(window.GS && (GS.muted || (typeof GS.isMuted === 'function' && GS.isMuted())));
+  const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  ['sSound', 'cSound', 'btnSound'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = muted ? MUTE_SVG : SOUND_SVG;
+  });
+  ['sFull', 'cFull', 'btnFull'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = isFS ? EXIT_SVG : FULL_SVG;
+  });
+  const pEl = document.getElementById('btnPause');
+  if (pEl) pEl.innerHTML = PAUSE_SVG;
+  const fEl = document.getElementById('btnFit');
+  if (fEl) fEl.innerHTML = FIT_SVG;
+}
+
+function toggleSoundBtn() {
+  if (window.GS && typeof GS.toggleMute === 'function') {
+    GS.toggleMute();
+  } else if (window.GS && 'muted' in GS) {
+    GS.muted = !GS.muted;
+  }
+  paintUtilityButtons();
+}
+
+function toggleFullBtn() {
+  const root = document.documentElement;
+  const req = root.requestFullscreen || root.webkitRequestFullscreen;
+  const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  try {
+    if (isFS) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else if (req) {
+      const r = req.call(root);
+      if (r && r.catch) r.catch(() => {});
+    }
+  } catch (e) {}
+  paintUtilityButtons();
+}
+
+['sSound', 'cSound', 'btnSound'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', toggleSoundBtn);
+});
+['sFull', 'cFull', 'btnFull'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', toggleFullBtn);
+});
+document.addEventListener('fullscreenchange', paintUtilityButtons);
+document.addEventListener('webkitfullscreenchange', paintUtilityButtons);
 
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  const gameEl = document.getElementById('game');
+  if (gameEl) gameEl.classList.toggle('on', id === 'game');
   const resEl = document.getElementById('result');
   if (id === 'result') {
     resEl.style.display = 'flex';
     resEl.classList.remove('hidden');
   } else {
     resEl.style.display = 'none';
-    if (id) document.getElementById(id).classList.add('on');
+    if (id && id !== 'game') document.getElementById(id).classList.add('on');
   }
 }
 
@@ -278,7 +342,8 @@ document.addEventListener('pointerdown', unlockAudio, { once: true });
 
 function updateBestText() {
   const best = Number(localStorage.getItem(BEST_KEY) || '0');
-  document.getElementById('record').textContent = `최고 점수: ${best}점`;
+  const plays = Number(localStorage.getItem(PLAYS_KEY) || '0');
+  document.getElementById('record').textContent = `내 최고 점수 ${best}점 · 총 ${plays}판`;
   document.getElementById('resBest').textContent = `${best}점`;
 }
 
@@ -324,6 +389,7 @@ async function initCameraAndPose() {
     video.srcObject = stream;
     await video.play();
   }
+  document.getElementById('readyMsg').textContent = '양손목이 화면에 보이도록 서 주세요';
 }
 
 function parseLandmarks(res) {
@@ -355,7 +421,6 @@ function startCountdown() {
   mode = 'countdown';
   countdown_MS = 0;
   showScreen('game');
-  document.getElementById('lost').classList.remove('on');
   document.getElementById('lost').innerHTML = '좋아요! 4초 뒤에 시작해요<small>그대로 있어 주세요</small>';
   document.getElementById('lost').classList.add('on');
   if (window.GS && typeof GS.say === 'function') GS.say('좋아요! 4초 뒤에 시작해요');
@@ -387,7 +452,11 @@ function finishRound(reason) {
   mode = 'result';
   document.getElementById('lost').classList.remove('on');
   const prevBest = Number(localStorage.getItem(BEST_KEY) || '0');
-  if (!isTutorial && score > prevBest) localStorage.setItem(BEST_KEY, String(score));
+  if (!isTutorial) {
+    const nextPlays = Number(localStorage.getItem(PLAYS_KEY) || '0') + 1;
+    localStorage.setItem(PLAYS_KEY, String(nextPlays));
+    if (score > prevBest) localStorage.setItem(BEST_KEY, String(score));
+  }
   updateBestText();
 
   const total = okCount + badCount;
@@ -423,7 +492,7 @@ function spawnOrb() {
   });
 }
 
-function updateGame(dt_MS, now_MS) {
+function updateGame(dt_MS) {
   const dt_S = dt_MS / 1000;
   const missing = getMissingRequired();
   const lostEl = document.getElementById('lost');
@@ -537,7 +606,6 @@ function updateGame(dt_MS, now_MS) {
 function drawSkeletonAndScene() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // 배경 카메라 미러 영상(있을 때만)
   if (video.readyState >= 2) {
     ctx.save();
     ctx.translate(canvas.width, 0);
@@ -550,7 +618,6 @@ function drawSkeletonAndScene() {
   const cx = canvas.width * 0.5;
   const cy = canvas.height * 0.5;
 
-  // 중앙 코어
   ctx.beginPath();
   ctx.arc(cx, cy, CORE_RADIUS_PX, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(0, 229, 255, 0.22)';
@@ -559,7 +626,6 @@ function drawSkeletonAndScene() {
   ctx.strokeStyle = '#00e5ff';
   ctx.stroke();
 
-  // 구체
   for (const o of orbs) {
     ctx.beginPath();
     ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
@@ -567,7 +633,6 @@ function drawSkeletonAndScene() {
     ctx.fill();
   }
 
-  // 관절 표시 (머리는 점, 주요 관절은 원)
   const nose = landmarksMap.nose;
   if (nose && nose.visibility >= 0.25) {
     ctx.beginPath();
@@ -609,7 +674,7 @@ function loop(now_MS) {
       if (window.GS && typeof GS.say === 'function') GS.say('시작해요!');
     }
   } else if (mode === 'playing') {
-    updateGame(dt_MS, now_MS);
+    updateGame(dt_MS);
   }
 
   if (mode === 'calib' || mode === 'countdown' || mode === 'playing' || mode === 'paused') {
@@ -619,22 +684,50 @@ function loop(now_MS) {
   requestAnimationFrame(loop);
 }
 
-// 버튼 이벤트
-document.querySelectorAll('#devs .chip').forEach(ch => {
-  ch.addEventListener('click', () => {
-    document.querySelectorAll('#devs .chip').forEach(x => x.classList.remove('on'));
-    ch.classList.add('on');
-    selectedDevice = ch.dataset.d;
-    document.getElementById('devHint').textContent = `${ch.textContent} 화면에 맞춰 준비합니다.`;
+function selectDevice(dev, labelText) {
+  selectedDevice = dev;
+  document.querySelectorAll('#devs .chip').forEach(x => {
+    x.classList.toggle('on', x.dataset.d === dev);
   });
+  document.getElementById('devHint').textContent = DEV_HINTS[dev] || `${labelText || dev} 화면에 맞춰 준비합니다.`;
+  if (window.Far && typeof Far.apply === 'function') Far.apply(dev);
+}
+
+document.querySelectorAll('#devs .chip').forEach(ch => {
+  ch.addEventListener('click', () => selectDevice(ch.dataset.d, ch.textContent.trim()));
+});
+selectDevice('phone', '폰');
+
+const resetBtn = document.getElementById('resetBtn');
+function disarmReset() {
+  resetArmed = false;
+  clearTimeout(resetTimer);
+  resetBtn.textContent = '기록 지우기';
+}
+
+resetBtn.addEventListener('click', () => {
+  const best = Number(localStorage.getItem(BEST_KEY) || '0');
+  const plays = Number(localStorage.getItem(PLAYS_KEY) || '0');
+  if (best <= 0 && plays <= 0) {
+    showNote('지울 기록이 없어요.', 'info');
+    return;
+  }
+  if (!resetArmed) {
+    resetArmed = true;
+    resetBtn.textContent = '한 번 더 누르면 지워요';
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(disarmReset, 3000);
+    return;
+  }
+  disarmReset();
+  localStorage.removeItem(BEST_KEY);
+  localStorage.removeItem(PLAYS_KEY);
+  updateBestText();
+  showNote('기록을 지웠어요.', 'info');
 });
 
 document.getElementById('goBtn').addEventListener('click', () => beginFlow(false));
 document.getElementById('tutoBtn').addEventListener('click', () => beginFlow(true));
-document.getElementById('resetBtn').addEventListener('click', () => {
-  localStorage.removeItem(BEST_KEY);
-  updateBestText();
-});
 document.getElementById('calibBack').addEventListener('click', () => {
   mode = 'start';
   showScreen('start');
@@ -644,6 +737,10 @@ document.getElementById('btnPause').addEventListener('click', () => {
     mode = 'paused';
     document.getElementById('pauseOverlay').classList.remove('hidden');
   }
+});
+document.getElementById('btnFit').addEventListener('click', () => {
+  if (window.Far && typeof Far.apply === 'function') Far.apply(selectedDevice);
+  showNote('화면을 다시 맞췄어요', 'info');
 });
 document.getElementById('resumeBtn').addEventListener('click', () => {
   document.getElementById('pauseOverlay').classList.add('hidden');
@@ -660,6 +757,7 @@ document.getElementById('menuBtn').addEventListener('click', () => {
   showScreen('start');
 });
 
+paintUtilityButtons();
 updateBestText();
 requestAnimationFrame(loop);
 </script>
