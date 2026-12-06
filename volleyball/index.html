@@ -591,7 +591,15 @@ paintPlayers();
 // fromReady: 준비 화면에서 바로 시작 (4초 카운트다운은 준비 화면에서 이미 했음)
 /* ---------- 처음 한 번: 연습 (공 2개: 리시브 1번, 스파이크 1번) ---------- */
 const TUTO = 'volley';
-let practice = false, practiceT = 0, pd = {receive: false, spike: false};
+let practice = false, pOk = 0, pNeed = 5, pd = {receive: false, spike: false};
+const pracProg = () => Tutorial.prog(`연습 · 성공 ${Math.min(pOk, pNeed)}/${pNeed} · 리시브 ${pd.receive ? '✔' : '–'} 스파이크 ${pd.spike ? '✔' : '–'}`);
+function practiceAsk(){
+  state = 'ask'; balls = []; play('win');
+  Tutorial.ask({
+    onGo: () => endPractice(true),
+    onMore: () => { state = 'play'; pOk = 0; pNeed = 3; spawnT = 1; pracProg(); }
+  });
+}
 const PSTAGE = { goal: 2, t: 3.2, gap: 1.2, alt: 1, gold: 0, pair: 0, fake: 0, ring: 1.25, sv: 0.5, hint: '' };
 const curStage = () => practice ? PSTAGE : STAGES[stageIdx];
 function startPlayer(p, fromReady){
@@ -611,8 +619,8 @@ function startPlayer(p, fromReady){
   startPlayer0(p, fromReady, false);
 }
 function startPlayer0(p, fromReady, prac){
-  practice = !!prac; practiceT = 0; pd = {receive: false, spike: false};
-  if (practice) Tutorial.skip(() => endPractice(true));
+  practice = !!prac; pOk = 0; pNeed = 5; pd = {receive: false, spike: false};
+  if (practice){ Tutorial.skip(() => endPractice(true)); pracProg(); }
   initAudio();
   curP = p;
   score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0; hearts = CFG.MAX_HEARTS; stageIdx = 0; stageOk = 0;
@@ -687,7 +695,8 @@ function pushBall(type, zx, o = {}){
 function trySpawn(){
   if (practice){                                          // 연습: 리시브 먼저, 그다음 스파이크를 한 번씩
     if (balls.some(b => !b.done)){ spawnT = 0.3; return; }
-    pushBall(!pd.receive ? 'receive' : 'spike', W * 0.5); spawnT = 1.0; play('spawn'); return;
+    lastType = !pd.receive ? 'receive' : !pd.spike ? 'spike' : (lastType === 'spike' ? 'receive' : 'spike');
+    pushBall(lastType, W * 0.5); spawnT = 1.0; play('spawn'); return;
   }
   const st = curStage();
   const pending = balls.filter(b => !b.done && !b.fake).length;
@@ -737,8 +746,12 @@ function hit(b, pos, label){
   if (combo >= 3) play('combo', combo);
   try { navigator.vibrate && navigator.vibrate(30); } catch(e){}
   updateHud();
-  if (practice) pd[b.type] = true;
-  if (practice ? (pd.receive && pd.spike) : stageOk >= curStage().goal) stageClear();
+  if (practice){
+    pd[b.type] = true; pOk++; pracProg();
+    if (pOk >= pNeed && pd.receive && pd.spike) practiceAsk();
+    return;
+  }
+  if (stageOk >= curStage().goal) stageClear();
 }
 function miss(b, pos){
   if (b.done) return;
@@ -845,12 +858,9 @@ function endPractice(skip){                                // 연습 끝: 점수
   practice = false; Tutorial.done(TUTO); Tutorial.unskip(); balls = []; fx = [];
   score = 0; combo = 0; maxCombo = 0; nOk = 0; nMiss = 0; hearts = CFG.MAX_HEARTS; stageIdx = 0; stageOk = 0;
   state = 'tuto'; updateHud();
-  if (skip){ beginStage(); return; }
-  play('win'); GS.say('연습 끝! 이제 진짜 게임이에요'); toast('연습 끝! 곧 진짜 게임이 시작돼요');
-  setTimeout(() => { if (state === 'tuto') beginStage(); }, 2200);
+  beginStage();
 }
 function stageClear(){
-  if (practice){ endPractice(false); return; }
   score += CFG.CLEAR_BONUS; balls = [];
   const last = stageIdx >= STAGES.length - 1;
   const healed = !last && CFG.HEAL_STAGES.includes(stageIdx) && hearts < CFG.MAX_HEARTS;
@@ -913,7 +923,6 @@ function update(dt){
     return;
   }
   if (state !== 'play') return;
-  if (practice){ practiceT += dt; if (practiceT > 30){ stageClear(); return; } }   // 연습은 길어도 30초
   spawnT -= dt;
   if (spawnT <= 0) trySpawn();
   trackPosture(dt);

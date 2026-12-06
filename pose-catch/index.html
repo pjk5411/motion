@@ -639,7 +639,9 @@ function setHud() {
   const t = Math.max(0, ...history.map(h => h.reduce((a, x) => a + x.score, 0)));
   $('#hudScore').textContent = t;
 }
-function setRoundLabel() { $('#roundNum').textContent = round === 0 ? '연습' : `${round}/10`; }
+let pracN = 0;
+const PCARDS = [1, 6, 2];   /* 연습 포즈: 좀비 · 기지개 · 로봇 */
+function setRoundLabel() { $('#roundNum').textContent = round === 0 ? `연습 ${pracN + 1}/3` : `${round}/10`; }
 
 const TUTO = 'pose';
 function startGame() {
@@ -659,7 +661,7 @@ function startGame0(prac) {
   show('game');
   $('#game').classList.add('on');
   paused = false; $('#pauseOverlay').classList.add('hidden');
-  round = prac ? -1 : 0; deck = shuffle(CARDS).slice(0, 10);
+  pracN = 0; round = prac ? -1 : 0; deck = shuffle(CARDS).slice(0, 10);
   history = Array.from({length: mode}, () => []);
   combo = Array(mode).fill(0);
   ema = []; roundMax = []; lastCx = [];
@@ -674,7 +676,7 @@ function nextRound() {
   setRoundLabel();
   kind = round === 0 ? 'normal' : ROUND_KIND(round);
   if (kind === 'pick' && mode < 2) kind = 'normal';
-  card = round === 0 ? CARDS[1] : deck[round - 1];
+  card = round === 0 ? CARDS[PCARDS[pracN % 3]] : deck[round - 1];
   setBig(''); setMsg('');
   $('#pickRow').classList.add('hidden');
   setSec('-');
@@ -700,8 +702,9 @@ function nextRound() {
   if (kind === 'mirror') { setMsg('🪞 거울 라운드! 반대쪽 팔·다리로 따라 해요', true); GS.say('거울 라운드! 반대로 따라 해요'); }
   else if (kind === 'praise') { setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true); GS.say('칭찬 라운드! 박수 한 번'); }
   else if (round === 0) {
-    setMsg('연습! 화면의 포즈를 똑같이 따라 해 봐요', true); GS.say('연습이에요! 화면의 포즈를 따라 해요');
-    Tutorial.skip(() => { Tutorial.done(TUTO); Tutorial.unskip(); nextRound(); });
+    setMsg(`연습 ${pracN + 1}/3 · 화면의 포즈를 똑같이 따라 해 봐요`, true); GS.say(pracN ? '다음 연습! 포즈를 따라 해요' : '연습이에요! 화면의 포즈를 따라 해요');
+    Tutorial.prog(`연습 ${pracN + 1}/3 · 점수는 들어가지 않아요`);
+    Tutorial.skip(() => { Tutorial.done(TUTO); Tutorial.unskip(); phase = ''; round = 0; nextRound(); });
   }
   else setMsg('다음 포즈 준비!');
 }
@@ -762,6 +765,17 @@ function gameTick(slots, now) {
     });
     if (el >= 4000) endRound();
   } else if (phase === 'result' && el >= 2800) {
+    if (round === 0) {
+      pracN++;
+      if (pracN >= 3) {
+        phase = 'ask'; setMsg('');
+        Tutorial.ask({
+          onGo: () => { Tutorial.done(TUTO); Tutorial.unskip(); nextRound(); },
+          onMore: () => { pracN = 1; round = -1; nextRound(); }
+        });
+      } else { round = -1; nextRound(); }
+      return;
+    }
     nextRound();
   }
 }
@@ -794,7 +808,7 @@ function endRound() {
     if (Math.max(...sc) >= 70) GS.success(combo[top]); else GS.fail();
   }
   setBig('');
-  if (round === 0) { Tutorial.done(TUTO); Tutorial.unskip(); GS.success(); setMsg('연습 끝! 곧 진짜 게임(1/10)이 시작돼요', true); GS.say('연습 끝! 이제 진짜 게임이에요'); }
+
 }
 
 function togglePause() {
@@ -811,7 +825,7 @@ function togglePause() {
 $('#btnPause').onclick = togglePause;
 $('#resumeBtn').onclick = togglePause;
 function leaveGame() {
-  stopMusic();
+  Tutorial.unskip(); stopMusic();
   $('#pauseOverlay').classList.add('hidden');
   $('#game').classList.remove('on');
   stopCam(); show('start'); refreshStartUI();

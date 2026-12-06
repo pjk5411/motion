@@ -660,12 +660,6 @@ function paintHUD() {
   paintHearts();
 }
 const TUTO = 'disaster';
-const PSTEPS = [
-  {say: '좌우로 크게 움직여요', txt: '좌우로 크게 움직여요 (돌 피하기)'},
-  {say: '몸을 숙이거나 앉아요', txt: '몸을 숙이거나 앉아요 (눈덩이 피하기)'},
-  {say: '양팔을 옆으로 쭉 벌려요', txt: '양팔을 어깨 높이로 벌려요 (번개 막기)'},
-  {say: '제자리에서 달려요', txt: '제자리에서 무릎을 번갈아 올려요 (산사태 탈출)'}
-];
 function startGame() {
   if (!Tutorial.needs(TUTO)) { startRealGame(); return; }
   show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintFull();
@@ -681,33 +675,46 @@ function startGame() {
   });
 }
 function startPractice() {
-  g = newGame(); g.state = 'prac'; g.prac = {i: 0, x0: null, hold: 0, s0: 0, pause: 0, txt: '', t: 0};
+  g = newGame(); g.state = 'prac'; g.stage = 0; g.gapT = 1;
+  g.prac = {ok: 0, need: 5, seen: {}, gapT: 1.2, n: 0, lostAt: 0};
   paintHUD(); GS.music('disaster', 0);
-  Tutorial.skip(() => { g.state = 'idle'; Tutorial.done(TUTO); GS.stopMusic(); startRealGame(); });
-  banner(`연습 1/4 · ${PSTEPS[0].txt}`, 600000); GS.say(PSTEPS[0].say);
+  Tutorial.skip(() => { g.state = 'idle'; g.ev = null; Tutorial.done(TUTO); GS.stopMusic(); startRealGame(); });
+  pracProg();
+  banner('연습이에요! 하트는 줄지 않아요', 2000); GS.say('연습이에요! 하트는 줄지 않아요');
+}
+const PORDER = ['rock', 'snow', 'bolt', 'run'];
+function pracProg() {
+  const P = g.prac, n = Object.keys(P.seen).length;
+  Tutorial.prog(`연습 · 성공 ${Math.min(P.ok, P.need)}/${P.need} · 동작 ${n}/4`);
 }
 function practiceTick(dt) {
-  const P = g.prac, b = bs();
-  if (P.i >= 4) return;
-  if (P.pause > 0) { P.pause -= dt; if (P.pause <= 0) { P.i++; if (P.i >= 4) practiceDone(); else { P.x0 = null; P.hold = 0; P.s0 = B.steps; setPT(`연습 ${P.i + 1}/4 · ${PSTEPS[P.i].txt}`); GS.say(PSTEPS[P.i].say); } } return; }
-  if (!B.ok) return;
-  P.t += dt;
-  let done = false, txt = `연습 ${P.i + 1}/4 · ${PSTEPS[P.i].txt}`;
-  if (P.i === 0) { if (P.x0 == null) P.x0 = B.cx; done = Math.abs(B.cx - P.x0) > Math.max(b.sw * 1.2, 80); }
-  else if (P.i === 1) { P.hold = B.duck ? P.hold + dt : 0; done = P.hold >= .5; }
-  else if (P.i === 2) { done = B.shieldT >= .6; }
-  else { const n = Math.min(5, B.steps - P.s0); txt += ` ${n}/5`; done = n >= 5; }
-  if (!done && P.t > 12) { P.pause = 1; GS.miss(); setPT('괜찮아요! 다음으로 넘어가요'); P.t = 0; return; }   /* 12초 안에 못 해도 다음으로 */
-  if (done) { P.pause = 1; P.t = 0; GS.success(); popAt(B.cx, B.sy - 40, '좋아요!', '#6bf178'); setPT('좋아요! 잘했어요'); }
-  else setPT(txt);
+  const P = g.prac;
+  g.invuln = Math.max(0, g.invuln - dt);
+  if (!B.ok) {
+    const now = performance.now();
+    if (now - lostMsgAt > 900) { lostMsgAt = now; banner('머리부터 무릎까지 화면에 보이게 서 주세요', 1200); }
+    return;
+  }
+  if (g.ev) {
+    updateEvent(g.ev, dt);
+    if (g.ev && g.ev.done) {
+      P.seen[g.ev.type] = 1; g.ev = null; P.gapT = 1.8; P.n++; pracProg();
+      if (P.ok >= P.need && Object.keys(P.seen).length >= 4) practiceAsk();
+    }
+  } else {
+    P.gapT -= dt;
+    if (P.gapT <= 0) g.ev = newEvent(P.n < 4 ? PORDER[P.n] : PORDER[Math.floor(Math.random() * 4)]);
+  }
 }
-function setPT(t) { if (g.prac.txt !== t) { g.prac.txt = t; banner(t, 600000); } }
-function practiceDone() {
-  g.state = 'idle'; Tutorial.done(TUTO); Tutorial.unskip(); GS.stopMusic(); GS.win();
-  banner('연습 끝! 곧 진짜 게임이 시작돼요', 2200); GS.say('연습 끝! 이제 진짜 게임이에요');
-  setTimeout(startRealGame, 2200);
+function practiceAsk() {
+  g.state = 'ask'; g.ev = null; banner('', 1); GS.win();
+  Tutorial.ask({
+    onGo: () => { Tutorial.done(TUTO); Tutorial.unskip(); GS.stopMusic(); startRealGame(); },
+    onMore: () => { g.state = 'prac'; g.prac.ok = 0; g.prac.need = 3; g.prac.gapT = 1.2; pracProg(); }
+  });
 }
 function startRealGame() {
+  Tutorial.unskip();
   show('game');
   g = newGame();
   startStage(0);
@@ -741,7 +748,7 @@ function resumeGame() {
   if (g.state === 'play') GS.music('disaster', g.stage);
 }
 function quitGame() {
-  g.state = 'idle'; g.ev = null; GS.stopMusic();
+  Tutorial.unskip(); g.state = 'idle'; g.ev = null; GS.stopMusic();
   $('#pauseOverlay').classList.add('hidden');
   stopCam(); show('start'); showRecord();
 }
@@ -762,11 +769,17 @@ function finishGame(win) {
 }
 function popAt(x, y, txt, col) { g.pops.push({x, y, t: 0, col, txt}); }
 function good(txt, pts, x, y) {
-  g.score += pts; g.safe++;
+  g.score += pts; g.safe++; if (g.state === 'prac') { g.prac.ok++; pracProg(); }
   popAt(x ?? B.cx ?? innerWidth / 2, y ?? B.sy - 40, `+${pts} ${txt}`, '#6bf178');
   GS.success(); paintHUD();
 }
 function hurt(txt) {
+  if (g.state === 'prac') {
+    if (g.invuln > 0) return false;
+    g.invuln = 1; flashWarn(); GS.fail();
+    popAt(B.cx || innerWidth / 2, B.sy - 40, `${txt} 괜찮아요, 다시!`, '#ffd23f');
+    return false;
+  }
   if (g.invuln > 0 || g.state !== 'play') return false;
   g.lives--; g.invuln = 1.5;
   flashWarn(); GS.fail();
@@ -817,8 +830,8 @@ function pickType() {
   }
   return g.lastType = keys.find(k => k !== g.lastType);
 }
-function newEvent() {
-  const cfg = STAGE_CFG[g.stage], type = pickType(), b = bs(), W = innerWidth;
+function newEvent(force) {
+  const cfg = STAGE_CFG[g.stage], type = force || pickType(), b = bs(), W = innerWidth;
   if (type === 'rock') {
     const n = 1 + (g.stage >= 1 ? 1 : 0) + (g.stage >= 3 && Math.random() < .6 ? 1 : 0);
     const rocks = [];

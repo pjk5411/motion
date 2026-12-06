@@ -187,7 +187,33 @@
     b.textContent = '연습 끝내고 게임 시작'; b.style.display = 'block';
     b.onclick = function () { T.unskip(); fn(); };
   };
-  T.unskip = function () { var b = document.getElementById('tutoSkipBtn'); if (b) b.style.display = 'none'; };
+  T.unskip = function () {
+    var b = document.getElementById('tutoSkipBtn'); if (b) b.style.display = 'none';
+    var p = document.getElementById('tutoProg'); if (p) p.style.display = 'none';
+  };
+  /* 연습 진행 표시 (예: 성공 3/5) */
+  var pg = document.createElement('style');
+  pg.textContent = '#tutoProg{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14.6rem + env(safe-area-inset-bottom));z-index:50;padding:.35em 1em;border-radius:2em;background:rgba(6,12,22,.92);border:1.5px solid #ffd23f;color:#ffd23f;font-weight:900;font-size:1rem;white-space:nowrap}' +
+    '#tutoAsk{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:10px;background:rgba(4,6,15,.82);font-size:17px}#tutoAsk.on{display:flex}' +
+    '#tutoAsk .tp{width:min(90vw,24em);padding:1em;display:flex;flex-direction:column;align-items:center;gap:.7em;text-align:center}#tutoAsk h2{font-size:1.5em;color:#fff}#tutoAsk p{color:#cfe8ff;line-height:1.4}' +
+    '#tutoAsk .row{display:flex;gap:.5em;flex-wrap:wrap;justify-content:center}#tutoAsk .btn{font-size:1.25em !important;padding:.5em 1.4em !important}';
+  document.head.appendChild(pg);
+  T.prog = function (txt) {
+    var p = document.getElementById('tutoProg');
+    if (!p) { p = document.createElement('div'); p.id = 'tutoProg'; document.body.appendChild(p); }
+    p.textContent = txt; p.style.display = 'block';
+  };
+  /* 연습이 충분히 됐을 때 "진짜 게임으로 갈까요?" 하고 물어봄 */
+  T.ask = function (o) {
+    var ov = document.getElementById('tutoAsk');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'tutoAsk'; document.body.appendChild(ov); }
+    ov.innerHTML = '<div class="tp glass"><h2>연습 잘했어요! 👏</h2><p>이제 진짜 게임으로 가볼까요?</p>' +
+      '<div class="row"><button class="btn" id="askGo">네, 시작해요</button><button class="chip ghost" id="askMore">조금 더 연습</button></div></div>';
+    ov.classList.add('on');
+    ov.querySelector('#askGo').onclick = function () { ov.classList.remove('on'); o.onGo(); };
+    ov.querySelector('#askMore').onclick = function () { ov.classList.remove('on'); o.onMore(); };
+    try { if (window.GS && GS.say) GS.say('연습 잘했어요! 이제 진짜 게임으로 가볼까요?'); } catch (e) {}
+  };
 
   var raf = 0, idx = 0, t0 = 0, last = 0, cur = null;
   function loop(now) {

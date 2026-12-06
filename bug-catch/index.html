@@ -679,45 +679,55 @@ function startGame() {
     onSkip: () => { Tutorial.done(TUTO); startRealGame(); }
   });
 }
+const PSEQ = ['fly', 'bee', 'fly', 'fly', 'bee', 'fly', 'bee'];
 function startPractice() {
-  g = newGame(); g.state = 'prac'; g.prac = {step: 0, wait: 0, t: 0};
-  paintHUD();
+  g = newGame(); g.state = 'prac'; g.prac = {ok: 0, need: 5, pest: 0, ben: 0, i: 0, wait: .8, cur: null, p0: 0, b0: 0, t: 0};
+  paintHUD(); pracProg();
   Tutorial.skip(() => { g.state = 'idle'; g.bugs = []; Tutorial.done(TUTO); startRealGame(); });
-  banner('연습 1/2 · 두 손목을 모아 파리를 잡아요', 600000);
-  GS.say('두 손목을 모아 파리를 잡아요');
+  banner('연습이에요! 하트는 줄지 않아요', 2000); GS.say('연습이에요! 하트는 줄지 않아요');
+}
+function pracProg() {
+  const P = g.prac;
+  Tutorial.prog(`연습 · 성공 ${Math.min(P.ok, P.need)}/${P.need} · 해충 ${P.pest ? '✔' : '–'} · 익충 ${P.ben ? '✔' : '–'}`);
 }
 function practiceTick(dt) {
   const P = g.prac;
   updateBugs(dt); checkHits();
-  P.t += dt;
+  g.lives = LIVES; g.score = 0; paintHUD();
   const alive = g.bugs.filter(b => !b.dead).length;
-  if (P.step === 0) {
-    if (g.pest >= 1 || P.t > 15) {
-      P.step = 1; g.bugs = []; P.wait = 0.8; P.t = 0;
-      banner('연습 2/2 · 꿀벌은 잡지 말고 그냥 지나가게 해요', 600000);
-      GS.say('잘했어요! 이번엔 꿀벌을 잡지 말고 두세요');
-    } else if (!alive) { P.wait -= dt; if (P.wait <= 0) { spawnBug('fly'); P.wait = .3; } }
-  } else if (P.step === 1) {
-    if (P.t > 15) { P.step = 2; }
-    else if (g.ben >= 1) {
-      g.ben = 0; g.bugs = []; P.wait = .8; P.spawned = false;
-      GS.fail(); GS.say('꿀벌은 잡으면 안 돼요! 다시 해 봐요');
-    } else if (!alive) {
-      P.wait -= dt;
-      if (P.wait <= 0) {
-        if (P.spawned) { P.step = 2; }                       /* 꿀벌이 그냥 날아감 = 성공 */
-        else { spawnBug('bee'); P.spawned = true; P.wait = .3; }
-      }
+  if (!P.cur) {
+    P.wait -= dt;
+    if (P.wait <= 0) {
+      const type = PSEQ[P.i++ % PSEQ.length];
+      P.cur = type; P.p0 = g.pest; P.b0 = g.ben; P.t = 0; spawnBug(type);
+      if (type === 'fly') { banner('두 손목을 모아 파리를 잡아요', 600000); GS.say('파리를 잡아요'); }
+      else { banner('꿀벌은 잡지 말고 그냥 보내요', 600000); GS.say('꿀벌은 잡지 마요'); }
     }
-    if (P.step === 2) {
-      g.state = 'idle'; g.bugs = []; Tutorial.done(TUTO); Tutorial.unskip();
-      GS.success(); GS.say('연습 끝! 이제 진짜 게임이에요');
-      banner('연습 끝! 곧 진짜 게임이 시작돼요', 2000);
-      setTimeout(startRealGame, 2000);
+    return;
+  }
+  P.t += dt;
+  if (alive && P.t > 15) { g.bugs = []; }
+  if (!alive || P.t > 15) {
+    let msg = '';
+    if (P.cur === 'fly') {
+      if (g.pest > P.p0) { P.ok++; P.pest = 1; msg = '잘 잡았어요!'; GS.success(); }
+      else msg = '놓쳤어요! 다시 해 봐요';
+    } else {
+      if (g.ben > P.b0) { msg = '꿀벌은 잡으면 안 돼요! 다시!'; GS.fail(); GS.say('꿀벌은 잡으면 안 돼요'); }
+      else { P.ok++; P.ben = 1; msg = '좋아요! 그대로 두었어요'; GS.success(); }
+    }
+    g.bugs = []; banner(msg, 1400); P.cur = null; P.wait = 1.4; pracProg();
+    if (P.ok >= P.need && P.pest && P.ben) {
+      g.state = 'ask';
+      Tutorial.ask({
+        onGo: () => { Tutorial.done(TUTO); Tutorial.unskip(); startRealGame(); },
+        onMore: () => { g.state = 'prac'; P.ok = 0; P.need = 3; P.wait = 1; pracProg(); }
+      });
     }
   }
 }
 function startRealGame() {
+  Tutorial.unskip();
   show('game');
   g = newGame();
   startStage(0);
@@ -754,7 +764,7 @@ function resumeGame() {
   if (g.state === 'play') { startAllVoices(); playStageMusic(g.stage); }
 }
 function quitGame() {
-  stopMusic(); stopAllVoices();
+  Tutorial.unskip(); stopMusic(); stopAllVoices();
   g.state = 'idle'; g.bugs = [];
   $('#pauseOverlay').classList.add('hidden');
   stopCam(); show('start'); showRecord();
