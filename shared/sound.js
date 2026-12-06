@@ -148,7 +148,8 @@
     nag:        { bpm: 128, root: 233, sc: MIN, prog: [0, 3, 5, 4], wave: 'square',   seed: 71, perStage: true },  /* 잔소리 쳐내기: 단계마다 멜로디가 바뀜 */
     wood:       { bpm: 120, root: 196, sc: MAJ, prog: [0, 3, 4, 0], wave: 'square',   seed: 83, perStage: true },   /* 장작 패기: 단계마다 멜로디가 바뀜 */
     mart:       { bpm: 132, root: 262, sc: MAJ, prog: [0, 4, 5, 3], wave: 'square',   seed: 89, perStage: true }   /* 마트 마감 50% 쟁탈전: 밝은 세일 음악, 단계마다 멜로디가 바뀜 */,
-    spider:     { bpm: 124, root: 330, sc: MAJ, prog: [0, 4, 5, 3], wave: 'square',   seed: 97, perStage: true }   /* 스파이더맨: 배경 단계마다 멜로디·템포가 바뀜 */
+    spider:     { bpm: 124, root: 330, sc: MAJ, prog: [0, 4, 5, 3], wave: 'square',   seed: 97, perStage: true },  /* 스파이더맨: 배경 단계마다 멜로디·템포가 바뀜 */
+    chaos:      { bpm: 134, root: 311, sc: MAJ, prog: [0, 5, 3, 4], wave: 'square',   seed: 101, perStage: true }  /* BODY CHAOS: 우스꽝스러운 우주 아케이드. 단계가 오르면 템포(GS.music 두 번째 값)와 멜로디가 바뀜 */
   };
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var M = null;

@@ -202,6 +202,50 @@
       c.bricks = t * .8;
       return j;
     },
+    /* BODY CHAOS: 양손 번쩍 / 문어 팔 / 오리 스쿼트 / 좌우 휘청 / 흔들기 / 만세 후 웅크리기 / 장난 지령 */
+    chaosup: function (t, c) {
+      var p = (t * .5) % 1, q = sm(Math.min(1, p / .3)) * (p < .8 ? 1 : 1 - sm((p - .8) / .2)), w = Math.sin(t * 9) * .12, j = base();
+      j.le = [-.7 - .1 * q, -1.0 - 1.0 * q]; j.re = [.7 + .1 * q, -1.0 - 1.0 * q];
+      j.lw = [-.75 + .05 * q - w * q, -.45 - 2.3 * q]; j.rw = [.75 - .05 * q + w * q, -.45 - 2.3 * q];
+      c.check = q > .9; return j;
+    },
+    chaosoct: function (t, c) {
+      var p = (t * .5) % 1, q = sm(Math.min(1, p / .3)) * (p < .8 ? 1 : 1 - sm((p - .8) / .2)), w = Math.sin(t * 9) * .12, j = base();
+      j.le = [-.7 - .5 * q, -1.0 - .5 * q]; j.re = [.7 + .5 * q, -1.0 - .5 * q];
+      j.lw = [-.75 - 1.35 * q, -.45 - 1.1 * q + w * q]; j.rw = [.75 + 1.35 * q, -.45 - 1.1 * q - w * q];
+      c.check = q > .9; return j;
+    },
+    chaossquat: function (t, c) {
+      var p = (t * .4) % 1, q = bump(p, .5, .16), j = base();
+      ['head', 'ls', 'rs', 'le', 're', 'lh', 'rh'].forEach(function (k) { j[k] = [j[k][0], j[k][1] + .8 * q]; });
+      j.lw = [-.8, -.45 + .8 * q]; j.rw = [.8, -.45 + .8 * q];
+      j.lk = [-.3 - .55 * q, .95 + .05 * q]; j.rk = [.3 + .55 * q, .95 + .05 * q];
+      c.check = q > .8; return j;
+    },
+    chaoslean: function (t, c) {                      /* 윗몸만 왼쪽·오른쪽으로 기울임 (발·엉덩이는 그대로) */
+      var q = Math.sin(t * 1.5), j = base(), f = {head: 1, ls: .75, rs: .75, le: .8, re: .8, lw: .75, rw: .75};
+      for (var k in f) j[k] = [j[k][0] + q * f[k], j[k][1]];
+      c.check = Math.abs(q) > .85; return j;
+    },
+    chaossway: function (t, c) {
+      var q = Math.sin(t * 3.4) * .8, j = base(), f = {head: 1, ls: .75, rs: .75, le: .8, re: .8, lw: .75, rw: .75};
+      for (var k in f) j[k] = [j[k][0] + q * f[k], j[k][1]];
+      return j;
+    },
+    chaoscombo: function (t, c) {                     /* 먼저 만세, 그다음 앉아서 웅크림 */
+      var p = (t * .3) % 1, j = base(), up = sm(Math.min(1, p / .2)) * (p < .45 ? 1 : 1 - sm(Math.min(1, (p - .45) / .1))), sq = sm(Math.min(1, Math.max(0, (p - .5) / .15))) * (p < .9 ? 1 : 0);
+      ['head', 'ls', 'rs', 'le', 're', 'lh', 'rh'].forEach(function (k) { j[k] = [j[k][0], j[k][1] + .8 * sq]; });
+      j.le = [-.7 - .05 * up, -1.0 - 1.0 * up + .8 * sq * (1 - up)]; j.re = [.7 + .05 * up, -1.0 - 1.0 * up + .8 * sq * (1 - up)];
+      j.lw = [-.75 + .05 * up, -.45 - 2.3 * up + .8 * sq * (1 - up)]; j.rw = [.75 - .05 * up, -.45 - 2.3 * up + .8 * sq * (1 - up)];
+      j.lk = [-.3 - .55 * sq, .95 + .05 * sq]; j.rk = [.3 + .55 * sq, .95 + .05 * sq];
+      c.check = sq > .8; return j;
+    },
+    chaosprank: function (t, c) {                     /* 말풍선은 "왼쪽!"(가짜)이지만 진짜 미션은 오른쪽으로 기울이기 */
+      var p = (t * .35) % 1, q = sm(Math.min(1, Math.max(0, (p - .3) / .25))), j = base(), f = {head: 1, ls: .75, rs: .75, le: .8, re: .8, lw: .75, rw: .75};
+      for (var k in f) j[k] = [j[k][0] + q * f[k], j[k][1]];
+      c.bub = {x: -2.6, y: -2.4, w: 1.9, h: .9, col: '#a06bff', broken: null, lines: 1, soft: false};
+      c.check = q > .9; return j;
+    },
     lean: function (t, c) {                           /* 위에서 물건이 떨어질 때 몸을 왼쪽·오른쪽으로 기울여 피함 */
       var q = Math.sin(t * 1.3), j = base(), p2 = (t * .55) % 1;
       var mv = function (k, f) { j[k] = [j[k][0] + q * f, j[k][1]]; };
@@ -449,7 +493,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'body-chaos': 'chaos'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');
