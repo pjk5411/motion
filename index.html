@@ -85,6 +85,9 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
       <button class="tile" style="--c:#ffd400" data-g="bug-catch"><span class="no">04</span>
         <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="19" ry="4" fill="rgba(0,0,0,.5)"/><g stroke="#2a2a33" stroke-width="3" stroke-linecap="round"><path d="M12 28l-7-5M11 40H3M14 52l-6 5M52 28l7-5M53 40h8M50 52l6 5M26 8l-4-5M38 8l4-5"/></g><circle cx="32" cy="36" r="22" fill="url(#gbb)"/><path d="M32 16v40" stroke="#6b4700" stroke-width="2.5" opacity=".7"/><circle cx="22" cy="30" r="4" fill="#1b1b22"/><circle cx="42" cy="30" r="4" fill="#1b1b22"/><circle cx="21" cy="44" r="3.4" fill="#1b1b22"/><circle cx="43" cy="44" r="3.4" fill="#1b1b22"/><path d="M20 15a13 11 0 0 1 24 0z" fill="url(#gbh)"/><ellipse cx="24" cy="25" rx="7" ry="3.5" fill="#fff" opacity=".45" transform="rotate(-30 24 25)"/></svg></div>
         <b>벌레잡기미션</b><span class="tg">팔 · 손목</span></button>
+      <button class="tile" style="--c:#ff7a45" data-g="disaster-escape"><span class="no">05</span>
+        <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="19" ry="4" fill="rgba(0,0,0,.5)"/><path d="M12 38l6-16 14-8 16 6 6 14-8 14-18 4z" fill="#8a847b" stroke="#2a2724" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 30l10-6 12 4" fill="none" stroke="#c9c3b9" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="M38 2l-10 16h8l-6 16 16-20h-9l7-12z" fill="#ffd23f" stroke="#7a5a00" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <b>재난 탈출</b><span class="tg">전신 · 피하기 · 달리기</span></button>
     </div>
     <p class="note"><b>NEW</b> 새 게임과 기능이 계속 업데이트돼요 🚀<br>오른쪽 아래 <b>전체화면 버튼</b>을 눌러 크게 즐겨 보세요</p>
   </div>
@@ -100,7 +103,7 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
 <script>
 const $ = s => document.querySelector(s);
 const el = document.documentElement, frame = $('#frame'), stage = $('#stage');
-const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch'];
+const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape'];
 let toastT = 0;
 function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('show'), 2600); }
 
