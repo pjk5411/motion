@@ -177,8 +177,8 @@ const STAGE_CFG = [
 ];
 const STAGES = 4, STAGE_SEC = 30, LIVES = 3;
 const NS = 0, LS = 11, RS = 12, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26;
-const NEED = [LS, RS, LW, RW, LH, RH, LK, RK];
-const OPT = [0, 13, 14, 27, 28];     /* 팔꿈치·발목: 보이면 그리기만 함 (다른 게임과 같은 관절 표시) */
+const NEED = [LS, RS, LW, RW, LH, RH];
+const OPT = [0, 13, 14, 27, 28, LK, RK];     /* 팔꿈치·발목: 보이면 그리기만 함 (다른 게임과 같은 관절 표시) */
 const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 
 /* 상태 */
@@ -425,8 +425,10 @@ function updateBody(dt) {
     Math.abs(lw.y - sy) < B.torso * .75 && Math.abs(rw.y - sy) < B.torso * .75;
   B.shieldT = B.shield ? B.shieldT + dt : 0;
   /* 제자리 걸음: 두 무릎 높이 차이의 부호가 바뀔 때마다 한 걸음 */
-  const diff = pts[LK].y - pts[RK].y, thr = Math.max(10, B.torso * .1);
+  B.knees = !!(ex[LK] && ex[RK]);
+  const diff = B.knees ? ex[LK].y - ex[RK].y : 0, thr = Math.max(8, B.torso * .07);
   const sg = diff > thr ? 1 : diff < -thr ? -1 : 0;
+  if (!B.knees) stepSign = 0;
   if (sg !== 0 && sg !== stepSign) {
     if (stepSign !== 0) { B.steps++; if (g.ev && g.ev.type === 'run') beep(300 + (B.steps % 2) * 80, .05, 'square', .08); }
     stepSign = sg;
@@ -551,7 +553,7 @@ function drawFrame() {
       for (let i = 0; i < 12; i++) { const yy = (i + .5) * H / 12; drawRock(wallW - 6 + Math.sin(i * 3.1 + ev.t * 5) * 14, yy, 22 + (i * 7) % 18, ev.t * 3 + i, i); }
       ctx.restore();
       /* 걸음 게이지 */
-      const bw = Math.min(W * .7, 520), bx = (W - bw) / 2, by = H - 88 - 0;
+      const bw = Math.min(W * .7, 520), bx = (W - bw) / 2, by = H - 330;
       ctx.fillStyle = 'rgba(6,12,22,.85)'; ctx.fillRect(bx - 8, by - 34, bw + 16, 64);
       ctx.strokeStyle = '#3fd6ff'; ctx.lineWidth = 3; ctx.strokeRect(bx - 8, by - 34, bw + 16, 64);
       ctx.fillStyle = '#ffd23f'; ctx.font = '900 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -668,7 +670,7 @@ function startGame() {
       {demo: 'side', name: '돌 피하기', text: '빨간 원 위로 돌이 떨어져요. 옆으로 크게 움직여 피해요'},
       {demo: 'duck', name: '눈덩이 피하기', text: '머리 높이로 날아와요. 몸을 숙이거나 앉아요'},
       {demo: 'shield', name: '번개 막기', text: '번개가 칠 때 양팔을 어깨 높이로 쭉 벌리면 방어막이 생겨요'},
-      {demo: 'run', name: '산사태 탈출', text: '제자리에서 무릎을 번갈아 높이 올리며 달려요'}
+      {demo: 'run', name: '산사태 탈출', text: '제자리에서 무릎을 번갈아 허리 높이까지 올려요. 무릎이 화면에 보이도록 폰을 조금 멀리 두세요'}
     ],
     onGo: startPractice,
     onSkip: () => { Tutorial.done(TUTO); startRealGame(); }
@@ -685,14 +687,14 @@ function startPractice() {
 const PORDER = ['rock', 'snow', 'bolt', 'run'];
 function pracProg() {
   const P = g.prac, n = Object.keys(P.seen).length;
-  Tutorial.prog(`연습 · 성공 ${Math.min(P.ok, P.need)}/${P.need} · 동작 ${n}/4`);
+  Tutorial.prog(`성공 ${Math.min(P.ok, P.need)}/${P.need} · 동작 ${n}/4`);
 }
 function practiceTick(dt) {
   const P = g.prac;
   g.invuln = Math.max(0, g.invuln - dt);
   if (!B.ok) {
     const now = performance.now();
-    if (now - lostMsgAt > 900) { lostMsgAt = now; banner('머리부터 무릎까지 화면에 보이게 서 주세요', 1200); }
+    if (now - lostMsgAt > 900) { lostMsgAt = now; banner('상체가 화면에 보이게 서 주세요', 1200); }
     return;
   }
   if (g.ev) {
@@ -849,7 +851,7 @@ function newEvent(force) {
     return {type, t: 0, warn: cfg.bolt, x: B.cx, ty: b.sy + b.torso * .3, judged: false, blocked: false};
   }
   const [dur, need] = cfg.run;
-  banner('산사태! 제자리에서 달려요', 1800); GS.say('산사태! 달려요!');
+  banner('산사태! 무릎을 번갈아 높이 올려요', 1800); GS.say('산사태! 달려요!');
   return {type: 'run', t: 0, dur, need, s0: B.steps, dir: Math.random() < .5 ? 1 : -1};
 }
 function updateEvent(ev, dt) {
@@ -903,6 +905,7 @@ function updateEvent(ev, dt) {
     }
     if (ev.t >= ev.warn + .5) ev.done = true;
   } else if (ev.type === 'run') {
+    if (!B.knees) { const now = performance.now(); if (now - lostMsgAt > 1200) { lostMsgAt = now; banner('무릎이 보이게 뒤로 물러서 주세요', 1300); } }
     const got = B.steps - ev.s0;
     if (got >= ev.need) { good('탈출!', 40, B.cx, b.sy - b.torso); ev.done = true; return; }
     if (ev.t >= ev.dur) { hurt('산사태!'); ev.done = true; }

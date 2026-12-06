@@ -632,7 +632,7 @@ function startGame() {
 }
 function pracProg() {
   const P = prac;
-  Tutorial.prog(`연습 · 성공 ${Math.min(P.ok, P.need)}/${P.need} · 왼쪽 ${P.L ? '✔' : '–'} 오른쪽 ${P.R ? '✔' : '–'} 병아리 ${P.C ? '✔' : '–'}`);
+  Tutorial.prog(`성공 ${Math.min(P.ok, P.need)}/${P.need} · 왼${P.L ? '✔' : '–'} 오${P.R ? '✔' : '–'} 병아리${P.C ? '✔' : '–'}`);
 }
 function practiceTick(dt) {
   const P = prac;

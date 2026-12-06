@@ -703,7 +703,7 @@ function nextRound() {
   else if (kind === 'praise') { setMsg('👏 칭찬 라운드! 옆 사람 포즈에 박수 한 번', true); GS.say('칭찬 라운드! 박수 한 번'); }
   else if (round === 0) {
     setMsg('연습! 화면의 포즈를 똑같이 따라 해 봐요', true); GS.say('연습이에요! 화면의 포즈를 따라 해요');
-    Tutorial.prog('연습 · 점수는 들어가지 않아요');
+    Tutorial.prog('연습 · 점수 없음');
     Tutorial.skip(() => { Tutorial.done(TUTO); Tutorial.unskip(); phase = ''; round = 0; nextRound(); });
   }
   else setMsg('다음 포즈 준비!');

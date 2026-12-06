@@ -688,7 +688,7 @@ function startPractice() {
 }
 function pracProg() {
   const P = g.prac;
-  Tutorial.prog(`연습 · 성공 ${Math.min(P.ok, P.need)}/${P.need} · 해충 ${P.pest ? '✔' : '–'} · 익충 ${P.ben ? '✔' : '–'}`);
+  Tutorial.prog(`성공 ${Math.min(P.ok, P.need)}/${P.need} · 해충${P.pest ? '✔' : '–'} 익충${P.ben ? '✔' : '–'}`);
 }
 function practiceTick(dt) {
   const P = g.prac;
