@@ -33,10 +33,17 @@
 
   window.MGHosted = hosted;
 
-  /* 허브 안에서는 게임 자체 우상단 [⏸ 멈춤]·[✕ 나가기] 를 숨깁니다.
+  /* '허브 안' 인지: 진짜 motion 허브(index.html)만 __MOTION_HUB__ 를 세웁니다.
+     ?embed=1 은 과학 수업 슬라이드처럼 다른 페이지가 게임을 넣을 때도 쓰이므로,
+     그런 곳에서는 게임 자체 우상단 [⏸ 멈춤]·[✕ 나가기] 를 그대로 둡니다
+     (허브 상단 띠가 없으니 거기서는 그 버튼이 유일한 조작이기 때문). */
+  var inHub = false;
+  try { inHub = (window.parent !== window) && !!window.parent.__MOTION_HUB__; } catch (e) { inHub = false; }
+
+  /* 허브 안에서는 게임 자체 우상단 버튼을 숨깁니다.
      (허브 상단 띠의 [⏸ 멈춤]·[🏠 홈] 이 그 자리를 대신함 → 게임 화면을 가리지 않음)
      실제 숨김은 shared/game-common.css 의 `html.mg-embed .gctl` 규칙. */
-  if (hosted) {
+  if (inHub) {
     try { document.documentElement.classList.add('mg-embed'); } catch (e) {}
   }
 
@@ -91,7 +98,7 @@
   }
 
   function sendState(req, applied) {
-    if (!hosted) return;
+    if (!inHub) return;
     try {
       window.parent.postMessage({
         type: 'motion:pause-state',
@@ -118,7 +125,7 @@
     return true;
   }
 
-  if (hosted) {
+  if (inHub) {
     window.addEventListener('message', function (e) {
       var d = e.data || {};
       if (d.type !== 'mg-pause') return;

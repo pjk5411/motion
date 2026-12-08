@@ -197,6 +197,7 @@ body.hf-on{--chromeh:clamp(76px,14vmin,124px)}
 <script src="shared/hand-cursor.js"></script>
 <script>
 const $ = s => document.querySelector(s);
+window.__MOTION_HUB__ = true;      /* 게임(iframe)이 '허브 안'임을 알아보는 표시 — shared/exit.js */
 const el = document.documentElement, frame = $('#frame'), stage = $('#stage'), hub = $('#hub');
 const GAMES = ['volleyball', 'mole-foot', 'pose-catch', 'bug-catch', 'disaster-escape', 'slack-time', 'nag-smash', 'wood-chop', 'mart-sale', 'spider-climb', 'body-chaos', 'binary-orbit'];
 let toastT = 0;
