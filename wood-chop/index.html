@@ -1039,7 +1039,7 @@ function spawnLog(forceKind) {
   g.lastKind = kind; g.n++;
   /* 단단한 통나무: 2~3번 연속으로 쪼개야 갈라짐 */
   let need = kind === 'gold' ? 2 : 1;
-  if (kind === 'normal' && g.n > 2) {
+  if (kind === 'normal' && !prac && g.n > 2) {
     const tp = lerp(cfg.tough0 || 0, cfg.tough1 || 0, p);
     if (Math.random() < tp) need = Math.random() < .3 ? 3 : 2;
   }
