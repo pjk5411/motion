@@ -47,12 +47,25 @@ html,body{height:100%;overflow:hidden;background:#060a1c;color:#fff;
 .ibtn:has(.cap){width:2.9rem;height:3.1rem;border-radius:.7rem}
 .ibtn .cap{font-size:.6rem;font-weight:900;color:var(--cy);white-space:nowrap}
 .ibtn.off .cap{color:#ff4d6d}
-.corner{position:fixed;right:1rem;bottom:calc(1rem + var(--sab));display:flex;gap:.5rem;z-index:6}
+.corner{position:fixed;right:.55rem;bottom:calc(.6rem + var(--sab));display:flex;gap:.32rem;z-index:6}
+/* 게임 중 구석 아이콘: 꼭 필요한 것만, 반투명하고 작게 (카메라·HUD를 가리지 않게) */
+.ibtn{width:1.9rem;height:1.9rem;border-radius:.5rem;background:rgba(5,10,20,.42);
+  border:1px solid rgba(63,214,255,.45);box-shadow:none;opacity:.78}
+.ibtn svg{width:.95rem;height:.95rem}
+.ibtn:has(.cap){width:2.4rem;height:2.6rem}
+.ibtn .cap{font-size:.52rem}
+.ibtn:active{opacity:1;background:rgba(0,229,255,.28)}
 
-/* 점수 박스 · 스테이지 박스 (배구 HUD와 같은 규격: 왼쪽 점수, 오른쪽 단계) */
-.hud-box{padding:.35rem .9rem;text-align:center;min-width:5.6rem}
-.hud-box b{display:block;font-size:2rem;font-weight:900;line-height:1.1;color:#fff}
-.hud-box small{display:block;font-size:.95rem;font-weight:900;letter-spacing:.14em;color:var(--cy)}
+/* 점수 박스 · 스테이지 박스 (배구 HUD와 같은 규격: 왼쪽 점수, 오른쪽 단계)
+   멀리서도 읽히도록 글자는 크게 두고, 남색 판·패딩·너비는 얇게 줄여
+   폰(390×844)에서 카메라 속 내 몸·어깨를 가리지 않게 합니다. */
+.hud-box,.hud-box.glass{padding:.12rem .55rem;text-align:center;min-width:0;
+  background:rgba(5,10,20,.24);border:1px solid rgba(160,220,255,.22);border-radius:.55rem;
+  box-shadow:0 1px 6px rgba(0,0,0,.22);backdrop-filter:blur(3px)}
+.hud-box b{display:block;font-size:2rem;font-weight:900;line-height:1.1;color:#fff;
+  text-shadow:0 .12rem .3rem rgba(0,0,0,.85),0 0 .6rem rgba(63,214,255,.35)}
+.hud-box small{display:block;font-size:.95rem;font-weight:900;letter-spacing:.14em;color:var(--cy);
+  text-shadow:0 .1rem .25rem rgba(0,0,0,.9)}
 
 /* 한 줄 안내 문구 (모든 게임 공통: 노란 글씨, 한 줄, 넘치면 …) */
 .guide{font-size:1.2rem;font-weight:900;color:var(--yel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -87,6 +100,27 @@ html,body{height:100%;overflow:hidden;background:#060a1c;color:#fff;
 .first .chip{font-size:1.3rem;font-weight:900;padding:.5rem 1.1rem;border-radius:.8rem;color:var(--cy);background:rgba(0,229,255,.06);border:1.5px solid var(--cy)}
 .first .chip.on{background:var(--cy);color:#031018}
 .first .chip.ghost{font-size:1.15rem}
+/* 기록 지우기: 실수로 지우지 않도록 시작 화면 맨 아래의 작은 글씨 링크로 */
+.first .resetlink,.first .resetbtn{font:inherit;font-size:.78rem;font-weight:700;opacity:.55;color:#cfe8ff;
+  background:none;border:0;box-shadow:none;padding:.15rem .4rem;text-decoration:underline;text-underline-offset:.15rem}
+.first .resetlink:active,.first .resetbtn:active{opacity:1}
+.first .resetlink.arm,.first .resetbtn.arm{opacity:1;color:var(--red);text-decoration:none}
+
+/* ==========================================================
+   준비 카드(#readyBar) — 모든 게임 공통: 화면 위쪽 25% 안에 컴팩트하게
+   카메라 가운데(내 몸)와 아래(발·바닥 판정 구역)를 절대 가리지 않습니다.
+   게임마다 자기 <style> 에 있는 #readyBar 규칙보다 우선하도록 !important.
+   ========================================================== */
+#calib{justify-content:flex-start!important;padding:calc(.4rem + var(--sat)) .5rem 0!important}
+#calib > #readyBar{padding:.4rem .7rem!important;gap:.28rem!important;width:min(92vw,23rem)!important;
+  max-height:calc(25vh - .9rem);overflow:auto;border-radius:.7rem!important;border-width:1px!important;
+  background:rgba(6,12,22,.5)!important;box-shadow:0 2px 10px rgba(0,0,0,.3)!important}
+#calib > #readyBar #readyMsg{font-size:1rem!important;line-height:1.3!important}
+#calib > #readyBar .chip{font-size:.95rem!important;padding:.22rem .8rem!important;border-radius:.6rem!important}
+#calib > #readyBar .privacy{font-size:.72rem!important;opacity:.7!important;line-height:1.25!important}
+@media (max-height:520px){   /* 가로로 눕힌 폰: 더 납작하게 */
+  #calib > #readyBar{max-height:calc(32vh - .9rem)!important}
+}
 
 /* 긴 문구는 단어 중간에서 끊지 않고, 두 줄이 되면 균형 있게 */
 .sub,.hint,.howto,.record,.label,.guide,#banner,#toast,#msg{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance;text-align:center}

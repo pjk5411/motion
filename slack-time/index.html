@@ -91,6 +91,8 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 .scorebig b{font-size:3.4rem;font-weight:900;line-height:1.1;color:#fff}
 #resMsg{font-size:1.3rem;font-weight:900;color:var(--yel);word-break:keep-all;text-wrap:balance;line-height:1.35}
 </style>
+<script src="../shared/scale.js"></script>
+<script src="../shared/cam-host.js"></script>
 </head>
 <body>
 <video id="v" playsinline muted autoplay></video>
@@ -101,19 +103,12 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div class="sbody">
     <h1>딴짓 타임</h1>
     <p class="sub">딴짓하다가 돌아보면 얼음!</p>
-    <div class="label">어떤 기기로 하나요?</div>
-    <div class="row" id="devs">
-      <button class="chip" data-d="phone">폰</button>
-      <button class="chip" data-d="tablet">태블릿</button>
-      <button class="chip" data-d="laptop">노트북</button>
-      <button class="chip" data-d="tv">TV</button>
-    </div>
     <p class="hint" id="devHint"></p>
     <div class="label">어떤 이야기로 할까요?</div>
     <div id="themes"></div>
     <p id="themeDesc"></p>
     <button class="btn" id="goBtn">시작하기</button>
-    <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
+    <button class="resetlink" id="resetBtn">기록 지우기</button>
     <p class="record" id="record"></p>
     <p class="howto">감시자가 등 돌리면 크게 딴짓, 돌아보면 얼음!</p>
   </div>
@@ -207,7 +202,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $ = s => document.querySelector(s);
-const video = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+const ownVideo = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+let video = ownVideo;          /* 핸즈프리(허브)일 때는 허브의 공용 <video> 로 바뀜 */
+let HOSTED = false;            /* 허브가 켜 둔 공용 카메라를 그대로 쓰는 중인가 */
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 
@@ -289,10 +286,13 @@ function newGame() {
 }
 
 /* ---------- 기기 / 화면 ---------- */
+/* 기기 선택 버튼 대신 화면 크기·비율로 자동 감지 (짧은 변 기준)
+   폰(390×844)=phone · 태블릿(768×1024·1024×768)=tablet · 노트북(≥800)=laptop · TV(≥1600)=tv */
 function autoDevice() {
-  const touch = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  if (touch) return Math.min(innerWidth, innerHeight) >= 600 ? 'tablet' : 'phone';
-  return innerWidth >= 1600 ? 'tv' : 'laptop';
+  const w = innerWidth, h = innerHeight, m = Math.min(w, h);
+  if (m >= 800) return w >= 1600 ? 'tv' : 'laptop';
+  if (m >= 600) return 'tablet';
+  return 'phone';
 }
 function applyDevice(d) {
   dev = d; prof = PROFILES[d];
@@ -448,6 +448,24 @@ function warnSound() { [0, .27, .54].forEach(d => GS.tone({f: 1050, dur: .14, ty
 
 /* ---------- 카메라 / 모델 ---------- */
 async function ensureCamera() {
+  /* 허브가 핸즈프리 카메라를 켜 두었으면 getUserMedia 를 다시 부르지 않고 그대로 씀
+     → 게임을 바꿔도 카메라가 끊기지 않고, 손 커서도 계속 살아 있음 */
+  let host = window.MGSource ? MGSource.get() : null;
+  if (host) {
+    HOSTED = true; video = host.video;
+    if (!host.detectorReady && host.ready) { try { await host.ready; } catch (e) {} }
+    host = (window.MGSource && MGSource.get()) || null;
+    if (host) {
+      if (!video.videoWidth) await new Promise(r => {
+        let done = false;
+        const go = () => { if (!done) { done = true; r(); } };
+        try { video.addEventListener('loadeddata', go, {once: true}); } catch (e) {}
+        setTimeout(go, 1500);
+      });
+      return;
+    }
+  }
+  HOSTED = false; video = ownVideo;
   if (!stream) {
     stream = await navigator.mediaDevices.getUserMedia({
       video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
@@ -458,6 +476,7 @@ async function ensureCamera() {
   if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
 }
 async function ensureModel() {
+  if (HOSTED) return;            /* 허브가 이미 몸 인식을 돌리고 있음 */
   if (landmarker) return;
   const vision = await FilesetResolver.forVisionTasks(WASM);
   const opts = {runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5};
@@ -469,8 +488,9 @@ async function ensureModel() {
 }
 function stopCam() {
   running = false;
+  if (HOSTED) return;            /* 공용 카메라는 허브가 계속 들고 있음 — 끊지 않음 */
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  video.srcObject = null;
+  if (video === ownVideo) ownVideo.srcObject = null;
 }
 function startLoop() {
   running = true;
@@ -654,7 +674,10 @@ function frame(now, my) {
   resize();
   drawVideo();
   let fresh = false;
-  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
+  if (HOSTED) {
+    const hp = window.MGSource ? MGSource.poses() : null;
+    if (hp) poses = hp;                    /* 허브가 읽은 포즈를 그대로 (지연 없음) */
+  } else if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
     lastVT = video.currentTime; fresh = true;
     try { poses = landmarker.detectForVideo(video, now).landmarks || []; } catch (e) { fresh = false; }
   }
@@ -994,12 +1017,18 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && scr
 
 /* 시작 */
 buildThemes(); applyTheme(theme);
-applyDevice(autoDevice());
+/* 화면 크기에 맞춰 기기 설정을 자동으로 (세로↔가로로 돌려도 다시 맞춤) */
+function syncDevice() { try { applyDevice(autoDevice()); } catch (e) {} }
+syncDevice();
+window.addEventListener('resize', () => setTimeout(syncDevice, 80));
+window.addEventListener('orientationchange', () => setTimeout(syncDevice, 220));
 setIcon('#btnPause', 'pause', '멈춤');
 GS.setEnabled(soundOn);
 paintSound(); paintFull(); paintFit(); paintHearts();
 showRecord();
 </script>
 <script src="../shared/feedback.js"></script>
+<script src="../shared/hand-cursor.js"></script>
+<script src="../shared/game-hf.js"></script>
 </body>
 </html>

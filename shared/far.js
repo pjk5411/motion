@@ -5,18 +5,18 @@
   var st = document.createElement('style');
   st.textContent =
     'html.far{font-size:clamp(26px, calc(min(100vw,100vh) * .04 * var(--ui)), 40px) !important}' +
-    'html.far .hud-box{min-width:4.2rem;padding:.3rem .55rem}' +
-    'html.far .hud-box b{font-size:1.8rem}' +
+    'html.far .hud-box{min-width:0;padding:.14rem .6rem}' +
+    'html.far .hud-box b{font-size:1.9rem}' +
     'html.far .hud-box small{font-size:.8rem;letter-spacing:.08em}' +
     /* 긴 안내 문구는 잘리지 않고 줄바꿈 */
     'html.far .guide, html.far #hud .guide{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;font-size:.9rem;text-align:center}' +
     'html.far #banner{top:auto;bottom:calc(6.2rem + var(--sab));left:4vw;right:4vw;transform:none;width:auto;white-space:normal;font-size:1.1rem;line-height:1.3}' +
     'html.far #msg{max-width:92vw}' +
     /* 오른쪽 아래 버튼은 작게 모아 왼쪽 아래 홈 버튼과 겹치지 않게 */
-    'html.far .corner{right:.6rem;gap:.3rem}' +
-    'html.far .ibtn{width:2.1rem;height:2.1rem}' +
-    'html.far .ibtn:has(.cap){width:2.5rem;height:2.7rem}' +
-    'html.far .ibtn .cap{font-size:.55rem}';
+    'html.far .corner{right:.45rem;gap:.25rem;bottom:calc(.45rem + var(--sab))}' +
+    'html.far .ibtn{width:1.7rem;height:1.7rem;opacity:.6}' +
+    'html.far .ibtn:has(.cap){width:2.2rem;height:2.4rem}' +
+    'html.far .ibtn .cap{font-size:.5rem}';
   document.head.appendChild(st);
 
   function shown(el) {
