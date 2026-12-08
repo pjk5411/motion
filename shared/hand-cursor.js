@@ -2,8 +2,9 @@
    공중 손 커서 (shared/hand-cursor.js)
    ---------------------------------------------------------------------
    카메라·포즈가 켜져 있으면 화면에 손 커서가 따라다니고, 버튼 위에
-   1.3초 동안 머물면 그 버튼을 눌러 줍니다. (선생님이 폰을 만지지 않고
-   뒤로 물러서서 조작할 수 있게)
+   2.2초 동안 머물면 그 버튼을 눌러 줍니다. (선생님이 폰을 만지지 않고
+   뒤로 물러서서 조작할 수 있게 — 구경만 하는데 손이 스치면 저절로 눌리지 않도록
+   1.3초에서 2.2초로 늘렸습니다)
 
    사용법:
      var HC = HandCursor.attach({
@@ -14,19 +15,22 @@
        regionHyst: 24,                       // 띠 경계 히스테리시스(px)
        scrolling: () => true/false,          // 자동 스크롤 중인지(그동안은 누르지 않음)
        onStep: st => {},                     // 매 프레임 {x,y,rawX,rawY,t}
-       dwell: 1300, gain: [1.5, 1.55]
+       dwell: 2200, gain: [1.5, 1.55]
      });
 
    · 거울 화면: 영상과 같은 방향으로 보이도록 좌우를 뒤집어 매핑합니다.
    · 손은 '더 높이 든 손' 하나만 씁니다. 한 번 잡은 손은 최소 500ms 잠그고,
      다른 손이 0.12(정규화 y) 이상 더 높아야만 바꿉니다 → 좌우 손이 매 프레임
-     바뀌며 커서가 튀는 일이 없습니다.
+     바뀌며 커서가 튀는 일이 없습니다. 다만 아래에 있던 손을 위(.35 위)로 쭉
+     올리면(예: 🏠 를 고를 때) 500ms 를 기다리지 않고 바로 그 손으로 갈아탑니다.
+     잡은 손이 구석에서 1~2프레임 가려져도 180ms 는 마지막 좌표를 유지해서
+     반대쪽 아래 손으로 튀며 띠를 벗어나 깜박이지 않습니다.
    · 손끝 = 손목 + (검지-손목) × 1.15. 스무딩 0.13s + 3.5px 데드존이라
      손이 멈춰 있으면 원이 떨지 않고 묵직하게 머뭅니다.
-   · 클릭은 대상에 '새로 들어왔을 때'부터 1.3초를 셉니다. 한 번 누른 뒤에는
+   · 클릭은 대상에 '새로 들어왔을 때'부터 2.2초를 셉니다. 한 번 누른 뒤에는
      손이 그 요소를 벗어나야 다시 셉니다(연속 클릭 방지).
    · 스크롤로 버튼이 손 밑으로 들어온 경우는 누르지 않고, 스크롤이 멈춘 뒤
-     같은 자리에 손을 두면 그때부터 1.3초를 다시 셉니다.
+     같은 자리에 손을 두면 그때부터 2.2초를 다시 셉니다.
    · 허브 안 게임(iframe)은 부모가 게임 위 띠에서 🏠 커서를 보이는 동안
      스스로 숨습니다(부모가 알려 주는 __MG_HOST__.bandTipY 기준) →
      원이 화면에 두 개 동시에 뜨지 않습니다.
@@ -75,11 +79,14 @@
 
   function attach(o) {
     o = o || {};
-    var dwell = o.dwell || 1300;
+    var dwell = o.dwell || 2200;
     var smooth = o.smooth == null ? .13 : o.smooth;        /* 스무딩 시정수(초) */
     var dead = o.deadZone == null ? 3.5 : o.deadZone;      /* 데드존(px) */
     var holdMs = o.holdMs == null ? 500 : o.holdMs;        /* 손 잠금(ms) */
     var switchDy = o.switchDy == null ? .12 : o.switchDy;  /* 다른 손이 이만큼 더 높아야 교체 */
+    var graceMs = o.graceMs == null ? 180 : o.graceMs;     /* 잡은 손이 잠깐 안 잡혀도 버티는 시간(ms) */
+    var fastLow = o.fastLowY == null ? .45 : o.fastLowY;   /* 이보다 아래에 있던 손이면 */
+    var fastHigh = o.fastHighY == null ? .35 : o.fastHighY;/* 다른 손을 이만큼 위로 들면 즉시 교체 */
     var tipGain = o.tipGain == null ? 1.15 : o.tipGain;    /* 손목→검지 외삽 배수 */
     var regionHyst = o.regionHyst == null ? 0 : o.regionHyst;
     var ARM_DELAY = 420;                                   /* 스크롤 멈춘 뒤 다시 세기까지(ms) */
@@ -93,11 +100,12 @@
     var el = null, pg = null, tip = null;
     var target = null, hot = null, t0 = 0, locked = false;
     var seen = false;       /* 이번에 커서가 나타난 뒤로 이미 보였는지 */
-    var armed = false;      /* 새로 '들어온' 대상일 때만 1.3초를 셈 */
+    var armed = false;      /* 새로 '들어온' 대상일 때만 2.2초를 셈 */
     var hist = [];          /* 최근 위치 (손이 실제로 움직였는지 판단) */
     var x = 0, y = 0, first = true, lastT = 0, shown = false;
     var inRegion = false;
     var picked = null, pickedAt = 0;        /* 'L' / 'R' 손 전환 잠금 */
+    var lastHand = null, lostAt = 0;        /* 잡은 손의 마지막 좌표 / 안 잡히기 시작한 시각 */
     var scrollAt = 0, scrollTgt = null;     /* 스크롤로 들어온 대상 */
     var hidPos = null;                      /* 숨기기 직전 커서 위치(다시 나타날 때 '손이 크게 움직였는지') */
 
@@ -125,9 +133,19 @@
       if (lw) hand.L = { w: lw, f: li || lw };
       if (rw) hand.R = { w: rw, f: ri || rw };
       var now = performance.now();
-      if (!hand.L && !hand.R) { picked = null; return null; }
+      if (!hand.L && !hand.R) { picked = null; lastHand = null; lostAt = 0; return null; }
 
       var cur = (picked && hand[picked]) ? hand[picked] : null;
+      if (picked && cur) { lastHand = cur; lostAt = 0; }
+      else if (picked) { if (!lostAt) lostAt = now; }
+
+      /* 잡은 손이 잠깐(180ms 이내) 안 잡혀도 곧바로 반대쪽(아래) 손으로 점프하지 않고
+         마지막 좌표를 잠깐 유지 → 구석에서 1~2프레임 가려질 때 커서가 튀며
+         띠(region)를 벗어나 hide() 되는 깜박임·버벅임 방지 */
+      if (!cur && picked && lastHand && lostAt && now - lostAt <= graceMs) {
+        return { w: lastHand.w, f: lastHand.f };
+      }
+
       if (!cur) {
         /* 새로 고르기: 화면 위쪽(=카메라 앞에서 더 높이 든) 손 */
         var best = null, bk = null;
@@ -135,13 +153,16 @@
           if (!hand.hasOwnProperty(k)) continue;
           if (!best || hand[k].f.y < best.f.y) { best = hand[k]; bk = k; }
         }
-        picked = bk; pickedAt = now;
+        picked = bk; pickedAt = now; lastHand = best; lostAt = 0;
         return best;
       }
       var other = hand[picked === 'L' ? 'R' : 'L'];
+      /* 손을 위로 쭉 들었을 때(예: 허브 위 🏠 를 고르려고)는 500ms 를 기다리지 않고
+         바로 그 손으로 — 아래에 있던 손(.45 아래)이 위로 올라온 손(.35 위)으로 교체 */
+      var top = !!other && cur.f.y > fastLow && other.f.y < fastHigh;
       /* 잡은 손을 유지하다가, 잠금 시간이 지나고 다른 손이 확실히(0.12) 더 높을 때만 교체 */
-      if (other && now - pickedAt >= holdMs && other.f.y < cur.f.y - switchDy) {
-        picked = picked === 'L' ? 'R' : 'L'; pickedAt = now;
+      if (other && (top || now - pickedAt >= holdMs) && other.f.y < cur.f.y - switchDy) {
+        picked = picked === 'L' ? 'R' : 'L'; pickedAt = now; lastHand = other; lostAt = 0;
         return other;
       }
       return cur;
@@ -174,6 +195,7 @@
       scrollAt = 0; scrollTgt = null;
       inRegion = false;
       picked = null;                                 /* 다시 나타날 때 그 순간 가장 높은 손으로 새로 고름 */
+      lastHand = null; lostAt = 0;
       first = true;                                  /* 다시 나타날 때 손 위치로 바로 */
       lastT = 0;
     }
@@ -264,7 +286,7 @@
       var n = hitTest(x, y);
       if (n !== target) {
         /* 커서가 새로 나타난 바로 그 자리에 버튼이 있어도 저절로 눌리지 않게:
-           바깥에 있다가 '손을 움직여' 들어온 대상만 1.3초를 셈. 스크롤 중이면 제외.
+           바깥에 있다가 '손을 움직여' 들어온 대상만 2.2초를 셈. 스크롤 중이면 제외.
            다만 숨은 뒤 손을 크게 옮겨 와 다시 나타났으면 움직여 들어온 것으로 인정. */
         var came = moved || (fresh && jump > 36);
         var entering = !!n && came && !scr && (!fresh || jump > 36);
@@ -272,7 +294,7 @@
         else { scrollAt = 0; scrollTgt = null; }
         target = n; t0 = ts; locked = false; armed = entering;
       } else if (n && !armed && !locked && scrollAt && !scr && n === scrollTgt && ts - scrollAt > ARM_DELAY) {
-        /* 자동 스크롤이 멈춘 뒤 같은 자리에 손을 두고 있으면 그때부터 다시 1.3초를 셈 */
+        /* 자동 스크롤이 멈춘 뒤 같은 자리에 손을 두고 있으면 그때부터 다시 2.2초를 셈 */
         armed = true; t0 = ts;
       }
       seen = true;
@@ -314,5 +336,5 @@
     };
   }
 
-  window.HandCursor = { attach: attach, DWELL: 1300 };
+  window.HandCursor = { attach: attach, DWELL: 2200 };
 })();

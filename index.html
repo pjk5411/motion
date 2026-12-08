@@ -124,7 +124,7 @@ body.hf-on #home svg{width:23px;height:23px}
       <span class="ic">🖐️</span>
       <span class="tx"><b>핸즈프리 카메라 켜기</b><small>한 번만 눌러 두면 게임을 열고 닫아도 카메라가 계속 켜져 있어요</small></span>
     </button>
-    <p class="hfnote" id="hfNote">손을 화면 위에 <b>1.3초</b> 세우면 그 버튼이 눌려요. 허브에서는 손을 <b>위·아래 끝</b>에 두면 화면이 넘어가고, 게임 안에서는 손을 위로 올려 <b>🏠</b>에서 1.3초 멈추면 나와요.</p>
+    <p class="hfnote" id="hfNote">손을 화면 위에 <b>2.2초</b> 세우면 그 버튼이 눌려요. 허브에서는 손을 <b>위·아래 끝</b>에 두면 화면이 넘어가고, 게임 안에서는 손을 위로 올려 <b>🏠</b>에서 2.2초 멈추면 나와요.</p>
 <div class="grid">
       <button class="tile" style="--c:#00e5ff" data-g="volleyball"><span class="no">01</span>
         <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="58" rx="19" ry="4.5" fill="rgba(0,0,0,.5)"/><circle cx="32" cy="30" r="25" fill="url(#gvb)"/><path d="M8 25c15 0 26 6 30 19M56 23c-13 0-21-6-25-19M19 52c0-15 9-26 24-32" fill="none" stroke="#17749f" stroke-width="2" stroke-linecap="round" opacity=".7"/><ellipse cx="23" cy="17" rx="8" ry="4.5" fill="#fff" opacity=".75" transform="rotate(-32 23 17)"/></svg></div>
@@ -292,7 +292,7 @@ async function hfToggle() {
     const un = __MG_HOST__.subscribe(() => {
       if (said) return;
       said = true;
-      toast('몸 인식 완료! 손을 화면 위에 1.3초 세워 보세요');
+      toast('몸 인식 완료! 손을 화면 위에 2.2초 세워 보세요');
       un();
     });
     toast('카메라를 켰어요. 이제 손으로 게임을 골라 보세요');
@@ -367,7 +367,7 @@ const HC = window.HandCursor ? HandCursor.attach({
   scrolling: () => scDir !== 0 || performance.now() - scAt < 420,
   onStep: handScroll,
   gain: GAIN,
-  dwell: 1300
+  dwell: 2200
 }) : null;
 
 hfPaint();

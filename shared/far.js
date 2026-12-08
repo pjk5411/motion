@@ -1,6 +1,7 @@
 /* 멀리서 보기: 게임을 시작한 뒤(첫 화면과 결과 화면이 아닐 때)에는 글자와 숫자를 크게 보여 줍니다.
    폰을 세워 두고 뒤로 물러서서 해도 시원시원하게 읽히도록 html 에 class="far" 를 붙였다 뗍니다.
-   결과 화면은 한 화면에 다 보이도록 크게 키우지 않고, 그래도 넘치면 통째로 줄여서 맞춥니다. */
+   결과 화면은 한 화면에 다 보이도록 크게 키우지 않고, 그래도 넘치면 통째로 줄여서 맞춥니다.
+   플레이 중(html.far)에는 화면이 꺼지지 않게 ScreenWake 로 화면을 잡아 둡니다. */
 (function () {
   var st = document.createElement('style');
   st.textContent =
@@ -29,7 +30,18 @@
   function sync() {
     var onStart = shown(document.getElementById('start')) || !document.getElementById('start');
     var onResult = ['result', 'overScreen', 'turnScreen'].some(function (id) { return shown(document.getElementById(id)); });
-    document.documentElement.classList.toggle('far', !onStart && !onResult);
+    var far = !onStart && !onResult;
+    document.documentElement.classList.toggle('far', far);
+    wake(far);
+  }
+  /* 플레이 중에는 화면이 꺼지지 않게 (공용 ScreenWake — 없으면 그냥 넘어감) */
+  var wasFar = null;
+  function wake(on) {
+    if (on === wasFar) return;
+    wasFar = on;
+    var w = window.ScreenWake;
+    if (!w) return;
+    try { on ? w.on('game') : w.off('game'); } catch (e) {}
   }
   /* 결과 패널이 화면보다 크면 통째로 줄여서 한 화면에 다 보이게 */
   function fit() {

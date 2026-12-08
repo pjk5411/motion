@@ -46,6 +46,6 @@
     active: uiOpen,
     target: 'button, a.btn, [data-feedback]',
     gain: [1.5, 1.55],
-    dwell: 1300
+    dwell: 2200
   });
 })();

@@ -21,6 +21,73 @@
 (function () {
   'use strict';
 
+  /* ==================================================================
+     화면 안 꺼짐 (Screen Wake Lock)
+     ------------------------------------------------------------------
+     몸으로만 노는 게임은 화면을 터치하지 않아서 폰이 '사용 안 함'으로 보고
+     화면을 꺼 버립니다. 핸즈프리 카메라가 켜져 있는 동안('hf'), 게임을
+     플레이하는 동안('game')에는 화면이 꺼지지 않게 잡아 둡니다.
+
+       ScreenWake.on('hf') / ScreenWake.off('hf')
+       ScreenWake.held()   → 지금 잡혀 있는지
+
+     · 여러 곳에서 함께 잡아도(on 여러 번) 한 번만 요청하고, 모두 off 일 때 풉니다.
+     · 미지원 브라우저·거부·권한 없음은 try/catch 로 조용히 넘어갑니다(예외 없음).
+     · 화면이 가려지면 브라우저가 자동으로 풀므로, 다시 보일 때(visibilitychange)
+       스스로 다시 잡습니다.
+     ================================================================== */
+  var WAKE = window.ScreenWake = window.ScreenWake || (function () {
+    var nav = window.navigator || {};
+    var api = nav.wakeLock || null;
+    var supported = !!(api && typeof api.request === 'function');
+    var owners = {}, sentinel = null, pending = false;
+
+    function want() {
+      for (var k in owners) { if (owners.hasOwnProperty(k)) return true; }
+      return false;
+    }
+    function visible() { return document.visibilityState !== 'hidden'; }
+
+    function grab() {
+      if (!supported || !want() || sentinel || pending || !visible()) return;
+      pending = true;
+      var p;
+      try { p = api.request('screen'); } catch (e) { pending = false; return; }
+      if (!p || typeof p.then !== 'function') { pending = false; return; }
+      p.then(function (s) {
+        pending = false;
+        if (!s || typeof s.release !== 'function') return;
+        if (!want() || !visible()) { try { s.release(); } catch (e) {} return; }
+        sentinel = s;
+        try {
+          s.addEventListener('release', function () {
+            if (sentinel === s) sentinel = null;      /* 화면 가림 등으로 풀림 → 다시 보일 때 재요청 */
+          });
+        } catch (e) {}
+      }).catch(function () { pending = false; });      /* 미지원·거부 — 조용히 */
+    }
+
+    function drop() {
+      var s = sentinel; sentinel = null;
+      if (!s) return;
+      try { s.release(); } catch (e) {}
+    }
+
+    try {
+      document.addEventListener('visibilitychange', function () {
+        if (want() && visible()) grab();
+      });
+    } catch (e) {}
+
+    return {
+      supported: supported,
+      on: function (owner) { owners[owner || 'default'] = 1; grab(); },
+      off: function (owner) { delete owners[owner || 'default']; if (!want()) drop(); },
+      held: function () { return !!sentinel; },
+      wanted: want
+    };
+  })();
+
   var VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
   var WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
   var MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
@@ -107,6 +174,7 @@
     HOST.active = false;
     HOST.latestPose = [];
     lastVT = -1;
+    try { WAKE.off('hf'); } catch (e) {}             /* 핸즈프리 해제 → 화면 안 꺼짐도 해제 */
   }
 
   function tick() {
@@ -183,6 +251,7 @@
 
     HOST.video = v;
     HOST.active = true;                                 /* 영상부터 바로 공유 (게임은 첫 프레임부터 그림) */
+    try { WAKE.on('hf'); } catch (e) {}                  /* 카메라가 켜져 있는 동안 화면 안 꺼짐 */
     raf = requestAnimationFrame(tick);
 
     try {
