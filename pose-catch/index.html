@@ -6,11 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>포즈 따라잡기</title>
 <script src="../shared/embed.js"></script>
+<script src="../shared/exit.js"></script>
+<script src="../shared/prep.js"></script>
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
 <script src="../shared/tutorial.js"></script>
 <script src="../shared/feedback.js"></script>
-<link rel="stylesheet" href="../shared/game-common.css?v=4">
+<link rel="stylesheet" href="../shared/game-common.css?v=5">
 <style>
 /* ===== 포즈 따라잡기 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
@@ -30,7 +32,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #game.on{display:grid}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-width:0;flex-wrap:nowrap}
 #game.pv .cardstrip{visibility:hidden}
-.cardstrip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6rem;padding:.5rem .8rem;min-width:0}
+.cardstrip{display:grid;margin-right:calc(112px + .4rem);grid-template-columns:auto 1fr auto;align-items:center;gap:.6rem;padding:.5rem .8rem;min-width:0}
 .ce{font-size:3rem;line-height:1;filter:drop-shadow(0 0 .5rem rgba(63,214,255,.5))}
 .ctext{min-width:0;text-align:left}
 #cN{font-size:1.8rem;font-weight:900;color:#fff;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -115,10 +117,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 
 <!-- 게임 -->
 <section id="game" class="screen">
-  <header class="topbar">
+  <header class="topbar hud-reserved">
     <div class="hud-box glass"><small>SCORE</small><b id="hudScore">0</b></div>
     <div class="hud-box glass"><small>STAGE</small><b id="roundNum">1/10</b></div>
-    <button id="btnExit" class="hidden">✕</button>
   </header>
 
   <div class="cardstrip glass">
@@ -140,10 +141,15 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <div id="players"></div>
   </footer>
   <div class="corner">
-    <button class="ibtn" id="btnPause" aria-label="일시정지"></button>
     <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
     <button class="ibtn" id="btnSound" aria-label="효과음"></button>
     <button class="ibtn" id="btnFull" aria-label="전체화면"></button>
+  </div>
+
+  <!-- 게임 중 우상단: 멈춤 · 나가기 (12개 게임 같은 자리) -->
+  <div class="gctl" id="gctl">
+    <button class="gbtn" id="btnPause" aria-label="멈춤">⏸ 멈춤</button>
+    <button class="gbtn exit" id="btnExit" aria-label="나가기">✕ 나가기</button>
   </div>
 </section>
 
@@ -153,7 +159,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <h2>잠깐 멈춤 ⏸</h2>
     <div class="row">
       <button class="btn" id="resumeBtn">▶ 계속하기</button>
-      <button class="btn ghost" id="quitBtn">게임 나가기</button>
+      <button class="btn ghost" id="quitBtn">🏠 나가기</button>
     </div>
   </div>
 </div>
@@ -166,7 +172,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <div class="row">
       <button class="btn" id="againBtn">다시 하기</button>
       <button class="btn ghost" id="shareBtn">📸 결과 저장</button>
-      <button class="btn ghost" id="menuBtn">처음으로</button>
+      <button class="btn ghost" id="menuBtn">🏠 나가기</button>
     </div>
     <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=%ED%8F%AC%EC%A6%88%20%EB%94%B0%EB%9D%BC%EC%9E%A1%EA%B8%B0" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
   </div>
@@ -385,25 +391,26 @@ async function ensureCamera() {
   let host = window.MGSource ? MGSource.get() : null;
   if (host) {
     HOSTED = true; video = host.video;
-    if (!host.detectorReady && host.whenReady) { try { await host.whenReady(36000); } catch (e) {} }
-    host = (window.MGSource && MGSource.get()) || null;
+    /* 허브 인식기가 아직 준비 중이면 잠깐만 기다림 — 오래 걸리면 게임이 직접 준비 */
+    if (!host.detectorReady && host.whenReady) {
+      let hubReady = false;
+      try { hubReady = await host.whenReady(12000); } catch (e) {}
+      host = hubReady ? ((window.MGSource && MGSource.get()) || null) : null;
+    }
     if (host) {
-      if (!video.videoWidth) await new Promise(r => {
-        let done = false;
-        const go = () => { if (!done) { done = true; r(); } };
-        try { video.addEventListener('loadeddata', go, {once: true}); } catch (e) {}
-        setTimeout(go, 1500);
-      });
+      video = host.video;
+      await MGSafe.meta(video, 1500);
       return;
     }
+    HOSTED = false;
   }
   HOSTED = false; video = ownVideo;
   if (!stream) {
     stream = await MGSource.camera({ facing: facing });
     video.srcObject = stream;
   }
-  await video.play();
-  if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+  await MGSafe.play(video, 6000);
+  await MGSafe.meta(video, 4000);
 }
 async function ensureModel(n) {
   if (HOSTED) return;            /* 허브가 이미 몸 인식을 돌리고 있음 */
@@ -595,10 +602,18 @@ function calibTick(now) {
 async function enterCalib() {
   show('calib');
   calibHold = 0; calibLatched = false;
-  $('#readyMsg').textContent = '카메라와 인식 모델을 준비하고 있어요…';
+  MGSafe.say('카메라를 켜고 있어요…');
+  clearTimeout(window.__prepHint);
+  window.__prepHint = setTimeout(() => {
+    const c = document.getElementById('calib');
+    if (c && c.classList.contains('on')) MGSafe.say('카메라 권한 창이 뜨면 [허용]을 눌러 주세요');
+  }, 9000);
   try {
     await ensureCamera();
-    await MGSource.timeout(ensureModel(mode), 40000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 해 주세요.');
+    clearTimeout(window.__prepHint);
+    MGSafe.say('몸 인식 모델을 불러오고 있어요… (처음엔 10~20초 걸려요)');
+    await MGSource.timeout(ensureModel(mode), 30000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    clearTimeout(window.__prepHint);
   } catch (e) {
     console.error(e);
     $('#readyMsg').textContent = (window.MGSource && MGSource.errText) ? MGSource.errText(e) : '카메라나 인식 모델을 불러오지 못했어요. 카메라 권한과 인터넷 연결을 확인해 주세요.';
@@ -840,10 +855,11 @@ function leaveGame() {
   Tutorial.unskip(); stopMusic();
   $('#pauseOverlay').classList.add('hidden');
   $('#game').classList.remove('on');
+  if (window.MGExit) { MGExit(() => { stopCam(); show('start'); refreshStartUI(); }); return; }
   stopCam(); show('start'); refreshStartUI();
 }
 $('#quitBtn').onclick = leaveGame;
-$('#btnExit').onclick = leaveGame;
+$('#btnExit').onclick = leaveGame;           /* 게임 중 우상단 ✕ 나가기 — 한 번에 나감 */
 
 /* ---------- 칭호 (칭찬 위주) ---------- */
 function computeTitles() {
@@ -887,7 +903,7 @@ function finish() {
   saveRecord(P);
 }
 $('#againBtn').onclick = () => { $('#result').style.display = 'none'; if (running && landmarker) startGame(); else enterCalib(); };
-$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; stopCam(); show('start'); refreshStartUI(); };
+$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; if (window.MGExit) { MGExit(() => { stopCam(); show('start'); refreshStartUI(); }); return; } stopCam(); show('start'); refreshStartUI(); };
 
 function shareCard(P) {
   const c = document.createElement('canvas');

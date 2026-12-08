@@ -6,10 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>BODY CHAOS (바디 카오스)</title>
 <script src="../shared/embed.js"></script>
+<script src="../shared/exit.js"></script>
+<script src="../shared/prep.js"></script>
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
 <script src="../shared/tutorial.js"></script>
-<link rel="stylesheet" href="../shared/game-common.css?v=4">
+<link rel="stylesheet" href="../shared/game-common.css?v=5">
 <style>
 /* ===== BODY CHAOS 전용 배치 (색·버튼·패널·HUD 박스는 shared/game-common.css) ===== */
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
@@ -40,6 +42,9 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #game.on{display:block}
 #hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.35rem;z-index:5;pointer-events:none}
 #hudtop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.35rem;align-items:start}
+/* 우상단 멈춤·나가기 자리를 비켜 줄 때: 하트와 콤보를 한 줄에 */
+.hud-reserved #hudtop .hearts{grid-column:1/2!important;grid-row:2!important;justify-self:start!important}
+.hud-reserved #hudtop .hud-box:last-child{grid-column:2/3!important;grid-row:2!important}
 #hud .hud-box{min-width:0;padding:.2rem .35rem}
 #hud .hud-box b{font-size:1.5rem}
 #hud .hud-box small{font-size:.72rem;letter-spacing:.08em}
@@ -127,7 +132,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 
 <!-- 게임 -->
 <section id="game">
-  <div id="hud">
+  <div id="hud" class="hud-reserved">
     <div id="hudtop">
       <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
       <div class="hearts glass" id="hHearts"></div>
@@ -142,10 +147,15 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div id="note" class="glass"></div>
   <div id="lost" class="glass"></div>
   <div class="corner">
-    <button class="ibtn" id="btnPause" aria-label="멈춤"></button>
     <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
     <button class="ibtn" id="btnSound" aria-label="효과음"></button>
     <button class="ibtn" id="btnFull" aria-label="전체화면"></button>
+  </div>
+
+  <!-- 게임 중 우상단: 멈춤 · 나가기 (12개 게임 같은 자리) -->
+  <div class="gctl" id="gctl">
+    <button class="gbtn" id="btnPause" aria-label="멈춤">⏸ 멈춤</button>
+    <button class="gbtn exit" id="btnExit" aria-label="나가기">✕ 나가기</button>
   </div>
 </section>
 
@@ -154,8 +164,8 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div class="panel glass">
     <h2>잠깐 멈춤</h2>
     <div class="row">
-      <button class="btn" id="resumeBtn">계속하기</button>
-      <button class="btn ghost" id="quitBtn">게임 나가기</button>
+      <button class="btn" id="resumeBtn">▶ 계속하기</button>
+      <button class="btn ghost" id="quitBtn">🏠 나가기</button>
     </div>
   </div>
 </div>
@@ -181,7 +191,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <div id="resMsg"></div>
     <div class="row">
       <button class="btn" id="againBtn">다시 하기</button>
-      <button class="btn ghost" id="menuBtn">처음으로</button>
+      <button class="btn ghost" id="menuBtn">🏠 나가기</button>
     </div>
     <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=BODY%20CHAOS%20(%EB%B0%94%EB%94%94%20%EC%B9%B4%EC%98%A4%EC%8A%A4)" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
   </div>
@@ -477,25 +487,26 @@ async function ensureCamera() {
   let host = window.MGSource ? MGSource.get() : null;
   if (host) {
     HOSTED = true; video = host.video;
-    if (!host.detectorReady && host.whenReady) { try { await host.whenReady(36000); } catch (e) {} }
-    host = (window.MGSource && MGSource.get()) || null;
+    /* 허브 인식기가 아직 준비 중이면 잠깐만 기다림 — 오래 걸리면 게임이 직접 준비 */
+    if (!host.detectorReady && host.whenReady) {
+      let hubReady = false;
+      try { hubReady = await host.whenReady(12000); } catch (e) {}
+      host = hubReady ? ((window.MGSource && MGSource.get()) || null) : null;
+    }
     if (host) {
-      if (!video.videoWidth) await new Promise(r => {
-        let done = false;
-        const go = () => { if (!done) { done = true; r(); } };
-        try { video.addEventListener('loadeddata', go, {once: true}); } catch (e) {}
-        setTimeout(go, 1500);
-      });
+      video = host.video;
+      await MGSafe.meta(video, 1500);
       return;
     }
+    HOSTED = false;
   }
   HOSTED = false; video = ownVideo;
   if (!stream) {
     stream = await MGSource.camera({ facing: facing });
     video.srcObject = stream;
   }
-  await video.play();
-  if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+  await MGSafe.play(video, 6000);
+  await MGSafe.meta(video, 4000);
 }
 async function ensureModel() {
   if (HOSTED) return;            /* 허브가 이미 몸 인식을 돌리고 있음 */
@@ -1010,9 +1021,20 @@ function frame(now_MS, my) {
 /* ---------- 준비 화면 ---------- */
 async function openCalib() {
   show('calib');
-  $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
+  MGSafe.say('카메라를 켜고 있어요…');
+  clearTimeout(window.__prepHint);
+  window.__prepHint = setTimeout(() => {
+    const c = document.getElementById('calib');
+    if (c && c.classList.contains('on')) MGSafe.say('카메라 권한 창이 뜨면 [허용]을 눌러 주세요');
+  }, 9000);
   cdOn = false; readySince_MS = 0; base = null; sm = {}; seenAt = {};
-  try { await ensureCamera(); await MGSource.timeout(ensureModel(), 40000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 해 주세요.'); }
+  try {
+    await ensureCamera();
+    clearTimeout(window.__prepHint);
+    MGSafe.say('몸 인식 모델을 불러오고 있어요… (처음엔 10~20초 걸려요)');
+    await MGSource.timeout(ensureModel(), 30000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    clearTimeout(window.__prepHint);
+  }
   catch (e) {
     toast((e && window.MGSource && MGSource.errText) ? MGSource.errText(e) : ((e && e.message) || '카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.'));
     stopCam(); show('start'); showRecord(); return;
@@ -1149,6 +1171,7 @@ function resumeGame() {
 function quitGame() {
   Tutorial.unskip(); g.state = 'idle'; g.mission = null; GS.stopMusic();
   $('#pauseOverlay').classList.add('hidden'); $('#lost').classList.remove('on');
+  if (window.MGExit) { MGExit(() => { stopCam(); show('start'); showRecord(); }); return; }
   stopCam(); show('start'); showRecord();
 }
 const gradeOf = s => GRADES.find(r => s >= r[0]);
@@ -1365,8 +1388,9 @@ $('#calibBack').onclick = () => { stopCam(); show('start'); showRecord(); };
 $('#btnPause').onclick = pauseGame;
 $('#resumeBtn').onclick = resumeGame;
 $('#quitBtn').onclick = quitGame;
+$('#btnExit').onclick = quitGame;          /* 게임 중 우상단 ✕ 나가기 — 한 번에 나감 */
 $('#againBtn').onclick = () => { $('#result').style.display = 'none'; openCalib(); };
-$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; stopCam(); show('start'); showRecord(); };
+$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; if (window.MGExit) { MGExit(() => { stopCam(); show('start'); showRecord(); }); return; } stopCam(); show('start'); showRecord(); };
 $('#btnFit').onclick = () => {
   fit = fit === 'contain' ? 'cover' : 'contain'; paintFit(); base = null;
   toast(fit === 'contain' ? '전신이 다 보여요' : '화면을 꽉 채워서 크게 봐요');

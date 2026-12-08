@@ -6,10 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>K-잔소리 쳐내기</title>
 <script src="../shared/embed.js"></script>
+<script src="../shared/exit.js"></script>
+<script src="../shared/prep.js"></script>
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
 <script src="../shared/tutorial.js"></script>
-<link rel="stylesheet" href="../shared/game-common.css?v=4">
+<link rel="stylesheet" href="../shared/game-common.css?v=5">
 <style>
 /* ===== K-잔소리 쳐내기 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
@@ -96,7 +98,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <button class="btn" id="goBtn">시작하기</button>
     <button class="resetlink" id="resetBtn">기록 지우기</button>
     <p class="record" id="record"></p>
-    <p class="howto">빨간 잔소리는 쳐내고, 초록 복은 받고, 보라 보스는 3번 쳐요</p>
+    <p class="howto">글자를 읽고 잔소리는 쳐내고, 칭찬·복은 받아요 · 처음 10초만 색 힌트 · 보스는 크게 3번</p>
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>
@@ -121,7 +123,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 
 <!-- 게임 -->
 <section id="game">
-  <div id="hud">
+  <div id="hud" class="hud-reserved">
     <div class="hudrow">
       <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
       <div class="hud-box glass"><small>STAGE</small><b id="hStage">1/3</b></div>
@@ -131,14 +133,19 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
       <div class="tbar"><i id="tFill"></i></div>
       <b id="tSec">30</b>
     </div>
-    <p class="guide">빨강 쳐내기 · 초록 받기 · 보라 3번</p>
+    <p class="guide">잔소리 쳐내기 · 복은 받기 · 보스 3번</p>
   </div>
   <div id="banner" class="glass"></div>
   <div class="corner">
-    <button class="ibtn" id="btnPause" aria-label="멈춤"></button>
     <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
     <button class="ibtn" id="btnSound" aria-label="효과음"></button>
     <button class="ibtn" id="btnFull" aria-label="전체화면"></button>
+  </div>
+
+  <!-- 게임 중 우상단: 멈춤 · 나가기 (12개 게임 같은 자리) -->
+  <div class="gctl" id="gctl">
+    <button class="gbtn" id="btnPause" aria-label="멈춤">⏸ 멈춤</button>
+    <button class="gbtn exit" id="btnExit" aria-label="나가기">✕ 나가기</button>
   </div>
 </section>
 
@@ -147,8 +154,8 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   <div class="panel glass">
     <h2>잠깐 멈춤</h2>
     <div class="row">
-      <button class="btn" id="resumeBtn">계속하기</button>
-      <button class="btn ghost" id="quitBtn">게임 나가기</button>
+      <button class="btn" id="resumeBtn">▶ 계속하기</button>
+      <button class="btn ghost" id="quitBtn">🏠 나가기</button>
     </div>
   </div>
 </div>
@@ -170,7 +177,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <div id="resMsg"></div>
     <div class="row">
       <button class="btn" id="againBtn">다시 하기</button>
-      <button class="btn ghost" id="menuBtn">처음으로</button>
+      <button class="btn ghost" id="menuBtn">🏠 나가기</button>
     </div>
     <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=K-%EC%9E%94%EC%86%8C%EB%A6%AC%20%EC%B3%90%EB%82%B4%EA%B8%B0" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
   </div>
@@ -235,11 +242,11 @@ const BOSS_HP = 3;              // 보스는 3번 쳐야 격파
 const BOSS_GAP = .3;            // 보스는 한 번 치고 나서 0.3초 뒤부터 다음 타격이 셈 (한 번 휘두르는 게 3번으로 세지 않게)
 const KICK_PENALTY = 50;        // 복을 걷어차면 -50점
 const SMASH_PTS = 50, HAPPY_PTS = 100, BOSS_PTS = 300;   // 쳐내기 / 받기 / 보스 점수 (쳐내기는 콤보 보너스 +5점씩, 최대 +45)
-const NAG_TIME = [6, 5.2, 4.5];   // 잔소리가 나타나서 캐릭터에 닿기까지 걸리는 시간(초) - 단계별
-const HAPPY_TIME = 5.5, BOSS_TIME = 9;
+const NAG_TIME = [7.6, 6.6, 5.8];  // 잔소리가 나타나서 캐릭터에 닿기까지 걸리는 시간(초) - 글자를 읽을 여유를 두고 단계별로만 조금 빠르게
+const HAPPY_TIME = 7.2, BOSS_TIME = 10.5;
 const SPAWN_GAP = [1.7, 1.35, 1.1]; // 말풍선 나오는 간격(초) - 단계별
 const HAPPY_RATE = .22;         // 새로 나오는 말풍선 중 행복 말풍선 비율
-const BOSS_AT = [PHASE_SEC, PHASE_SEC * 2];   // 보스 등장 시각(초): 10초, 20초 (9초 걸려 도착하므로 30초 전에 끝남)
+const BOSS_AT = [8.5, 18.5];                  // 보스 등장 시각(초) — 10.5초 걸려 도착하므로 30초 전에 끝남
 const NS = 0, LS = 11, RS = 12, LE = 13, RE = 14, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26, LA = 27, RA = 28;
 const NEED = [LS, RS, LW, RW];                         /* 필수 관절: 어깨 2 + 손목 2 */
 const OPT = [NS, LE, RE, LH, RH, LK, RK, LA, RA];      /* 선택 관절: 머리(점)·팔꿈치·엉덩이·무릎·발목. 안 보여도 게임은 계속됨(그리기만 함) */
@@ -444,25 +451,26 @@ async function ensureCamera() {
   let host = window.MGSource ? MGSource.get() : null;
   if (host) {
     HOSTED = true; video = host.video;
-    if (!host.detectorReady && host.whenReady) { try { await host.whenReady(36000); } catch (e) {} }
-    host = (window.MGSource && MGSource.get()) || null;
+    /* 허브 인식기가 아직 준비 중이면 잠깐만 기다림 — 오래 걸리면 게임이 직접 준비 */
+    if (!host.detectorReady && host.whenReady) {
+      let hubReady = false;
+      try { hubReady = await host.whenReady(12000); } catch (e) {}
+      host = hubReady ? ((window.MGSource && MGSource.get()) || null) : null;
+    }
     if (host) {
-      if (!video.videoWidth) await new Promise(r => {
-        let done = false;
-        const go = () => { if (!done) { done = true; r(); } };
-        try { video.addEventListener('loadeddata', go, {once: true}); } catch (e) {}
-        setTimeout(go, 1500);
-      });
+      video = host.video;
+      await MGSafe.meta(video, 1500);
       return;
     }
+    HOSTED = false;
   }
   HOSTED = false; video = ownVideo;
   if (!stream) {
     stream = await MGSource.camera({ facing: facing });
     video.srcObject = stream;
   }
-  await video.play();
-  if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+  await MGSafe.play(video, 6000);
+  await MGSafe.meta(video, 4000);
 }
 async function ensureModel() {
   if (HOSTED) return;            /* 허브가 이미 몸 인식을 돌리고 있음 */
@@ -520,7 +528,7 @@ function updateBody(dt) {
     B.cx += (sx - B.cx) * .3 || 0; B.cy += (ty - B.cy) * .3 || 0;
     if (!B.init) { B.cx = sx; B.cy = ty; B.init = true; }
   } else if (!B.init) { B.cx = innerWidth / 2; B.cy = innerHeight * .45; }
-  B.r = clamp(B.sw * .36, 28, 62);   /* '나' 원 크기: 작게 (폰에서 너무 빨리 닿지 않도록) */
+  B.r = clamp(MGScale.px(26), 18, 64);   /* '나' 원: 폰 약 26px, 태블릿은 같은 화면 비율(짧은 변 기준) */
   /* 게임에서 쓰는 "내 위치"(B.cx, B.ty): 얼굴이 위쪽 HUD 아래로 가려지면 HUD 바로 아래로 내려서, 말풍선이 항상 보이는 곳에 도착하게 함 */
   const [pt, pb] = playfield();
   B.top = pt;
@@ -605,15 +613,20 @@ function rrect(x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-const STYLE = {   /* 말풍선 색: 잔소리(빨강/주황), 행복(초록/금색), 보스(보라) */
+const STYLE = {   /* 말풍선 색: 처음 10초·연습에서만 쓰는 힌트 색 */
   nagR:  {a: '#ff5a5f', b: '#d6283a', text: '#fff', ol: '#4a0610'},
   nagO:  {a: '#ffa13d', b: '#e5651a', text: '#fff', ol: '#4a2000'},
   happyG:{a: '#8cf59a', b: '#2fbf5a', text: '#06280f', ol: null},
   happyY:{a: '#ffe27a', b: '#e9b21c', text: '#3a2a00', ol: null},
   boss:  {a: '#b98bff', b: '#6b2fd1', text: '#fff', ol: '#1c0848'}
 };
+const HINT_SEC = 10;              /* 이 시간까지만 색으로 알려 줌 (그 뒤엔 글자를 읽고 판단) */
+const NEUTRAL = {a: '#2b3950', b: '#141e2e', text: '#ffffff', ol: '#070d18'};   /* 힌트 없는 공통 색: 다크 슬레이트 + 흰 글씨 */
+/* 지금 색 힌트를 보여 줄 때인가 (연습 모드이거나 게임 시작 10초 안) */
+function hintNow() { return g.state === 'prac' || (screen === 'calib') || !(g.t >= HINT_SEC); }
+function styleOf(b) { return b.hint === false ? NEUTRAL : STYLE[b.style]; }
 function drawBubble(b) {
-  const L = layoutBubble(b), S = STYLE[b.style], w = L.w, h = L.h, boss = b.kind === 'boss';
+  const L = layoutBubble(b), S = styleOf(b), w = L.w, h = L.h, boss = b.kind === 'boss';
   if (b.gone) return;
   const alpha = clamp(b.age / .25, 0, 1) * (b.fade != null ? 1 - b.fade : 1);
   if (alpha <= 0) return;
@@ -635,7 +648,7 @@ function drawBubble(b) {
   const gr = ctx.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, S.a); gr.addColorStop(1, S.b);
   ctx.fillStyle = gr; ctx.fill();
   ctx.lineWidth = boss ? 6 : 4; ctx.strokeStyle = b.kind === 'happy' ? '#fff' : '#05071a'; ctx.stroke();
-  if (b.kind === 'happy') { ctx.lineWidth = 2; ctx.strokeStyle = '#05071a'; rrect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, Math.min(h * .32, 26) + 3); ctx.stroke(); }
+  if (b.kind === 'happy' && b.hint !== false) { ctx.lineWidth = 2; ctx.strokeStyle = '#05071a'; rrect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, Math.min(h * .32, 26) + 3); ctx.stroke(); }
   /* 보스 격파 남은 횟수 (●●○) */
   const top = -h / 2 + L.padY + (boss ? L.fs * .55 : 0);
   if (boss) {
@@ -745,9 +758,20 @@ function frame(now, my) {
 /* ---------- 준비 화면 (다른 게임과 같은 흐름: 몸 확인 → 그대로 있기 → 4초 카운트다운) ---------- */
 async function openCalib() {
   show('calib');
-  $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
+  MGSafe.say('카메라를 켜고 있어요…');
+  clearTimeout(window.__prepHint);
+  window.__prepHint = setTimeout(() => {
+    const c = document.getElementById('calib');
+    if (c && c.classList.contains('on')) MGSafe.say('카메라 권한 창이 뜨면 [허용]을 눌러 주세요');
+  }, 9000);
   cdOn = false; readySince = 0; lastSw = 0; B.init = false;
-  try { await ensureCamera(); await MGSource.timeout(ensureModel(), 40000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 해 주세요.'); }
+  try {
+    await ensureCamera();
+    clearTimeout(window.__prepHint);
+    MGSafe.say('몸 인식 모델을 불러오고 있어요… (처음엔 10~20초 걸려요)');
+    await MGSource.timeout(ensureModel(), 30000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    clearTimeout(window.__prepHint);
+  }
   catch (e) {
     toast((e && window.MGSource && MGSource.errText) ? MGSource.errText(e) : ((e && e.message) || '카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.'));
     stopCam(); show('start'); showRecord(); return;
@@ -792,9 +816,9 @@ function startGame() {
   show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintFull();
   Tutorial.show({
     steps: [
-      {demo: 'nagswat', name: '잔소리 쳐내기', text: '빨강·주황 말풍선이 날아오면 손목을 빠르게 휘둘러 쳐요. 못 막고 나(점선 원)에 닿으면 멘탈이 깎여요'},
-      {demo: 'nagkeep', name: '복은 받기', text: '초록·금색 행복 말풍선은 치지 말고 나한테 오게 두세요. 받으면 멘탈이 올라가요. 쳐내면 감점!'},
-      {demo: 'nagboss', name: '보스 잔소리', text: '크고 느린 보라색 말풍선은 손으로 3번 쳐야 깨져요. 양손을 번갈아 쳐도 좋아요'}
+      {demo: 'nagswat', name: '잔소리 쳐내기', text: '글자를 읽고 잔소리면 손목을 휘둘러 쳐내요. 처음 10초만 색으로 알려 주고, 그 뒤에는 글자로 판단해요. 나(점선 원)에 닿으면 멘탈이 깎여요'},
+      {demo: 'nagkeep', name: '복은 받기', text: '칭찬·복 말풍선은 치지 말고 나한테 오게 두세요. 받으면 멘탈이 올라가요. 쳐내면 감점!'},
+      {demo: 'nagboss', name: '보스 잔소리', text: '크고 느린 보스 말풍선은 손으로 3번 쳐야 깨져요. 색이 아니라 크기와 ●●○ 표시로 구분해요'}
     ],
     onGo: startPractice,
     onSkip: () => { Tutorial.done(TUTO); startRealGame(); }
@@ -805,6 +829,7 @@ function startGame() {
 function makeBubble(kind, text, T, from) {
   const b = {kind, text, T, p: 0, age: 0, ph: rand(0, 6.28), x: 0, y: 0, sx: 0, sy: 0, hp: kind === 'boss' ? BOSS_HP : 1,
              held: [0, 0], lastHit: -9, hurt: 0, pulse: 0, fade: null, done: false, L: null,
+             hint: kind === 'boss' ? false : hintNow(),   /* 보스는 색 힌트 없이 크기·●●○ 로만 구분 */
              style: kind === 'nag' ? (Math.random() < .5 ? 'nagR' : 'nagO') : kind === 'happy' ? (Math.random() < .5 ? 'happyG' : 'happyY') : 'boss'};
   const L = layoutBubble(b), [top, bot] = playfield();
   /* 들어오는 곳: 위 / 왼쪽 / 오른쪽. 이미 있는 말풍선과 너무 가깝지 않은 자리로 몇 번 시도 */
@@ -860,7 +885,7 @@ function arrive(b, practice) {
 }
 function pop(x, y, txt, col) { g.pops.push({x, y, t: 0, col, txt}); }
 function shatter(b, n = 14) {
-  const L = layoutBubble(b), S = STYLE[b.style];
+  const L = layoutBubble(b), S = styleOf(b);
   for (let i = 0; i < n; i++) {
     const a = rand(0, 6.28), sp = rand(120, 420);
     g.shards.push({x: b.x + rand(-L.w / 2, L.w / 2) * .8, y: b.y + rand(-L.h / 2, L.h / 2) * .8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
@@ -927,7 +952,7 @@ function hitBoss(b, now, practice) {
 function kickHappy(b, practice) {
   b.done = true; b.gone = true; shatter(b, 8);
   GS.fail(); flashWarn(); GS.say('복을 걷어찼다!', {gap: 1500});
-  banner('복을 걷어찼다! 초록 말풍선은 치면 안 돼요', 1800);
+  banner('복을 걷어찼다! 칭찬 말풍선은 치면 안 돼요', 1800);
   if (practice) { pop(b.x, b.y, '복을 걷어찼어요! 치면 안 돼요', '#ffd23f'); const P = g.prac; if (P.cur === 'happy') P.res = 'kick'; return; }
   g.kicked++; g.combo = 0; g.score = Math.max(0, g.score - KICK_PENALTY);
   pop(b.x, b.y, `복을 걷어찼다! −${KICK_PENALTY}`, '#ff4d6d'); paintHUD();
@@ -963,12 +988,12 @@ function startRealGame() {
   g = newGame(); bags = newBags();
   g.state = 'play'; g.t = 0;
   paintHUD(); paintFit(); paintSound(); paintFull();
-  GS.say('잔소리를 쳐내요! 초록 복은 받아요');
-  banner('잔소리는 쳐내고 · 초록 복은 받아요!', 2400);
+  GS.say('잔소리를 쳐내요! 복은 받아요');
+  banner('잔소리는 쳐내고 · 복은 받아요!', 2400);
   setPhase(0);
 }
-const PHASE_MSG = ['STAGE 1 · 잔소리를 쳐내요!', 'STAGE 2 · 보스 잔소리 등장! 양손으로 3번', 'STAGE 3 · 마지막! 멘탈을 지켜요'];
-const PHASE_SAY = ['', '2단계, 보스가 나와요', '마지막 단계!'];
+const PHASE_MSG = ['STAGE 1 · 잔소리를 쳐내요!', 'STAGE 2 · 이제 색 힌트 없이 글자로! 보스는 3번', 'STAGE 3 · 마지막! 멘탈을 지켜요'];
+const PHASE_SAY = ['', '2단계, 이제 색 힌트 없이 글자를 읽어요', '마지막 단계!'];
 function setPhase(i) {
   g.phase = i; paintHUD();
   GS.music('nag', i);
@@ -1037,7 +1062,7 @@ function practiceTick(dt) {
       P.cur = kind; P.res = ''; P.t = 0;
       const txt = bags[kind === 'happy' ? 'happy' : kind === 'boss' ? 'boss' : 'nag']();
       makeBubble(kind, txt, kind === 'boss' ? 11 : 6.5, kind === 'happy' ? 'left' : kind === 'boss' ? 'top' : (P.i % 2 ? 'right' : 'top'));
-      const m = {nag: ['빨간 말풍선을 손으로 쳐요!', '잔소리 쳐내요'], happy: ['초록 말풍선은 치지 말고 받아요!', '복은 받아요'], boss: ['보라 보스는 손으로 3번 쳐요!', '보스는 3번 쳐요']}[kind];
+      const m = {nag: ['잔소리 말풍선을 손으로 쳐요!', '잔소리 쳐내요'], happy: ['칭찬 말풍선은 치지 말고 받아요!', '복은 받아요'], boss: ['보스 말풍선은 손으로 3번 쳐요!', '보스는 3번 쳐요']}[kind];
       banner(m[0], 2600); GS.say(m[1]);
     }
   } else {
@@ -1077,6 +1102,7 @@ function resumeGame() {
 function quitGame() {
   Tutorial.unskip(); g.state = 'idle'; g.bubbles = []; GS.stopMusic();
   $('#pauseOverlay').classList.add('hidden');
+  if (window.MGExit) { MGExit(() => { stopCam(); show('start'); showRecord(); }); return; }
   stopCam(); show('start'); showRecord();
 }
 function titleFor(win) {
@@ -1114,8 +1140,9 @@ $('#calibBack').onclick = () => { stopCam(); show('start'); showRecord(); };
 $('#btnPause').onclick = pauseGame;
 $('#resumeBtn').onclick = resumeGame;
 $('#quitBtn').onclick = quitGame;
+$('#btnExit').onclick = quitGame;          /* 게임 중 우상단 ✕ 나가기 — 한 번에 나감 */
 $('#againBtn').onclick = () => { $('#result').style.display = 'none'; openCalib(); };
-$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; stopCam(); show('start'); showRecord(); };
+$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; if (window.MGExit) { MGExit(() => { stopCam(); show('start'); showRecord(); }); return; } stopCam(); show('start'); showRecord(); };
 $('#btnFit').onclick = () => {
   fit = fit === 'contain' ? 'cover' : 'contain'; paintFit();
   toast(fit === 'contain' ? '카메라 화면 전체가 보여요' : '화면을 꽉 채워서 크게 봐요');

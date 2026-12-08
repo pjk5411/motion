@@ -8,7 +8,7 @@
 <title>모션 게임 모음</title>
 <style>
 :root{--cy:#00e5ff;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
-  --chromeh:3rem;              /* 게임 위쪽 얇은 도구 바 높이 (핸즈프리일 때 조금 커짐) */}
+  --chromeh:clamp(72px,13vmin,118px);   /* 게임 위쪽 도구 바 높이 — 🏠 홈을 크게 넣어 넉넉하게 */}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#06080f;color:#e8f2ff;
   font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;user-select:none}
@@ -56,9 +56,7 @@ h1{font-size:30px;letter-spacing:.08em;font-weight:900;color:#fff;text-shadow:0 
   font-size:11.5px;line-height:1.6;color:#c6ffd2;word-break:keep-all;display:none}
 .hfnote.on{display:block}
 .hfnote b{color:#ffd400;font-weight:800}
-body.hf-on{--chromeh:3.35rem}
-body.hf-on #home{width:2.75rem;height:2.75rem}
-body.hf-on #home svg{width:23px;height:23px}
+body.hf-on{--chromeh:clamp(76px,14vmin,124px)}
 /* 공용 카메라 화면: 화면 밖 1px (display:none 이면 일부 브라우저가 추적을 멈춤) */
 #hfPip{position:fixed;left:-10px;top:-10px;width:1px;height:1px;opacity:.01;overflow:hidden;border:0;z-index:-1;display:none;pointer-events:none}
 #hfPip.on{display:block}
@@ -85,15 +83,19 @@ body.hf-on #home svg{width:23px;height:23px}
    → 🏠 버튼이 게임의 HUD·아이콘 버튼과 절대 겹치지 않습니다. */
 #stage{position:fixed;inset:0;display:none;background:#06080f;z-index:20}
 #stage.on{display:block}
-#chrome{position:absolute;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:8px;
-  height:calc(var(--chromeh) + var(--sat));min-height:48px;padding:calc(.25rem + var(--sat)) .5rem .25rem;
+#chrome{position:absolute;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:10px;
+  height:calc(var(--chromeh) + var(--sat));min-height:64px;padding:calc(.3rem + var(--sat)) .55rem .3rem;
   background:rgba(6,8,15,.97);border-bottom:1px solid rgba(0,229,255,.22)}
-#home{flex:0 0 auto;width:1.9rem;height:1.9rem;opacity:.95}
+/* 🏠 홈: 핸즈프리 손 커서가 쉽게 머무를 수 있게 크게 (56×48 이상) */
+#home{flex:0 0 auto;width:auto;height:auto;min-width:clamp(118px,22vmin,190px);min-height:clamp(58px,9vmin,84px);padding:0 18px;border-radius:16px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(23px,4vmin,30px);font-weight:900;letter-spacing:.02em;
+  color:#031018;background:var(--cy);border:2px solid #bff6ff;box-shadow:0 0 18px rgba(0,229,255,.6);opacity:1}
+#home:active{transform:scale(.97)}
 #frame{position:absolute;left:0;top:calc(var(--chromeh) + var(--sat));width:100%;
   height:calc(100% - var(--chromeh) - var(--sat));border:0;background:#06080f}
-#tagbar{flex:1 1 auto;min-width:0;text-align:center;font:600 10px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#8fb1c8;
-  padding:4px 8px;border-radius:999px;background:rgba(6,8,15,.7);border:1px solid rgba(0,229,255,.2);
-  pointer-events:none;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tagbar{flex:1 1 auto;min-width:0;text-align:center;font:700 13px/1.4 ui-monospace,monospace;letter-spacing:.1em;color:#a9d6e8;
+  padding:8px 10px;border-radius:999px;background:rgba(6,8,15,.7);border:1px solid rgba(0,229,255,.2);
+  pointer-events:none;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast{position:fixed;left:50%;bottom:calc(68px + var(--sab));transform:translateX(-50%);z-index:40;max-width:88vw;padding:10px 14px;font-size:14px;line-height:1.4;text-align:center;
   opacity:0;pointer-events:none;transition:opacity .25s;background:#0b1626;border:1px solid var(--cy);border-radius:10px;word-break:keep-all}
 #toast.show{opacity:1}
@@ -175,7 +177,7 @@ body.hf-on #home svg{width:23px;height:23px}
 
 <div id="stage">
   <div id="chrome">
-    <button class="nb" id="home" aria-label="게임 목록으로"><svg><use href="#i-home"/></svg></button>
+    <button id="home" aria-label="게임 목록으로">🏠 홈</button>
     <div id="tagbar"></div>
   </div>
   <iframe id="frame" allow="camera; microphone; fullscreen; autoplay" title="모션 게임"></iframe>
@@ -218,7 +220,7 @@ let hubY = 0;
 function openGame(g, push) {
   if (!GAMES.includes(g)) return;
   hubY = hub.scrollTop || 0;
-  frame.src = g + '/index.html';
+  frame.src = g + '/index.html?embed=1';
   $('#tagbar').textContent = titleOf(g);
   stage.classList.add('on');
   if (push) history.pushState({g}, '', '#' + g);
@@ -234,6 +236,12 @@ function closeGame(push) {
 }
 document.querySelectorAll('.tile').forEach(b => b.addEventListener('click', () => openGame(b.dataset.g, true)));
 $('#home').addEventListener('click', () => closeGame(true));
+/* 게임 안 [✕ 나가기]·[🏠 나가기] → 허브 목록으로 (shared/exit.js 가 보내는 신호) */
+window.addEventListener('message', (e) => {
+  if (e.source !== frame.contentWindow) return;
+  const d = e.data || {};
+  if (d.type === 'motion:close') closeGame(true);
+});
 window.addEventListener('popstate', () => {
   const g = location.hash.slice(1);
   if (GAMES.includes(g)) openGame(g, false); else closeGame(false);

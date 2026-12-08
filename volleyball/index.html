@@ -7,12 +7,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#05060f">
 <script src="../shared/embed.js"></script>
+<script src="../shared/exit.js"></script>
+<script src="../shared/prep.js"></script>
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
 <script src="../shared/tutorial.js"></script>
 <script src="../shared/feedback.js"></script>
 <title>배구</title>
-<link rel="stylesheet" href="../shared/game-common.css?v=4">
+<link rel="stylesheet" href="../shared/game-common.css?v=5">
 <style>
  @keyframes blink{0%,100%{opacity:1;text-shadow:0 0 14px #c78bff}50%{opacity:.4;text-shadow:none}}
 .blink{animation:blink 1s ease-in-out infinite}
@@ -35,8 +37,12 @@
   .btn.ghost{background:rgba(63,214,255,.08);color:#3fd6ff;border:1.5px solid #3fd6ff;box-shadow:0 0 10px rgba(63,214,255,.3);font-size:15px;padding:11px 20px;font-weight:700}
   .best{color:#ffd54a;font-weight:700}
   .err{color:#ff7b8a;font-size:14px;min-height:20px}
-  #btnPause{position:fixed;top:calc(88px + env(safe-area-inset-top));right:14px;z-index:30;display:none}
-  #btnPause.show{display:grid}
+  /* 우상단 멈춤·나가기는 공용 .gctl (게임 중에만 보임) */
+  .gctl{display:none}
+  .gctl.show{display:flex}
+  #pauseScreen .btn{min-width:210px;min-height:64px;font-size:20px}
+  #overScreen .btn{min-width:220px;min-height:64px;font-size:21px}
+  #overScreen .btn.ghost{font-size:18px}
   #pauseScreen{z-index:20}
   .btn.small{font-size:12.5px;padding:7px 14px;font-weight:600;opacity:.75}
 
@@ -54,7 +60,7 @@
   html.far #pBadge{font-size:17px}
   html.far #combo{font-size:22px}
   #bScore{left:14px}
-  #bStage{right:14px;border-color:rgba(255,213,74,.55)}
+  #bStage{right:14px;top:calc(14px + clamp(118px,26vmin,186px) + env(safe-area-inset-top));border-color:rgba(255,213,74,.55)}
   #bStage b{color:#ffd54a}
   #bStage small{color:#ffe08a}
   #hc{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
@@ -168,7 +174,7 @@
   <p class="best" id="bestOver"></p>
   <button class="btn" id="btnAgain">다시 하기</button>
   <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=%EB%B0%B0%EA%B5%AC" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
-  <button class="btn ghost" id="btnMenu">처음으로</button>
+  <button class="btn ghost" id="btnMenu">🏠 나가기</button>
   <button class="resetlink" style="display:none">기록 지우기</button>
 </div>
 
@@ -176,10 +182,13 @@
   <h1>⏸ 일시정지</h1>
   <p>잠깐 쉬어요. 준비되면 계속하기를 눌러 주세요.</p>
   <button class="btn" id="btnResume">▶ 계속하기</button>
-  <button class="btn ghost" id="btnExit">게임 나가기</button>
+  <button class="btn ghost" id="btnQuit">🏠 나가기</button>
 </div>
 
-<button class="iconbtn" id="btnPause" aria-label="일시정지"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+<div class="gctl" id="gctl">
+  <button class="gbtn" id="btnPause" aria-label="멈춤">⏸ 멈춤</button>
+  <button class="gbtn exit" id="btnExit" aria-label="나가기">✕ 나가기</button>
+</div>
 
 <div class="corner">
   <button class="iconbtn" id="btnFit" aria-label="화면 맞춤 바꾸기"></button>
@@ -453,25 +462,27 @@ async function startCamera(){
   let host = window.MGSource ? MGSource.get() : null;
   if (host) {
     HOSTED = true; video = host.video; mirror = true;
-    if (!host.detectorReady && host.whenReady) { try { await host.whenReady(36000); } catch (e) {} }
-    host = (window.MGSource && MGSource.get()) || null;
+    /* 허브 인식기가 아직 준비 중이면 잠깐만 기다림 — 오래 걸리면 게임이 직접 준비 */
+    if (!host.detectorReady && host.whenReady) {
+      let hubReady = false;
+      try { hubReady = await host.whenReady(12000); } catch (e) {}
+      host = hubReady ? ((window.MGSource && MGSource.get()) || null) : null;
+    }
     if (host) {
-      if (!video.videoWidth) await new Promise(r => {
-        let done = false;
-        const go = () => { if (!done) { done = true; r(); } };
-        try { video.addEventListener('loadeddata', go, {once: true}); } catch (e) {}
-        setTimeout(go, 1500);
-      });
+      video = host.video;
+      await MGSafe.meta(video, 1500);
       lastVT = -1;
       return;
     }
+    HOSTED = false;
   }
   HOSTED = false; video = ownVideo;
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = await MGSource.camera({ facing: facing });
   mirror = facing === 'user';
   video.srcObject = stream;
-  await video.play();
+  await MGSafe.play(video, 6000);
+  await MGSafe.meta(video, 4000);
   lastVT = -1;
 }
 
@@ -499,11 +510,19 @@ $('goBtn').addEventListener('click', async () => {
   const btn = $('goBtn');
   initAudio();
   btn.disabled = true; btn.textContent = '카메라 연결 중…';
+  MGSafe.say('카메라를 켜고 있어요…');
+  clearTimeout(window.__prepHint);
+  window.__prepHint = setTimeout(() => {
+    const c = document.getElementById('calib');
+    if (c && c.classList.contains('show')) MGSafe.say('카메라 권한 창이 뜨면 [허용]을 눌러 주세요');
+  }, 9000);
   if (!isFS() && reqFS) { try { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => {}); } catch(e){} }
   try {
     await startCamera();                       // 버튼을 누른 직후에 호출해야 아이폰에서도 허용 팝업이 떠요
     btn.textContent = 'AI 모델 불러오는 중…';
-    if (!landmarker) await MGSource.timeout(loadModel(), 40000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 해 주세요.');
+    MGSafe.say('몸 인식 모델을 불러오고 있어요… (처음엔 10~20초 걸려요)');
+    if (!landmarker) await MGSource.timeout(loadModel(), 30000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    clearTimeout(window.__prepHint);
     btn.disabled = false; btn.textContent = '시작하기';
     showCalib();
     state = 'ready'; bodyStable = 0; rdyOn = false;
@@ -671,42 +690,41 @@ function beginStage(){
 
 $('btnNext').addEventListener('click', () => startPlayer(curP + 1));
 $('btnAgain').addEventListener('click', () => { players = []; startPlayer(0, true); });
-$('btnMenu').addEventListener('click', () => {
-  showCalib(); state = 'ready'; bodyStable = 0; rdyOn = false;
-});
+
 
 /* ---------- 일시정지 / 게임 나가기 ---------- */
-let userPaused = false, pauseShown = false, exitArm = 0;
-function paintExit(t){ $('btnExit').textContent = t; }
+let userPaused = false, pauseShown = false;
 function setPause(on){
   if (on === userPaused) return;
   if (on && !['countdown', 'intro', 'play', 'clear'].includes(state)) return;
   userPaused = on;
   if (on) GS.stopMusic(); else if (soundOn && ['intro', 'play', 'clear', 'countdown'].includes(state)) GS.music('volleyball', stageIdx);
   $('pauseScreen').classList.toggle('show', on);
-  $('btnPause').classList.toggle('show', !on && pauseShown);
-  clearTimeout(exitArm); exitArm = 0; paintExit('게임 나가기');
+  $('gctl').classList.toggle('show', !on && pauseShown);
   if (on) play('tick');
   else { hist[15].length = 0; hist[16].length = 0; downV[15] = downV[16] = 0; joinedT = 0; lastFrameT = performance.now(); }
 }
-function exitToMenu(){
+function exitToStart(){                                  /* 단독 실행: 이 게임 첫 화면으로 */
   practice = false; Tutorial.unskip();
   setPause(false); GS.stopMusic();
   players = []; balls = []; fx = []; lostT = 0; heartFlash = 0;
   $('hud').classList.remove('show');
-  showCalib();
-  state = 'ready'; bodyStable = 0; rdyOn = false; refreshBest();
+  $('gctl').classList.remove('show');
+  state = 'idle'; bodyStable = 0; rdyOn = false;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+  $('start').classList.add('show');
+  const gb = $('goBtn'); gb.disabled = false; gb.textContent = '시작하기';
+  refreshBest();
+  if (!HOSTED && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
+}
+function exitToMenu(){                                   /* 허브 안이면 허브 목록으로, 아니면 첫 화면 */
+  MGExit(exitToStart);
 }
 $('btnPause').addEventListener('click', () => setPause(true));
 $('btnResume').addEventListener('click', () => setPause(false));
-$('btnExit').addEventListener('click', () => {
-  if (!exitArm){                                       // 첫 번째 누름: 확인 (3초 안에 한 번 더)
-    paintExit('나가면 이번 기록은 저장 안 돼요 · 한 번 더 누르세요');
-    exitArm = setTimeout(() => { exitArm = 0; paintExit('게임 나가기'); }, 3000);
-    return;
-  }
-  exitToMenu();
-});
+$('btnQuit').addEventListener('click', () => exitToMenu());     /* 일시정지 → 한 번에 나가기 */
+$('btnExit').addEventListener('click', () => exitToMenu());     /* 게임 중 우상단 ✕ 나가기 */
+$('btnMenu').addEventListener('click', () => exitToMenu());     /* 결과 → 🏠 나가기 */
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });   // 다른 앱으로 나가면 자동 정지
 
 /* ---------- 공 만들기 ---------- */
@@ -1127,7 +1145,7 @@ function loop(now){
 
   // 정지 버튼 표시 (게임 진행 중에만)
   const showP = !userPaused && ['countdown', 'intro', 'play', 'clear'].includes(state);
-  if (showP !== pauseShown){ pauseShown = showP; $('btnPause').classList.toggle('show', showP); }
+  if (showP !== pauseShown){ pauseShown = showP; $('gctl').classList.toggle('show', showP); }
   if (userPaused){ requestAnimationFrame(loop); return; }   // 일시정지: 공·시간·판정 모두 멈춤
 
   // 몸이 화면에서 사라지면 잠시 멈춤 (억울하게 하트가 깎이지 않도록)
