@@ -246,12 +246,13 @@ const OPT = [NS, LE, RE, LH, RH, LK, RK, LA, RA];      /* 선택 관절: 머리(
 const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const NAMES = {[LS]: '왼쪽 어깨', [RS]: '오른쪽 어깨', [LW]: '왼쪽 손목', [RW]: '오른쪽 손목'};
 
-/* 기기별 설정: ui(글자 크기), minVis(관절 인식 최소 점수), hit(손목 판정 반경 px), maxAlive(동시에 나오는 말풍선 수) */
+/* 기기별 설정: ui(글자 크기), minVis(관절 인식 최소 점수), maxAlive(동시에 나오는 말풍선 수)
+   손목 판정 반경은 기기와 무관하게 화면 짧은 변 비율로 계산합니다(hitR). */
 const PROFILES = {
-  phone:  {label:'폰',     ui:1,    minVis:.5, hit:40, maxAlive:4, hint:'폰을 세워 두고, 상반신이 다 보이게 서 주세요.'},
-  tablet: {label:'태블릿', ui:1.25, minVis:.4, hit:48, maxAlive:5, hint:'조금 물러서서 상반신이 다 보이게 서 주세요.'},
-  laptop: {label:'노트북', ui:1.1,  minVis:.5, hit:42, maxAlive:5, hint:'카메라 앞에 상반신이 보이게 서 주세요.'},
-  tv:     {label:'TV',    ui:1.2,  minVis:.4, hit:58, maxAlive:6, hint:'TV는 손목 판정이 넓어요. 조금 떨어져 서 주세요.'}
+  phone:  {label:'폰',     ui:1,    minVis:.5, maxAlive:4, hint:'폰을 세워 두고, 상반신이 다 보이게 서 주세요.'},
+  tablet: {label:'태블릿', ui:1.25, minVis:.4, maxAlive:5, hint:'조금 물러서서 상반신이 다 보이게 서 주세요.'},
+  laptop: {label:'노트북', ui:1.1,  minVis:.5, maxAlive:5, hint:'카메라 앞에 상반신이 보이게 서 주세요.'},
+  tv:     {label:'TV',    ui:1.2,  minVis:.4, maxAlive:6, hint:'TV는 손목 판정이 넓어요. 조금 떨어져 서 주세요.'}
 };
 
 /* 상태 */

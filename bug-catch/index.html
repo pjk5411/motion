@@ -161,12 +161,13 @@ let HOSTED = false;            /* 허브가 켜 둔 공용 카메라를 그대�
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 
-/* 기기별 설정: 벌레 크기(sz), 속도(spd), 손목 판정 반경(hit, 화면 픽셀), 동시에 나오는 최대 수 */
+/* 기기별 설정: 속도(spd)·동시에 나오는 수(maxAlive)·인식 최소 점수(minVis)
+   벌레 크기와 손목 판정 반경은 기기와 무관하게 화면 짧은 변 비율로 계산합니다(hitR). */
 const PROFILES = {
-  phone:  {label:'폰',     ui:1,    minVis:.5, sz:1.25, spd:.75, hit:41, maxAlive:6, hint:'폰을 세워 두고, 상반신이 다 보이게 서 주세요.'},
-  tablet: {label:'태블릿', ui:1.25, minVis:.4, sz:1.15, spd:.85, hit:48, maxAlive:7, hint:'조금 물러서서 상반신이 다 보이게 서 주세요.'},
-  laptop: {label:'노트북', ui:1.1,  minVis:.5, sz:1,    spd:1,   hit:39, maxAlive:8, hint:'카메라 앞에 상반신이 보이게 서 주세요.'},
-  tv:     {label:'TV',    ui:1.2,  minVis:.4, sz:1.5,  spd:1.1, hit:60, maxAlive:9, hint:'TV는 손목 판정이 넓어요. 조금 떨어져 서 주세요.'}
+  phone:  {label:'폰',     ui:1,    minVis:.5, spd:.75, maxAlive:6, hint:'폰을 세워 두고, 상반신이 다 보이게 서 주세요.'},
+  tablet: {label:'태블릿', ui:1.25, minVis:.4, spd:.85, maxAlive:7, hint:'조금 물러서서 상반신이 다 보이게 서 주세요.'},
+  laptop: {label:'노트북', ui:1.1,  minVis:.5, spd:1, maxAlive:8, hint:'카메라 앞에 상반신이 보이게 서 주세요.'},
+  tv:     {label:'TV',    ui:1.2,  minVis:.4, spd:1.1, maxAlive:9, hint:'TV는 손목 판정이 넓어요. 조금 떨어져 서 주세요.'}
 };
 
 /* 벌레 종류: pest(해충 = 잡으면 +점수), fl(날개 속도), wave(지그재그 정도), snd(날개 소리) */
