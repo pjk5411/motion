@@ -120,6 +120,50 @@
       }
     },
     video: function () { var h = SRC.get(); return h ? h.video : null; },
+    /**
+     * 카메라 열기 — 모든 게임의 단독 카메라가 이걸 씁니다.
+     * ① 고해상도(1280×720) → ② facingMode 만 → ③ 아무 카메라
+     * 일부 폰·인앱 브라우저·전면 카메라가 1280×720 요청을 거절해
+     * "카메라와 인식 모델을 준비하고 있어요…"에서 멈추던 문제를 막습니다.
+     */
+    camera: function (opt) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return Promise.reject(new Error('이 브라우저에서는 카메라를 쓸 수 없어요'));
+      }
+      var face = (opt && opt.facing) || 'user';
+      var tries = [
+        { video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: face }, audio: false },
+        { video: true, audio: false }
+      ];
+      var i = 0;
+      function next() {
+        return navigator.mediaDevices.getUserMedia(tries[i]).catch(function (e) {
+          /* 권한 거부·장치 없음은 제약을 바꿔도 같으니 바로 실패로 */
+          if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'NotFoundError')) throw e;
+          i++;
+          if (i >= tries.length) throw e;
+          return next();
+        });
+      }
+      return next();
+    },
+    /** 카메라·모델 오류를 그대로 보여 주기 좋은 한국어 문장으로 */
+    errText: function (e) {
+      var n = e && e.name;
+      if (n === 'NotAllowedError' || n === 'SecurityError') return '카메라 권한이 거부됐어요. 브라우저 주소창의 자물쇠에서 카메라를 허용해 주세요.';
+      if (n === 'NotFoundError') return '이 기기에서 카메라를 찾지 못했어요.';
+      if (n === 'NotReadableError') return '카메라를 다른 앱이 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요.';
+      if (n === 'OverconstrainedError') return '이 기기의 카메라 설정으로는 열 수 없어요. 다시 시도해 주세요.';
+      return (e && e.message) || '카메라나 인식 모델을 불러오지 못했어요. 카메라 권한과 인터넷 연결을 확인해 주세요.';
+    },
+    /** 준비가 너무 오래 걸리면 실패로 처리 — '준비 중'에서 안 멈춤 */
+    timeout: function (p, ms, msg) {
+      return new Promise(function (res, rej) {
+        var t = setTimeout(function () { rej(new Error(msg || '준비가 너무 오래 걸려요')); }, ms || 30000);
+        Promise.resolve(p).then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+      });
+    },
     /** 새로 감지하지 않고 허브가 마지막으로 읽은 포즈를 그대로 */
     poses: function () {
       var h = SRC._h || SRC.get();
@@ -144,6 +188,17 @@
     detectorReady: false,
     error: null,
     ready: null,
+    /** 허브 몸 인식기가 준비될 때까지 ms 만 기다립니다(게임이 무한정 기다리지 않게). 준비되면 true */
+    whenReady: function (ms) {
+      if (HOST.detectorReady && HOST.active) return Promise.resolve(true);
+      if (!HOST.ready) return Promise.resolve(false);
+      return new Promise(function (res) {
+        var done = false;
+        var t = setTimeout(function () { if (!done) { done = true; res(!!HOST.detectorReady); } }, ms || 36000);
+        HOST.ready.then(function () { if (!done) { done = true; clearTimeout(t); res(true); } },
+                        function () { if (!done) { done = true; clearTimeout(t); res(false); } });
+      });
+    },
     bandTipY: 0,        /* 허브가 알려 주는 '게임 위 띠' 경계 (손 y) */
     /** 새 포즈마다 fn(pose) — 해제 함수를 돌려줍니다 */
     subscribe: function (fn) {
@@ -234,10 +289,7 @@
       document.body.appendChild(v);
     }
 
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: false
-    });
+    stream = await SRC.camera({ facing: 'user' });
     v.srcObject = stream;
     try { await v.play(); } catch (e) {}
     if (!v.videoWidth) {
@@ -255,7 +307,8 @@
     raf = requestAnimationFrame(tick);
 
     try {
-      await loadDetector();
+      /* 인식기 불러오기가 멈춰도 허브 전체가 멈추지 않게 45초 제한 */
+      await SRC.timeout(loadDetector(), 45000, '몸 인식기를 불러오지 못했어요');
       HOST.detectorReady = true;
     } catch (e) {
       /* 몸 인식기를 못 불러오면 게임이 자기 카메라로 갈 수 있게 깔끔히 정리 */

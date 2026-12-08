@@ -12,7 +12,7 @@
 <script src="../shared/tutorial.js"></script>
 <script src="../shared/feedback.js"></script>
 <title>배구</title>
-<link rel="stylesheet" href="../shared/game-common.css?v=3">
+<link rel="stylesheet" href="../shared/game-common.css?v=4">
 <style>
  @keyframes blink{0%,100%{opacity:1;text-shadow:0 0 14px #c78bff}50%{opacity:.4;text-shadow:none}}
 .blink{animation:blink 1s ease-in-out infinite}
@@ -182,6 +182,7 @@
 <button class="iconbtn" id="btnPause" aria-label="일시정지"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
 
 <div class="corner">
+  <button class="iconbtn" id="btnFit" aria-label="화면 맞춤 바꾸기"></button>
   <button class="iconbtn" id="btnSound" aria-label="효과음 켜기/끄기"></button>
   <button class="iconbtn" id="btnFull" aria-label="전체화면"></button>
 </div>
@@ -197,7 +198,7 @@ const CFG = {
   SPIKE_Y: 0.27,       // 스파이크 링 높이 (화면 높이 비율)
   RECV_Y: 0.74,        // 리시브 링 높이 (화면 높이 비율)
   RING_BASE: 1.9,      // 링 반지름 = 공 반지름 × 이 값 × 단계별 ring  (공 중심이 링 안 = 공 절반 이상이 링 안)
-  HAND_R_RATIO: 0.36,  // 손 판정 원 반지름 = 어깨너비 × 이 값 (28~52px)
+  HAND_R: 42,          // 손 판정 원 반지름 기준값(폰 390 기준 px) → handR() 이 화면 비율로 환산 (카메라 거리와 무관하게 고정)
   WINDUP: 0.2,         // 스파이크: 직전 0.7초 안에 손이 공보다 (어깨너비 × 이 값) 이상 위에 있었어야 함
   SWING_DROP: 0.55,     // 스파이크: 최근 0.3초 안에 손이 (어깨너비 × 이 값) 이상 내려와야 '내려치기'로 인정
   SWING_MS: 300,
@@ -238,6 +239,7 @@ const ownVideo = $('cam');
 let video = ownVideo;      /* 핸즈프리(허브)일 때는 허브의 공용 <video> 로 바뀜 */
 let HOSTED = false;        /* 허브가 켜 둔 공용 카메라를 그대로 쓰는 중인가 */
 let W = 0, H = 0, dpr = 1;
+let fit = 'contain';           /* 카메라 화면 맞춤: contain(전체 보기, 기본) | cover(꽉 채우기) — 다른 게임과 동일 */
 function resize(){
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
@@ -335,7 +337,21 @@ const ICON = {
   soundOff: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
   fullEnter: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   fullExit: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
+  fitAll: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>',
+  fitFill: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="currentColor"/></svg>',
 };
+function paintFit(){
+  const b = $('btnFit');
+  b.innerHTML = fit === 'contain' ? ICON.fitAll : ICON.fitFill;      /* 빈 네모 = 전체 보기, 꽉 찬 네모 = 꽉 채우기 */
+  b.title = fit === 'contain' ? '화면 전체가 보여요' : '화면을 꽉 채워서 크게 봐요';
+}
+paintFit();
+$('btnFit').addEventListener('click', () => {
+  fit = fit === 'contain' ? 'cover' : 'contain';
+  paintFit();
+  toast(fit === 'contain' ? '발끝부터 손끝까지 전부 보여요' : '화면을 꽉 채워서 크게 봐요');
+  play('tick');
+});
 function paintSound(){ const b = $('btnSound'); b.innerHTML = soundOn ? ICON.soundOn : ICON.soundOff; b.classList.toggle('off', !soundOn); }
 GS.setEnabled(soundOn);
 paintSound();
@@ -437,7 +453,7 @@ async function startCamera(){
   let host = window.MGSource ? MGSource.get() : null;
   if (host) {
     HOSTED = true; video = host.video; mirror = true;
-    if (!host.detectorReady && host.ready) { try { await host.ready; } catch (e) {} }
+    if (!host.detectorReady && host.whenReady) { try { await host.whenReady(36000); } catch (e) {} }
     host = (window.MGSource && MGSource.get()) || null;
     if (host) {
       if (!video.videoWidth) await new Promise(r => {
@@ -452,9 +468,7 @@ async function startCamera(){
   }
   HOSTED = false; video = ownVideo;
   if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
-  });
+  stream = await MGSource.camera({ facing: facing });
   mirror = facing === 'user';
   video.srcObject = stream;
   await video.play();
@@ -489,7 +503,7 @@ $('goBtn').addEventListener('click', async () => {
   try {
     await startCamera();                       // 버튼을 누른 직후에 호출해야 아이폰에서도 허용 팝업이 떠요
     btn.textContent = 'AI 모델 불러오는 중…';
-    if (!landmarker) await loadModel();
+    if (!landmarker) await MGSource.timeout(loadModel(), 40000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 해 주세요.');
     btn.disabled = false; btn.textContent = '시작하기';
     showCalib();
     state = 'ready'; bodyStable = 0; rdyOn = false;
@@ -512,9 +526,11 @@ $('calibBack').addEventListener('click', () => {
 });
 
 /* ---------- 화면 좌표 변환 (카메라 영상을 화면에 꽉 채워 그림) ---------- */
-function viewInfo(){
-  const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
-  const s = Math.max(W / vw, H / vh);
+function viewInfo(vw0, vh0){
+  const vw = vw0 || video.videoWidth || 640, vh = vh0 || video.videoHeight || 480;
+  /* 기본은 'contain'(전체 보기) — 다른 게임과 같은 기본값이라 태블릿 4:3·16:10 에서도
+     손이 화면 밖으로 잘리지 않습니다. 'cover' 로 바꾸면 화면을 꽉 채워 크게 봅니다. */
+  const s = fit === 'contain' ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
   return { vw, vh, s, offX: (W - vw * s) / 2, offY: (H - vh * s) / 2 };
 }
 const IDX = [0, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28];
@@ -796,20 +812,29 @@ const zoneOf = b => ({ x: b.zx, y: b.type === 'spike' ? H * CFG.SPIKE_Y : H * CF
 /* 공·링 크기: 폰(짧은 변 390)에서 36px 이던 비율을 그대로 씁니다
    → 태블릿(768×1024)에서는 2배로 커져 폰과 같은 비율·난이도가 됩니다. */
 const minSide = () => Math.min(window.innerWidth || 390, window.innerHeight || 844);
-const ballR = () => CFG.BALL_R * minSide() / 390;
+const unit = () => minSide() / 390;          /* 폰(짧은 변 390) 기준 배율 — 태블릿은 약 2배 */
+const ballR = () => CFG.BALL_R * unit();
 const ringR = b => ballR() * CFG.RING_BASE * b.ring;
 const inRing = (b, pos) => { const z = zoneOf(b); return Math.hypot(pos.x - z.x, pos.y - z.y) <= ringR(b); };
 function handR(){
-  const sw = (ok(11) && ok(12)) ? dist(pose[11], pose[12]) : 80 * minSide() / 390;
-  /* 손 판정 원도 화면 짧은 변 비율 안에서 (28~52px → 폰 기준 비율 유지) */
-  const lo = 28 * minSide() / 390, hi = 52 * minSide() / 390;
-  return Math.min(hi, Math.max(lo, sw * CFG.HAND_R_RATIO));
+  /* 손 판정 원은 어깨너비가 아니라 화면 짧은 변 비율로 고정합니다.
+     예전에는 어깨너비 × 0.36 이라 뒤로 물러설수록(카메라에서 멀어질수록) 원이 작아졌는데,
+     bug-catch 의 hitR() 처럼 기기 비율로만 정해 두면 거리와 상관없이 크기가 일정합니다. */
+  return CFG.HAND_R * unit();
 }
 function bodyGeom(){
-  const sw = Math.max(60, dist(pose[11], pose[12]));
+  const u = unit();                         /* 최소값도 폰 기준 px 을 화면 비율로 환산 */
+  const sw = Math.max(60 * u, dist(pose[11], pose[12]));
   const shY = (pose[11].y + pose[12].y) / 2, hipY = (pose[23].y + pose[24].y) / 2;
-  return { sw, shY, hipY, torso: Math.max(80, hipY - shY) };
+  return { sw, shY, hipY, torso: Math.max(80 * u, hipY - shY) };
 }
+/* 테스트·디버깅용: 판정 원 크기와 화면 맞춤 계산을 밖에서 확인 (다른 게임의 __MG_RATIO__ 와 같은 결) */
+window.__vb = {
+  handR, bodyGeom, viewInfo, pose,
+  get fit(){ return fit; },
+  get unit(){ return unit(); },
+  layout(vw, vh){ const v = viewInfo(vw, vh); return { W, H, hand: handR(), ball: ballR(), fit, vw: v.vw, vh: v.vh, s: v.s, offX: v.offX, offY: v.offY, dw: v.vw * v.s, dh: v.vh * v.s }; }
+};
 function trackPosture(dt){
   if (bodyOK() && hand[15] && hand[16]){
     const g = bodyGeom();

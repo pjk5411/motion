@@ -9,7 +9,7 @@
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
 <script src="../shared/tutorial.js"></script>
-<link rel="stylesheet" href="../shared/game-common.css?v=3">
+<link rel="stylesheet" href="../shared/game-common.css?v=4">
 <style>
 /* ===== 마트 마감 50% 쟁탈전 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
@@ -463,7 +463,7 @@ async function ensureCamera() {
   let host = window.MGSource ? MGSource.get() : null;
   if (host) {
     HOSTED = true; video = host.video;
-    if (!host.detectorReady && host.ready) { try { await host.ready; } catch (e) {} }
+    if (!host.detectorReady && host.whenReady) { try { await host.whenReady(36000); } catch (e) {} }
     host = (window.MGSource && MGSource.get()) || null;
     if (host) {
       if (!video.videoWidth) await new Promise(r => {
@@ -477,9 +477,7 @@ async function ensureCamera() {
   }
   HOSTED = false; video = ownVideo;
   if (!stream) {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
-    });
+    stream = await MGSource.camera({ facing: facing });
     video.srcObject = stream;
   }
   await video.play();
@@ -777,9 +775,9 @@ async function openCalib() {
   show('calib');
   $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
   cdOn = false; readySince_MS = 0; base = null;
-  try { await ensureCamera(); await ensureModel(); }
+  try { await ensureCamera(); await MGSource.timeout(ensureModel(), 40000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 해 주세요.'); }
   catch (e) {
-    toast('카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.');
+    toast((e && window.MGSource && MGSource.errText) ? MGSource.errText(e) : ((e && e.message) || '카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.'));
     stopCam(); show('start'); showRecord(); return;
   }
   if (!running) startLoop();

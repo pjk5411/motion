@@ -10,7 +10,7 @@
 <script src="../shared/far.js"></script>
 <script src="../shared/tutorial.js"></script>
 <script src="../shared/feedback.js"></script>
-<link rel="stylesheet" href="../shared/game-common.css?v=3">
+<link rel="stylesheet" href="../shared/game-common.css?v=4">
 <style>
 /* ===== 두더지 발 잡기 전용 배치 (색·버튼·패널·HUD 박스·아이콘 버튼·안내 문구는 shared/game-common.css) ===== */
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
@@ -337,7 +337,7 @@ async function ensureCamera() {
   let host = window.MGSource ? MGSource.get() : null;
   if (host) {
     HOSTED = true; video = host.video;
-    if (!host.detectorReady && host.ready) { try { await host.ready; } catch (e) {} }
+    if (!host.detectorReady && host.whenReady) { try { await host.whenReady(36000); } catch (e) {} }
     host = (window.MGSource && MGSource.get()) || null;
     if (host) {
       if (!video.videoWidth) await new Promise(r => {
@@ -351,9 +351,7 @@ async function ensureCamera() {
   }
   HOSTED = false; video = ownVideo;
   if (!stream) {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
-    });
+    stream = await MGSource.camera({ facing: facing });
     video.srcObject = stream;
   }
   await video.play();
@@ -552,6 +550,17 @@ function drawSkeleton(p, inGame) {
 /* ---------- 인식 ---------- */
 const vis = (p, i) => !!p && !!p[i] && (p[i].visibility === undefined || p[i].visibility >= prof.minVis);
 
+/* 테스트·디버깅용: 실전 흐름을 카메라 없이 돌려 보고 음성 호출을 세어 볼 때 쓴다 (다른 게임의 __bo·__nag 와 같은 결) */
+window.__mf = {
+  get pose() { return pose; }, set pose(p) { pose = p; },
+  get G() { return G; },
+  get prac() { return prac; }, set prac(p) { prac = p; },
+  get mole() { return mole; }, set mole(v) { mole = v; },
+  get gt() { return gt; }, set gt(v) { gt = v; },
+  get nextSpawn() { return nextSpawn; }, set nextSpawn(v) { nextSpawn = v; },
+  startRealGame, spawn, tick: gameTick
+};
+
 /* 전신 상태: ok / none / body / feet / far / near */
 function bodyState(p) {
   if (!p) return 'none';
@@ -620,10 +629,10 @@ async function enterCalib() {
   $('#readyMsg').textContent = '카메라와 인식 모델을 준비하고 있어요…';
   try {
     await ensureCamera();
-    await ensureModel();
+    await MGSource.timeout(ensureModel(), 40000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 해 주세요.');
   } catch (e) {
     console.error(e);
-    $('#readyMsg').textContent = '카메라나 인식 모델을 불러오지 못했어요. 카메라 권한과 인터넷 연결을 확인해 주세요.';
+    $('#readyMsg').textContent = (window.MGSource && MGSource.errText) ? MGSource.errText(e) : '카메라나 인식 모델을 불러오지 못했어요. 카메라 권한과 인터넷 연결을 확인해 주세요.';
     return;
   }
   startLoop();
@@ -720,8 +729,7 @@ function spawn() {
     ? `${SIDE[side]}에 병아리가 나왔어요! 밟으면 ${CHICK_PENALTY}점 감점이에요`
     : `${SIDE[side]}에서 두더지 등장! ${SIDE[side]} 바닥으로 발을 옮겨 밟아요`;
   if (!warnShown && gt >= warnUntil) showMsg(baseMsg);
-  beep(520, .08, 'sine');
-  GS.say(kind === 'chick' ? '병아리 조심!' : side === 'L' ? '왼쪽!' : '오른쪽!', {gap: 300});
+  beep(520, .08, 'sine');              /* 효과음(뿅!)만 — 실전에서는 눈으로 보고 반응하게 음성 안내를 끕니다 */
 }
 
 function onCatch() {

@@ -9,14 +9,14 @@
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
 <script src="../shared/tutorial.js"></script>
-<link rel="stylesheet" href="../shared/game-common.css?v=3">
+<link rel="stylesheet" href="../shared/game-common.css?v=4">
 <style>
 /* ===== 전설의 장작 패기 전용 배치 (색·버튼·패널·HUD·안내 문구는 shared/game-common.css) ===== */
 video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 
 /* 시작 화면: 항목이 많아서 키가 작은 화면에서는 글자·간격을 줄이고, 그래도 넘치면 스크롤 */
-#diffs{gap:.4rem}
+#diffs{gap:.4rem;flex-wrap:wrap;justify-content:center}
 #diffDesc{font-size:1rem;line-height:1.35;color:#fff;opacity:.9;min-height:1.4em;max-width:92vw}
 .first{overflow-y:auto;justify-content:safe center}
 @media (max-height:560px){
@@ -100,13 +100,14 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
     <div class="row" id="diffs">
       <button class="chip" data-f="normal">보통</button>
       <button class="chip" data-f="hard">🔥 매운맛</button>
+      <button class="chip" data-f="hell">🔥 지옥맛</button>
     </div>
     <p id="diffDesc"></p>
     <p class="hint" id="devHint"></p>
     <button class="btn" id="goBtn">시작하기</button>
     <button class="resetlink" id="resetBtn">기록 지우기</button>
     <p class="record" id="record"></p>
-    <p class="howto">손 올리고 앉으며 내려치기, 빨간 경고 통나무는 치지 말고 가만히</p>
+    <p class="howto">깊게 앉아 내려치고 완전히 일어서기 · 빨간 경고·가짜 통나무는 가만히</p>
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>
@@ -141,7 +142,7 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
       <div class="tbar"><i id="tFill"></i></div>
       <b id="tSec">40</b>
     </div>
-    <p class="guide">손 올리고 · 앉으며 내려치기 · 빨간 통나무는 가만히</p>
+    <p class="guide">올리고 · 깊게 앉아 내려치기 · 완전히 일어서기 · 빨간 통나무는 가만히</p>
   </div>
   <div id="note" class="glass"></div>
   <div id="lost" class="glass"></div>
@@ -219,12 +220,13 @@ const LOST_GRACE_MS = 300;    /* 필수 관절이 순간적으로 흔들려도 �
 const UP_REL = -.30;          /* 장전: 두 손목 평균이 어깨보다 몸통의 30% 이상 위로 올라가면 '도끼를 든 것' */
 const DOWN_REL = .10;         /* 내려치기: 두 손목 평균이 어깨보다 10% 아래로 내려오면 '내리친 것' */
 const LOAD_HOLD_S = .12;      /* 손을 든 채 이만큼 있으면 장전 (스쳐 지나가는 건 무시) */
-const LOAD_KEEP_S = 3;        /* 장전 후 손이 중간쯤에 머물러도 이만큼은 장전 유지 */
-const SQUAT_DROP = .24;       /* 앉음: 어깨가 기준보다 몸통의 24% 이상 내려가거나 (또는 엉덩이가 18% 이상) */
-const HIP_DROP = .18;
+const LOAD_KEEP_S = 1.6;      /* 장전 후 손이 중간쯤에 머물러도 이만큼만 장전 유지 (예전 3초 → 1.6초) */
+const SQUAT_DROP = .29;       /* 앉음: 어깨가 기준보다 몸통의 29% 이상 내려가야 인정 (예전 24% → 더 깊게) */
+const HIP_DROP = .20;
 const SQUAT_WINDOW_S = 1.2;   /* 내려치기 직전 이만큼 안에 앉았다면 인정 (앉고 나서 내려쳐도 OK) */
 const PEND_S = .5;            /* 손을 먼저 내렸다면, 이만큼 안에 앉으면 인정. 못 앉으면 "더 깊게 앉아요!" */
 const SQUAT_COUNT_OUT = .6;   /* 스쿼트 횟수 세기: 앉음 기준의 60% 아래로 올라와야 다음 횟수로 침 */
+const STAND_OUT = .28;        /* 한 번 패고 나면 이만큼 일어서야(완전 기립) 다음 장전이 인정됨 */
 
 /* ── 통나무 ── */
 const ENTER_S = .35;          /* 받침대로 미끄러져 들어오는 시간 */
@@ -238,14 +240,23 @@ const PRAC_NEED_OK = 5;       /* 연습: 이만큼 성공하고, 세 가지 동�
 
 /* ── 점수 ── */
 const SC_LOG = 100, SC_GOLD = 300, SC_HOLD = 50, SC_COMBO_STEP = 10, SC_COMBO_MAX_STEPS = 10;
+const SC_TOUGH_STEP = 70;     /* 단단한 통나무(2·3연타)는 한 번 더 칠 때마다 점수가 늘어남 */
+/* 콤보가 쌓일수록 템포가 빨라짐 (실수로 콤보가 끊기면 원래대로) */
+const comboLife = () => Math.max(.55, 1 - .05 * g.combo);       /* 콤보 9 → 제한시간 55% */
+const comboGap  = () => Math.max(.40, 1 - .09 * g.combo);       /* 콤보 7 → 쉬는 시간 40% */
 
 /* 난이도: life = 통나무가 받침대에 머무는 제한시간, gap = 다음 통나무까지 쉬는 시간, rock = 바위/다람쥐 비율, gold = 황금 비율
    값은 (판 시작 → 판 끝) 로 선형으로 빨라짐 */
 const DIFFS = {
   normal: {label:'보통',    desc:'제한 시간이 넉넉해요. 처음이라면 이걸로!',
-           life0_S:3.0, life1_S:2.0, gap0_S:.8, gap1_S:.3, rock0:.15, rock1:.27, gold:.12},
-  hard:   {label:'🔥 매운맛', desc:'통나무가 더 빨리, 더 촘촘하게! 바위·다람쥐도 자주 나와요.',
-           life0_S:2.4, life1_S:1.5, gap0_S:.6, gap1_S:.15, rock0:.25, rock1:.38, gold:.15}
+           life0_S:2.8, life1_S:1.9, gap0_S:.7, gap1_S:.28, rock0:.15, rock1:.27, gold:.12,
+           tough0:.15, tough1:.28, trap0:0,   trap1:0},
+  hard:   {label:'🔥 매운맛', desc:'더 빨리, 더 촘촘하게! 단단한 통나무와 페인트 함정도 나와요.',
+           life0_S:2.2, life1_S:1.4, gap0_S:.5, gap1_S:.12, rock0:.25, rock1:.38, gold:.15,
+           tough0:.25, tough1:.38, trap0:.10, trap1:.18},
+  hell:   {label:'🔥 지옥맛', desc:'1.6초→1.0초, 숨 쉴 틈 없이 쏟아져요. 함정·연타 통나무가 가득!',
+           life0_S:1.6, life1_S:1.0, gap0_S:.45, gap1_S:.08, rock0:.30, rock1:.45, gold:.18,
+           tough0:.36, tough1:.50, trap0:.16, trap1:.24}
 };
 /* 등급: 쪼갠 장작 수 기준 */
 const GRADES = [
@@ -263,7 +274,9 @@ const JNAME = {[LS]:'어깨', [RS]:'어깨', [LW]:'손목', [RW]:'손목', [LH]:
 const LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 
 /* 상태 */
-let dev = 'phone', prof = PROFILES.phone, diff = localStorage.getItem('woodchop-diff') === 'hard' ? 'hard' : 'normal';
+const DIFF_KEYS = ['normal', 'hard', 'hell'];
+let dev = 'phone', prof = PROFILES.phone,
+    diff = DIFF_KEYS.includes(localStorage.getItem('woodchop-diff')) ? localStorage.getItem('woodchop-diff') : 'normal';
 let facing = 'user', fit = 'contain', D = 1;
 let soundOn = localStorage.getItem('woodchop-sound') !== 'off';
 let landmarker = null, stream = null, running = false, loopId = 0;
@@ -441,7 +454,7 @@ async function ensureCamera() {
   let host = window.MGSource ? MGSource.get() : null;
   if (host) {
     HOSTED = true; video = host.video;
-    if (!host.detectorReady && host.ready) { try { await host.ready; } catch (e) {} }
+    if (!host.detectorReady && host.whenReady) { try { await host.whenReady(36000); } catch (e) {} }
     host = (window.MGSource && MGSource.get()) || null;
     if (host) {
       if (!video.videoWidth) await new Promise(r => {
@@ -455,9 +468,7 @@ async function ensureCamera() {
   }
   HOSTED = false; video = ownVideo;
   if (!stream) {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
-    });
+    stream = await MGSource.camera({ facing: facing });
     video.srcObject = stream;
   }
   await video.play();
@@ -541,7 +552,7 @@ const bs = () => base || {sy: innerHeight * .4, hy: innerHeight * .65, torso: in
    idle   : 두 손을 어깨 위로 들면(UP_REL) → loaded
    loaded : 손을 내리면(DOWN_REL) 그 직전 SQUAT_WINDOW_S 안에 앉았는지 확인 → 앉았으면 'chop', 아니면 pending
    pending: PEND_S 안에 앉으면 'chop', 못 앉으면 'shallow' (더 깊게 앉아요!) */
-const SW = {state:'idle', up_S:0, keep_S:0, pend_S:0, clock_S:0, hist:[], squatting:false};
+const SW = {state:'idle', up_S:0, keep_S:0, pend_S:0, clock_S:0, hist:[], squatting:false, mustStand:false, standWarn_S:0};
 function swingTick(dt_S) {
   const out = [];
   if (!B.ok) { SW.state = 'idle'; SW.up_S = 0; SW.hist.length = 0; return out; }
@@ -553,18 +564,28 @@ function swingTick(dt_S) {
   /* 스쿼트 횟수 (판정과 따로, 진짜 게임 중에만 셈) */
   if (!SW.squatting && B.drop >= 1) { SW.squatting = true; out.push('squat'); }
   else if (SW.squatting && B.drop < SQUAT_COUNT_OUT) SW.squatting = false;
+  /* 한 번 패고 나면 완전히 일어섰다가 다시 앉아야 다음 장전이 인정됩니다 */
+  if (SW.mustStand) {
+    if (B.drop < STAND_OUT) { SW.mustStand = false; SW.standWarn_S = 0; }
+    else {
+      SW.state = 'idle'; SW.up_S = 0; SW.keep_S = 0;
+      if (up) { SW.standWarn_S += dt_S; if (SW.standWarn_S > .4) { SW.standWarn_S = 0; out.push('stand'); } }
+      else SW.standWarn_S = 0;
+      return out;
+    }
+  }
   if (SW.state === 'idle') {
     SW.up_S = up ? SW.up_S + dt_S : 0;
     if (SW.up_S >= LOAD_HOLD_S) { SW.state = 'loaded'; SW.keep_S = 0; out.push('load'); }
   } else if (SW.state === 'loaded') {
     if (up) SW.keep_S = 0; else SW.keep_S += dt_S;
     if (down) {
-      if (recent >= 1) { SW.state = 'idle'; SW.up_S = 0; out.push('chop'); }
+      if (recent >= 1) { SW.state = 'idle'; SW.up_S = 0; SW.mustStand = true; out.push('chop'); }
       else { SW.state = 'pending'; SW.pend_S = 0; }
     } else if (SW.keep_S > LOAD_KEEP_S) { SW.state = 'idle'; SW.up_S = 0; }
   } else if (SW.state === 'pending') {
     SW.pend_S += dt_S;
-    if (recent >= 1) { SW.state = 'idle'; SW.up_S = 0; out.push('chop'); }
+    if (recent >= 1) { SW.state = 'idle'; SW.up_S = 0; SW.mustStand = true; out.push('chop'); }
     else if (SW.pend_S > PEND_S) { SW.state = 'idle'; SW.up_S = 0; out.push('shallow'); }
   }
   return out;
@@ -729,8 +750,11 @@ function drawFrame() {
         ctx.fillStyle = '#c6d2de'; ctx.strokeStyle = '#1a2330'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -S.w * .18); ctx.lineTo(S.w * .22, 0); ctx.lineTo(0, S.w * .18); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       } else {
         drawLogBody(x, y, S.w, S.h, L.kind === 'gold' ? 'gold' : 'normal', {crack: L.hits > 0});
-        if (L.kind === 'rock') {
+        if (L.kind === 'rock' || (L.kind === 'trap' && L.revealed)) {
           if (L.variant === 'stone') drawRockOn(x, y - S.h - S.w * .1, S.w); else drawSquirrel(x, y - S.h - S.w * .03, S.w, L.age_S + L.t_S);
+        }
+        if (L.kind === 'normal' && L.need > 1) {                    /* 단단한 통나무: 남은 타수 */
+          for (let i = 0; i < L.need; i++) { ctx.beginPath(); ctx.arc(x + (i - (L.need - 1) / 2) * S.r * .9, y - S.h - S.w * .32, S.r * .3, 0, 7); ctx.fillStyle = i < L.hits ? '#ffd23f' : 'rgba(255,255,255,.25)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#05071a'; ctx.stroke(); }
         }
         if (L.kind === 'gold') {                                  /* 반짝이 */
           const tt = performance.now() / 300;
@@ -739,7 +763,7 @@ function drawFrame() {
           ctx.globalAlpha = 1;
           for (let i = 0; i < L.need; i++) { ctx.beginPath(); ctx.arc(x + (i - (L.need - 1) / 2) * S.r * .9, y - S.h - S.w * .32, S.r * .3, 0, 7); ctx.fillStyle = i < L.hits ? '#ffd23f' : 'rgba(255,255,255,.25)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#05071a'; ctx.stroke(); }
         }
-        if (L.kind === 'rock' && L.state !== 'out') {
+        if ((L.kind === 'rock' || (L.kind === 'trap' && L.revealed)) && L.state !== 'out') {
           const k = .5 + .5 * Math.sin(performance.now() / 90);
           ctx.beginPath(); ctx.roundRect(x - S.w * .62, y - S.h - S.w * .5, S.w * 1.24, S.h + S.w * .55, S.w * .1);
           ctx.lineWidth = 5; ctx.strokeStyle = `rgba(255,77,109,${.55 + .45 * k})`; ctx.setLineDash([12, 8]); ctx.stroke(); ctx.setLineDash([]);
@@ -748,9 +772,9 @@ function drawFrame() {
         /* 남은 시간 막대 (치는 통나무) / 참는 시간 막대 (바위) */
         if (L.state === 'on') {
           const bw = S.w * 1.1, bh = Math.max(8, S.r * .38), by = y + S.sh + 6;
-          const p = L.kind === 'rock' ? clamp(L.age_S / HOLD_S, 0, 1) : clamp(1 - L.age_S / L.life_S, 0, 1);
+          const p = (L.kind === 'rock' || (L.kind === 'trap' && L.revealed)) ? clamp(L.age_S / HOLD_S, 0, 1) : clamp(1 - L.age_S / L.life_S, 0, 1);
           ctx.fillStyle = 'rgba(6,12,22,.85)'; ctx.fillRect(S.cx - bw / 2 - 3, by - 3, bw + 6, bh + 6);
-          ctx.fillStyle = L.kind === 'rock' ? '#ff4d6d' : (p > .35 ? '#6bf178' : '#ff4d6d');
+          ctx.fillStyle = (L.kind === 'rock' || (L.kind === 'trap' && L.revealed)) ? '#ff4d6d' : (p > .35 ? '#6bf178' : '#ff4d6d');
           ctx.fillRect(S.cx - bw / 2, by, bw * p, bh);
         }
       }
@@ -827,9 +851,9 @@ async function openCalib() {
   show('calib');
   $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
   cdOn = false; readySince_MS = 0; base = null; sm = {}; seenAt = {};
-  try { await ensureCamera(); await ensureModel(); }
+  try { await ensureCamera(); await MGSource.timeout(ensureModel(), 40000, '인식 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 해 주세요.'); }
   catch (e) {
-    toast('카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.');
+    toast((e && window.MGSource && MGSource.errText) ? MGSource.errText(e) : ((e && e.message) || '카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.'));
     stopCam(); show('start'); showRecord(); return;
   }
   if (!running) startLoop();
@@ -871,7 +895,7 @@ function startGame() {
   show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintFull();
   Tutorial.show({
     steps: [
-      {demo: 'woodchop', name: '장작 쪼개기', text: '통나무가 오면 두 손을 머리 위로 올려 도끼를 들어요. 그다음 무릎을 굽혀 앉으면서 두 손을 아래로 확 내려요'},
+      {demo: 'woodchop', name: '장작 쪼개기', text: '통나무가 오면 두 손을 머리 위로 올려 도끼를 들어요. 그다음 무릎을 굽혀 깊이 앉으면서 두 손을 아래로 확 내려쳐요. 한 번 패면 완전히 일어섰다가 다시 앉아요'},
       {demo: 'woodgold', name: '황금 통나무', text: '반짝이는 황금 통나무는 두 번 연속으로 내려쳐요. 쪼개면 +300점!'},
       {demo: 'woodhold', name: '바위·다람쥐 통나무', text: '빨간 경고가 뜨면 치지 말고 1.5초 동안 가만히 기다려요. 치면 도끼 날이 나가요!'}
     ],
@@ -1005,17 +1029,27 @@ function spawnLog(forceKind) {
   const prac = g.state === 'prac', cfg = DIFFS[diff], p = prac ? 0 : progress();
   let kind = forceKind;
   if (!kind) {
-    const r = Math.random(), pr = lerp(cfg.rock0, cfg.rock1, p);
+    const r = Math.random(), pr = lerp(cfg.rock0, cfg.rock1, p), tr = lerp(cfg.trap0 || 0, cfg.trap1 || 0, p);
     if (g.n === 0) kind = 'normal';                                   /* 첫 통나무는 보통 */
     else if (r < pr && g.lastKind !== 'rock') kind = 'rock';
-    else if (r < pr + cfg.gold && g.lastKind !== 'gold') kind = 'gold';
+    else if (r < pr + tr && g.lastKind !== 'trap' && g.lastKind !== 'rock') kind = 'trap';   /* 페인트 함정 */
+    else if (r < pr + tr + cfg.gold && g.lastKind !== 'gold') kind = 'gold';
     else kind = 'normal';
   }
   g.lastKind = kind; g.n++;
-  let life_S = lerp(cfg.life0_S, cfg.life1_S, p);
+  /* 단단한 통나무: 2~3번 연속으로 쪼개야 갈라짐 */
+  let need = kind === 'gold' ? 2 : 1;
+  if (kind === 'normal' && g.n > 2) {
+    const tp = lerp(cfg.tough0 || 0, cfg.tough1 || 0, p);
+    if (Math.random() < tp) need = Math.random() < .3 ? 3 : 2;
+  }
+  let life_S = lerp(cfg.life0_S, cfg.life1_S, p) * comboLife();       /* 콤보가 쌓이면 템포가 빨라짐 */
   if (kind === 'gold') life_S += GOLD_EXTRA_S;
+  if (need > 1) life_S += .8 * (need - 1);                            /* 칠 시간은 조금 더 */
+  life_S = Math.max(.75, life_S);
   if (prac) life_S = 999;
-  const L = {kind, variant: Math.random() < .5 ? 'stone' : 'squirrel', state: 'in', t_S: 0, age_S: 0, life_S, hits: 0, need: kind === 'gold' ? 2 : 1,
+  const L = {kind, variant: Math.random() < .5 ? 'stone' : 'squirrel', state: 'in', t_S: 0, age_S: 0, life_S, hits: 0, need,
+             revealed: false, revealAt: Math.max(.6, life_S * .55),
              side: Math.random() < .5 ? 1 : -1, prac_S: 0};
   g.log = L;
   sfx.arrive();
@@ -1024,6 +1058,8 @@ function spawnLog(forceKind) {
     note(`빨간 경고! ${iga(who)} 있어요, 가만히!`, 1700, 'warn'); GS.say(`${iga(who)} 있어요! 가만히!`, {gap: 3000}); sfx.warn();
   } else if (kind === 'gold') {
     note('황금 통나무! 두 번 내려쳐요', 1700, 'good'); GS.say('황금 통나무! 두 번 쳐요', {gap: 5000});
+  } else if (need > 1 && !prac) {
+    note(`단단한 통나무! ${need}번 내려쳐요`, 1500, 'info');
   } else if (g.n <= 2 || prac) {
     note('두 손을 올리고, 앉으며 내려쳐요!', 1700, 'info'); GS.say('두 손을 올리고 앉으며 내려쳐요', {gap: 9000});
   }
@@ -1036,7 +1072,16 @@ function updateLog(L, dt_S) {
   if (L.state === 'in') { if (L.t_S >= ENTER_S) { L.state = 'on'; L.t_S = 0; L.age_S = 0; } }
   else if (L.state === 'on') {
     L.age_S += dt_S;
-    if (L.kind === 'rock') {
+    if (L.kind === 'trap') {
+      if (!L.revealed && L.age_S >= L.revealAt) {                      /* 일반 통나무인 척하다 튀어나옴 */
+        L.revealed = true; L.age_S = 0;
+        note('가짜 통나무! 가만히!', 1700, 'warn'); GS.say('가짜 통나무! 가만히!', {gap: 3000}); sfx.warn();
+      } else if (L.revealed && L.age_S >= HOLD_S) {                     /* 참아 내면 통과 */
+        if (prac) { g.prac.ok++; pracProg(); } else g.score += SC_HOLD;
+        popAt(innerWidth / 2, sceneBox().baseY - sceneBox().h, prac ? '잘 참았어요!' : `+${SC_HOLD} 잘 참았어요!`, '#6bf178');
+        GS.success(); paintHUD(); startExit(L);
+      }
+    } else if (L.kind === 'rock') {
       if (L.age_S >= HOLD_S) {                                         /* 가만히 기다리기 성공 */
         if (prac) { g.prac.ok++; pracProg(); } else g.score += SC_HOLD;
         popAt(innerWidth / 2, sceneBox().baseY - sceneBox().h, prac ? '잘 참았어요!' : `+${SC_HOLD} 잘 참았어요!`, '#6bf178');
@@ -1066,27 +1111,37 @@ function handleSwing(events) {
   for (const e of events) {
     if (g.state === 'over') return;
     if (e === 'squat' && g.state === 'play') g.squats++;
-    if (e === 'shallow' && L && L.kind !== 'rock' && (L.state === 'on' || L.state === 'in')) {
+    if (e === 'shallow' && L && L.kind !== 'rock' && L.kind !== 'trap' && (L.state === 'on' || L.state === 'in')) {
       note('더 깊게 앉아요!', 1300, 'warn'); GS.say('더 깊게 앉아요!', {gap: 2500}); GS.miss();
       popAt(S.cx, S.baseY - S.h, '더 깊게!', '#ffd23f');
+      if (g.state === 'play') { g.combo = 0; paintHUD(); }
+    }
+    if (e === 'stand' && (g.state === 'play' || g.state === 'prac')) {
+      note('완전히 일어섰다가 다시 앉아요!', 1200, 'warn');
+      popAt(S.cx, S.baseY - S.h, '일어서야 다음 장전!', '#ffd23f');
     }
     if (e !== 'chop' || !L || (L.state !== 'on' && L.state !== 'in')) continue;
-    if (L.kind === 'rock') {                                           /* 치면 안 되는 통나무를 침 */
+    if (L.kind === 'rock' || L.kind === 'trap') {                      /* 치면 안 되는 통나무를 침 */
       L.state = 'break'; L.t_S = 0; g.shake_S = .25;
-      sfx.clang(); note('도끼 날 나갔다!', 1600, 'warn'); GS.say('도끼 날 나갔다!', {gap: 2000});
+      sfx.clang();
+      const trap = L.kind === 'trap' && !L.revealed;
+      note(trap ? '페인트 통나무! 가짜였어요!' : '도끼 날 나갔다!', 1600, 'warn');
+      GS.say(trap ? '페인트 통나무! 가짜였어요!' : '도끼 날 나갔다!', {gap: 2000});
+      if (trap) { L.revealed = true; }
       if (prac) { popAt(S.cx, S.baseY - S.h, '치면 안 돼요! 괜찮아요', '#ffd23f'); flashWarn(); }
       else { g.combo = 0; loseHeart('도끼 날 나갔다!'); paintHUD(); }
       continue;
     }
-    if (L.kind === 'gold' && L.hits + 1 < L.need) {                    /* 황금: 첫 번째 */
-      L.hits++; g.shake_S = .25; sfx.crack(); burst(6, 'gold');
-      popAt(S.cx, S.baseY - S.h, '금이 갔다! 한 번 더!', '#ffd23f');
+    if (L.hits + 1 < L.need) {                                         /* 황금·단단한 통나무: 한 번 더 */
+      L.hits++; g.shake_S = .25; sfx.crack(); burst(6, L.kind === 'gold' ? 'gold' : 'normal');
+      popAt(S.cx, S.baseY - S.h, L.kind === 'gold' ? '금이 갔다! 한 번 더!' : `단단하다! ${L.hits}/${L.need}`, '#ffd23f');
       continue;
     }
     L.hits++; L.state = 'split'; L.t_S = 0; g.shake_S = .25;           /* 쪼갬! */
-    sfx.chop(); burst(L.kind === 'gold' ? 20 : 12, L.kind);
+    sfx.chop(); burst(L.kind === 'gold' ? 20 : 12, L.kind === 'gold' ? 'gold' : 'normal');
     if (prac) { g.prac.ok++; pracProg(); popAt(S.cx, S.baseY - S.h, '쪼갰다!', '#6bf178'); GS.success(); continue; }
-    const base_ = L.kind === 'gold' ? SC_GOLD : SC_LOG, bonus = SC_COMBO_STEP * Math.min(g.combo, SC_COMBO_MAX_STEPS);
+    const base_ = L.kind === 'gold' ? SC_GOLD : SC_LOG + SC_TOUGH_STEP * Math.max(0, L.need - 1),
+          bonus = SC_COMBO_STEP * Math.min(g.combo, SC_COMBO_MAX_STEPS);
     g.score += base_ + bonus; g.chopped++; g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo);
     popAt(S.cx, S.baseY - S.h, `+${base_ + bonus}${g.combo >= 2 ? ` 콤보 ${g.combo}` : ''}`, L.kind === 'gold' ? '#ffd23f' : '#6bf178');
     GS.success(g.combo);
@@ -1124,7 +1179,7 @@ function gameTick(dt_S, ev) {
   if (g.log) {
     updateLog(g.log, dt_S);
     if (g.state !== 'play') return;
-    if (g.log && g.log.state === 'done') { g.log = null; g.gap_S = lerp(DIFFS[diff].gap0_S, DIFFS[diff].gap1_S, progress()); }
+    if (g.log && g.log.state === 'done') { g.log = null; g.gap_S = lerp(DIFFS[diff].gap0_S, DIFFS[diff].gap1_S, progress()) * comboGap(); }
   } else {
     g.gap_S -= dt_S;
     if (g.gap_S <= 0) spawnLog();
@@ -1133,6 +1188,11 @@ function gameTick(dt_S, ev) {
 }
 
 /* ---------- 버튼 연결 ---------- */
+/* 테스트·디버깅용: 판정·난이도 상태를 밖에서 확인 (다른 게임의 __bo·__nag 와 같은 결) */
+window.__wc = {
+  get g() { return g; }, get B() { return B; }, get SW() { return SW; }, get diff() { return diff; },
+  DIFFS, startRealGame, spawnLog, swingTick, handleSwing, updateLog, applyDiff
+};
 document.querySelectorAll('#devs .chip').forEach(b => b.onclick = () => applyDevice(b.dataset.d));
 document.querySelectorAll('#diffs .chip').forEach(b => b.onclick = () => applyDiff(b.dataset.f));
 $('#goBtn').onclick = openCalib;
