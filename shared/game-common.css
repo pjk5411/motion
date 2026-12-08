@@ -148,6 +148,12 @@ html.far .gctl{right:.55rem;top:calc(.55rem + var(--sat))}
 html.far .gctl .gbtn{font-size:clamp(20px,4.2vmin,28px);min-width:clamp(108px,24vmin,168px);min-height:clamp(50px,10vmin,72px)}
 .gctl .gbtn svg{width:clamp(20px,4.4vmin,30px);height:clamp(20px,4.4vmin,30px);flex:0 0 auto}
 .gctl .gbtn .cap{font-size:inherit;font-weight:900;color:inherit}
+/* 허브(index.html) 안에서 실행될 때는 이 우상단 버튼을 숨깁니다.
+   허브 상단 띠의 [⏸ 멈춤]·[🏠 홈] 이 같은 일을 하므로, 게임 화면(배구공·STAGE 1)을
+   하나도 가리지 않습니다. 게임 주소를 단독으로 열면 html.mg-embed 가 없어 그대로 보입니다. */
+html.mg-embed .gctl{display:none!important}
+/* 허브 안에서는 우상단 자리를 비켜 줄 필요가 없으므로 HUD 를 다시 넓게 */
+html.mg-embed .hud-reserved,html.mg-embed #hud.hud-reserved,html.mg-embed .topbar.hud-reserved{padding-right:.55rem!important}
 /* 게임 HUD 가 우상단 버튼 자리를 비켜 줌 (점수판과 겹치지 않게)
    한 줄을 유지해서 화면 위쪽을 많이 차지하지 않게: 칸은 줄어들고 이름표 글자만 작게 */
 .hud-reserved, #hud.hud-reserved, .topbar.hud-reserved{padding-right:calc(clamp(108px,24vmin,168px) + .9rem)!important}

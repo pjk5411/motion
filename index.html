@@ -91,10 +91,18 @@ body.hf-on{--chromeh:clamp(76px,14vmin,124px)}
   display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(23px,4vmin,30px);font-weight:900;letter-spacing:.02em;
   color:#031018;background:var(--cy);border:2px solid #bff6ff;box-shadow:0 0 18px rgba(0,229,255,.6);opacity:1}
 #home:active{transform:scale(.97)}
+/* ⏸ 멈춤: 홈 옆에 나란히 · 손 커서 2.2초 호버와 터치 둘 다로 눌림.
+   누른 뒤에는 [▶ 계속하기] 로 바뀜(게임이 일시정지 창을 띄우면) */
+#pause{flex:0 0 auto;width:auto;height:auto;min-width:clamp(104px,20vmin,172px);min-height:clamp(58px,9vmin,84px);padding:0 16px;border-radius:16px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:clamp(21px,3.7vmin,28px);font-weight:900;letter-spacing:.02em;
+  color:#241900;background:#ffd400;border:2px solid #fff6b8;box-shadow:0 0 18px rgba(255,212,0,.55);opacity:1}
+#pause:active{transform:scale(.97)}
+#pause[data-paused="1"]{color:#04210a;background:#7cff6b;border-color:#dbffd2;box-shadow:0 0 18px rgba(124,255,107,.6)}
+#pause .ic{font-size:1.05em;line-height:1}
 #frame{position:absolute;left:0;top:calc(var(--chromeh) + var(--sat));width:100%;
   height:calc(100% - var(--chromeh) - var(--sat));border:0;background:#06080f}
-#tagbar{flex:1 1 auto;min-width:0;text-align:center;font:700 13px/1.4 ui-monospace,monospace;letter-spacing:.1em;color:#a9d6e8;
-  padding:8px 10px;border-radius:999px;background:rgba(6,8,15,.7);border:1px solid rgba(0,229,255,.2);
+#tagbar{flex:1 1 auto;min-width:0;text-align:center;font:700 clamp(11px,2.4vmin,13px)/1.4 ui-monospace,monospace;letter-spacing:.06em;color:#a9d6e8;
+  padding:8px 8px;border-radius:999px;background:rgba(6,8,15,.7);border:1px solid rgba(0,229,255,.2);
   pointer-events:none;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast{position:fixed;left:50%;bottom:calc(68px + var(--sab));transform:translateX(-50%);z-index:40;max-width:88vw;padding:10px 14px;font-size:14px;line-height:1.4;text-align:center;
   opacity:0;pointer-events:none;transition:opacity .25s;background:#0b1626;border:1px solid var(--cy);border-radius:10px;word-break:keep-all}
@@ -126,7 +134,7 @@ body.hf-on{--chromeh:clamp(76px,14vmin,124px)}
       <span class="ic">🖐️</span>
       <span class="tx"><b>핸즈프리 카메라 켜기</b><small>한 번만 눌러 두면 게임을 열고 닫아도 카메라가 계속 켜져 있어요</small></span>
     </button>
-    <p class="hfnote" id="hfNote">손을 화면 위에 <b>2.2초</b> 세우면 그 버튼이 눌려요. 허브에서는 손을 <b>위·아래 끝</b>에 두면 화면이 넘어가고, 게임 안에서는 손을 위로 올려 <b>🏠</b>에서 2.2초 멈추면 나와요.</p>
+    <p class="hfnote" id="hfNote">손을 화면 위에 <b>2.2초</b> 세우면 그 버튼이 눌려요. 허브에서는 손을 <b>위·아래 끝</b>에 두면 화면이 넘어가고, 게임 안에서는 손을 위로 올려 <b>⏸ 멈춤</b>·<b>🏠 홈</b>에서 2.2초 멈추면 멈추거나 나와요.</p>
 <div class="grid">
       <button class="tile" style="--c:#00e5ff" data-g="volleyball"><span class="no">01</span>
         <div class="art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="58" rx="19" ry="4.5" fill="rgba(0,0,0,.5)"/><circle cx="32" cy="30" r="25" fill="url(#gvb)"/><path d="M8 25c15 0 26 6 30 19M56 23c-13 0-21-6-25-19M19 52c0-15 9-26 24-32" fill="none" stroke="#17749f" stroke-width="2" stroke-linecap="round" opacity=".7"/><ellipse cx="23" cy="17" rx="8" ry="4.5" fill="#fff" opacity=".75" transform="rotate(-32 23 17)"/></svg></div>
@@ -178,6 +186,7 @@ body.hf-on{--chromeh:clamp(76px,14vmin,124px)}
 <div id="stage">
   <div id="chrome">
     <button id="home" aria-label="게임 목록으로">🏠 홈</button>
+    <button id="pause" data-paused="0" aria-label="게임 멈춤" aria-pressed="false"><span class="ic">⏸</span><span class="lb">멈춤</span></button>
     <div id="tagbar"></div>
   </div>
   <iframe id="frame" allow="camera; microphone; fullscreen; autoplay" title="모션 게임"></iframe>
@@ -224,11 +233,13 @@ function openGame(g, push) {
   $('#tagbar').textContent = titleOf(g);
   stage.classList.add('on');
   if (push) history.pushState({g}, '', '#' + g);
+  paintPause(false);                    /* 새 게임은 '멈춤' 상태로 시작 */
   setTimeout(publishBand, 0);
 }
 function closeGame(push) {
   frame.src = 'about:blank';            /* 게임만 닫음 · 카메라는 허브가 계속 유지 */
   stage.classList.remove('on');
+  paintPause(false);
   if (push) history.pushState({}, '', location.pathname);
   hub.scrollTop = hubY;
   setTimeout(publishBand, 0);
@@ -236,11 +247,32 @@ function closeGame(push) {
 }
 document.querySelectorAll('.tile').forEach(b => b.addEventListener('click', () => openGame(b.dataset.g, true)));
 $('#home').addEventListener('click', () => closeGame(true));
-/* 게임 안 [✕ 나가기]·[🏠 나가기] → 허브 목록으로 (shared/exit.js 가 보내는 신호) */
+
+/* ---------- 허브 [⏸ 멈춤] ↔ 게임 일시정지 (shared/exit.js 가 12개 게임 공통으로 받음) ---------- */
+const pauseBtn = $('#pause');
+function paintPause(on) {
+  pauseBtn.dataset.paused = on ? '1' : '0';
+  pauseBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  pauseBtn.setAttribute('aria-label', on ? '게임 계속하기' : '게임 멈춤');
+  pauseBtn.querySelector('.ic').textContent = on ? '▶' : '⏸';
+  pauseBtn.querySelector('.lb').textContent = on ? '계속하기' : '멈춤';
+}
+pauseBtn.addEventListener('click', () => {
+  if (!stage.classList.contains('on')) return;
+  try { frame.contentWindow.postMessage({ type: 'mg-pause' }, '*'); } catch (e) {}
+});
+
+/* 게임 안 [✕ 나가기]·[🏠 나가기] → 허브 목록으로 (shared/exit.js 가 보내는 신호)
+   게임 안 멈춤·계속하기 상태도 받아 허브 버튼 글씨를 맞춥니다 */
 window.addEventListener('message', (e) => {
   if (e.source !== frame.contentWindow) return;
   const d = e.data || {};
   if (d.type === 'motion:close') closeGame(true);
+  else if (d.type === 'motion:pause-state') {
+    paintPause(!!d.paused);
+    /* 시작·준비·결과 화면에서 눌러 아무 일도 안 됐으면 이유를 알려 줌 */
+    if (d.req && !d.applied) toast(d.play ? '지금은 멈출 수 없어요' : '게임이 시작된 뒤에 멈출 수 있어요');
+  }
 });
 window.addEventListener('popstate', () => {
   const g = location.hash.slice(1);
