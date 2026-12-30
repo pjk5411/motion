@@ -280,7 +280,7 @@ def fanheat(t):
     area((X,-1.2,-.8),2.2,130*p,(1,.32,.10),(X,-6,-3)); area((-5.5,-6,4),3,330,(.45,.70,1),(c.x,0,0)); area((0,-8,7),5,260,(.95,.85,1),(0,0,-1)); area((-2.5,3,3),2,120,(.3,.5,1),(-2.5,4.4,0))
     cam((.0,-16.6+.7*sm(t/2.6),.8),(0,0,-1.7),56)
 # ================= 시간표 (나레이션 8번 목소리에 맞춤) =================
-TOTAL=36.0; N=int(TOTAL*FPS)
+TOTAL=36.15; N=int(round(TOTAL*FPS))
 def frame(t):
     if t<6.7: street(t)
     elif t<15.2: circuit('S',t-6.7,11.6-6.7,8.5)
@@ -304,7 +304,7 @@ def fit(a,w,h):
     H,W_=a.shape[:2]
     if (W_,H)==(w,h): return a
     y=(np.arange(h)*H/h).astype(int); x=(np.arange(w)*W_/w).astype(int); return a[y][:,x]
-_ov={}
+_ov={}; LOGO=ROOT+'text/'
 def overlay(n,w,h):
     if n not in _ov: _ov[n]=fit(px(ROOT+'text/'+n+'.png'),w,h)
     return _ov[n]
@@ -321,6 +321,9 @@ def finish(raw,t,out):
         if t0<=t<t1:
             o=overlay(n,w,h); al=o[...,3:]*min(1,(t-t0)/.10+.25); a=a*(1-al)+o[...,:3]*al
     im=bpy.data.images.new('o',w,h); im.colorspace_settings.name='Non-Color'; f=np.ones((h,w,4),np.float32); f[...,:3]=a; im.pixels.foreach_set(f.ravel()); im.filepath_raw=out; im.file_format='PNG'; im.save(); bpy.data.images.remove(im)
+def flat(out,t0,t):                                # 뮤즈와 같은 엔딩 : 로고·슬로건·도장 (3D 없이 바로)
+    h=W*16//9; o=fit(px(LOGO+'end.png'),W,h)[...,:3]; bg=np.array([11,17,32],np.float32)/255; u=sm((t-t0)/.25); a=bg+(o-bg)*u
+    im=bpy.data.images.new('o',W,h); im.colorspace_settings.name='Non-Color'; f=np.ones((h,W,4),np.float32); f[...,:3]=a; im.pixels.foreach_set(f.ravel()); im.filepath_raw=out; im.file_format='PNG'; im.save(); bpy.data.images.remove(im)
 def gpu():
     p=bpy.context.preferences.addons.get('cycles')
     if not p: return 'CPU'
@@ -341,6 +344,7 @@ if __name__=='__main__':
         out=os.path.join(OUTD,'f_%04d.png'%i)
         if os.path.exists(out): continue             # 끊겨도 이어서
         t0=time.time(); t=i/FPS
+        if t>=34.15: flat(out+'.tmp.png',34.15,t); os.replace(out+'.tmp.png',out); print('FRAME',i,round(time.time()-t0,1),flush=True); continue
         for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
         fil.clear(); bpy.data.orphans_purge(do_local_ids=True,do_linked_ids=True,do_recursive=True)
         frame(t); raw=os.path.join(OUTD,'raw_%04d.png'%i); R.filepath=raw; bpy.ops.render.render(write_still=True)
