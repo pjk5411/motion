@@ -1231,14 +1231,15 @@ def gush(x,y,z,u,s=1.0,k=1.0,seed=5):                # 넘치는 거품 : 위로
         life=rg.uniform(.75,1.25); ph=(u*1.05+i/230*3)%life if u>life else u*1.05-rg.random()*.5
         if ph<0: continue
         a=rg.uniform(0,6.283); vh=rg.uniform(.25,1.5)*s; v0=rg.uniform(4.2,7.4)*math.sqrt(k); zz=top+v0*ph-6.2*ph*ph; X=x+vh*ph*math.cos(a)+.2*s*math.cos(a); Y=y+vh*ph*math.sin(a)*.7
-        if zz<z+.06: continue
+        if zz<z+.06 or (Y<y and abs(X-x)<.74*s and .84*s<zz-z<1.82*s): continue
         ball((X,Y,zz),s*rg.uniform(.035,.135)*(1-.35*ph),m)
     d=min(1,max(0,(u-.18)/.75)); pb=spl(BOT); zt=3.60; zb=zt*(1-d)
     if d>0:                                                                           # 병 겉을 타고 내려오는 거품
         for i in range(int(420*k)):
             a=rg.uniform(-2.0,2.0); st=rg.uniform(.55,1.0); lo=zt*(1-d*st); zz=rg.uniform(lo,zt); r=float(np.interp(zz,[p[1] for p in pb[:62]],[p[0] for p in pb[:62]]))+.03
-            if .82<zz<1.82 and rg.random()<.62: continue
-            ball((x+s*r*math.sin(a),y-s*r*math.cos(a),z+s*zz),s*rg.uniform(.04,.105),m)
+            q_=rg.uniform(.04,.105)
+            if .84<zz<1.82 and abs(a)<1.35: continue
+            ball((x+s*r*math.sin(a),y-s*r*math.cos(a),z+s*zz),s*q_,m)
     if d>=1:
         g=min(1,(u-.93)/1.6)
         for i in range(int(190*g)): a=rg.uniform(0,6.283); R_=(.62+1.15*g*rg.random()**.6)*s; ball((x+R_*math.cos(a)*1.15,y+R_*math.sin(a)*.75,z+.02),s*rg.uniform(.05,.14),m,(1,1,.5))
@@ -1301,20 +1302,21 @@ def p3(t):
         own=[min(range(5),key=lambda c:math.hypot(P[i][0]-C[c][0],P[i][1]-C[c][1])) for i in range(26)]; cnt={}
         for i,(x,z) in enumerate(P):
             c=own[i]; k_=cnt.get(c,0); cnt[c]=k_+1; ph=t*2.2+i*1.7; X,Z=x+.07*math.sin(ph),z+.07*math.cos(ph*.8); g=ease(u,.15+.16*(4-c),.75+.16*(4-c)) if k_<4 else 0; ub=max(0,u-(.75+.16*(4-c))); cz=C[c][1]+.35*ub+1.05*ub*ub; cx=C[c][0]*(1-min(1,ub*.45))
-            a=k_*1.571+t*1.5; X=lerp(X,cx+.20*math.cos(a),g); Z=lerp(Z,cz+.20*math.sin(a),g)
+            a=k_*1.571+t*1.5; ov_=max(0,cz-4.75); cz=min(cz,4.75)+.38*math.tanh(ov_/.38); X=lerp(X,cx+.20*math.cos(a)+(1 if (k_+c)%2 else -1)*ov_*(.75+.22*k_),g); dr=ov_*(.10+.26*((k_+c*1.7)%4)); Z=lerp(Z,cz+.20*math.sin(a)*math.exp(-ov_)-(dr if (k_+c)%2 else min(dr,.42)),g)
+            if abs(X)>5.6: continue
             if i==i0: jball((X,ys-.12,Z),.23,t*1.5,0); L=bpy.data.lights.new('pl','POINT'); L.energy=5; L.color=(1,.4,.1); ob('pl',L,(X,ys-1.0,Z))
             else: ball((X,ys,Z),.155,pc)
         for c in range(5):
             tb=.45+.16*(4-c); g=ease(u,tb,tb+.35); ub=max(0,u-(.75+.16*(4-c)))
-            if g>0: cz=C[c][1]+.35*ub+1.05*ub*ub; cx=C[c][0]*(1-min(1,ub*.45)); ball((cx,ys-.02,cz),.52*g*(1+.06*ub),clear((.99,.99,1),.62,.07,(.9,.96,1)))
+            if g>0: cz=C[c][1]+.35*ub+1.05*ub*ub; cx=C[c][0]*(1-min(1,ub*.45)); po_=1-sm((cz-4.70)/.45); po_>.02 and ball((cx,ys-.02,min(cz,5.0)),.52*g*(1+.06*ub)*po_,clear((.99,.99,1),.62,.07,(.9,.96,1)))
         if u>0:
             rg=random.Random(4)
             for i in range(34):
                 v=(u*rg.uniform(.45,.8)-rg.random()*.8)
                 if v>0: v%=1; z=-4.6+6.4*v; x=rg.uniform(-.85,.85)*(R_(z)-.15); ball((x,ys+.2,z),.03+.05*v,clear((1,.97,.92),.6,.25,(1,.9,.75)))
-        w=max(0,u); zz=bz+3.70*S_+5.5*w; capat((-.0-1.6*w,0,zz),S_,(0,-2.2*w,0)) if zz<11 else None
+        w=max(0,u); zz=bz+3.70*S_+.9*w-5.5*w*w; capat((-8*w,0,zz),S_,(0,-1.5*w,0)) if w<.85 else None
         if t<s0(3)-.1: tag('이산화 탄소',(0,-1.6,-3.55),84,'#ffffff',ease(t,s0(2)+.5,s0(2)+.8)); LEAD.append(((.25,-1.6,-3.15),(P[i0][0]*.6,-1.3,P[i0][1]-.75),'#ffffff',ease(t,s0(2)+.6,s0(2)+.9)))
-        k_=pop(u,.35)
+        k_=pop(u,.60)
         if k_: tag('압력 낮아짐',(-2.45,-1.6,3.65),72,'#8fe0ff',min(1,k_),max(.05,k_))
         k2=pop(u,1.9)
         if k2: tag('기포',(2.35,-1.6,.6),92,'#ffd60a',min(1,k2),max(.05,k2))
@@ -1328,13 +1330,14 @@ def p3(t):
             hot=_p3[nm]; te=[next((f for f,q in enumerate(hot) if q[1][i]),9999)/FPS for i in range(16)]; mk=min(range(16),key=lambda i:abs(te[i]-3.3)) if x>0 else -1
             for i in range(16):
                 p=P[i]
-                if p[1]>H_+1.6: continue
+                f_=1-sm((p[1]-H_-.35)/.45)
+                if f_<.03: continue
                 c=(x+p[0],0,z0+p[1])
-                if i==mk: jball(c,.23,u*2,0)
-                else: ball(c,.17,M((.80,.90,1),.25,0,.55))
+                if i==mk: jball(c,.23*f_,u*2,0)
+                else: ball(c,.17*f_,M((.80,.90,1),.25,0,.55))
             tag(nm,(x,-.5,z0-.52),68,hx_)
         k_=pop(u,2.9)
-        if k_: tag('더 많이 빠져나가!',(1.55,-.9,z0+H_+1.15),70,'#ffd60a',min(1,k_),max(.05,k_))
+        if k_: tag('더 많이 빠져나가!',(1.55,-.9,z0+H_+1.42),70,'#ffd60a',min(1,k_),max(.05,k_))
         view(u,s0(5)-s0(4),-.15,17.2,.25,.5,h=.7)
     elif t<s0(6)-.3:                                        # 녹는 양 막대 (물 100 g, 1기압 : 0℃ 0.34 / 20℃ 0.17 / 60℃ 0.06 g)
         p3_beach(zf,t,.62); u=t-s0(5)+.3; M_=lerp(s0(5),s1(5),.60)
