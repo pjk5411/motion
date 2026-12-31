@@ -1934,13 +1934,9 @@ def endball(t,loc,s,r):
         if t<t0+d: q=(t-t0)/d; return (A_[0]+(B_[0]-A_[0])*q,A_[1]+(B_[1]-A_[1])*q,A_[2]+(B_[2]-A_[2])*q+4*h*q*(1-q)),sp+1.2*q,c
         t0+=d; sp+=1.2
     return P[-1],sp,c
-def ending(t):                                     # 세워 둔 p⃗ 화살표에서 공이 떨어져 jaekook universe 를 치면 → jaeverse
+def ending(t):                                     # 세워 둔 p⃗ 화살표에서 공이 떨어져 빈 타일을 치면 → jaeverse
     s=.050; r=.50; loc=(-.80,3.1,.55+(30-(-18.10))*s); P,sp,c=endball(t,loc,s,r); tilefloor(t,0,-13,13,-9,34,c); yA,yB,yC=1.32,.10,-1.18; dl=lambda x,y:HIT+.055*math.hypot(x-c[0],y-c[1]); tk=HIT+.42; on=sm((t-tk)/.12); fl=1+2.0*math.exp(-max(0,t-tk)*6)*(t>tk)
-    for i,ch in enumerate('jaekook'): x=(i-3)*1.02; key(x,yA,.95,ch,'',.78,t,dl(x,yA),sink=True)
-    for i,(a,b) in enumerate(zip('universe','jaeverse')):
-        x=(i-3.5)*1.02
-        if a!=b: key(x,yB,.95,a,b,.78,t,dl(x,yB)+.05)
-        else: d=t-dl(x,yB); e=bpy.data.objects.new('k',None); S.collection.objects.link(e); e.location=(x,yB,.40+((.34 if i<5 else -.16)*math.sin(math.pi*min(1,d/.28)) if d>0 else 0)); e.rotation_euler=(TILT,0,0); box((.95,.95,.5),(0,0,0),DARK,.09,e); q=text(a,.78,(0,.02,.26),WHITE,.02,(0,0,0)); q.parent=e
+    for i,ch in enumerate('jaeverse'): x=(i-3.5)*1.02; key(x,yB,.95,'',ch,.78,t,dl(x,yB)+.05)       # 빈 타일이 차례로 뒤집힌다
     og=mat('or',(.35+.65*on,.08+.15*on,.01+.02*on),.4,0,(1,.2,.02),.03+.36*on*fl)
     for i,ch in enumerate('과학'): x=(i-.5)*1.22; key(x,yC,1.15,'',ch,.85,t,HIT+.16+.07*(1-i),DARK,og)
     pvec(loc,s,dp=8); jball(P,r,sp,0); PVB.append((P,r*1.03)); L=bpy.data.lights.new('jl','POINT'); L.energy=70; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(P[0],P[1]-1.0,P[2]+.9))
