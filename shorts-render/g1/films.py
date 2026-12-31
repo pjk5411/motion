@@ -1488,7 +1488,7 @@ def a6(t):
         if k_ and not done: tag('온몸',(0,-1.0,-1.02 if 0 else -4.35),76,'#ffffff',min(1,k_),max(.05,k_))
         k_=pop(t,s0(3)+1.4)
         if k_: tag('온몸순환',(0,-1.2,-1.62),108,'#ffd60a',min(1,k_),max(.05,k_))
-        z=ease(t,a+.7,a+1.9)*(1-ease(t,s0(3)-.1,s0(3)+.9)); cam((.2*math.sin(t*.5),-17+4.3*z,-.35-1.1*z),(0,0,-.55-1.35*z),53,.5)
+        z=ease(t,a+.7,a+1.9)*(1-ease(t,s0(3)-.1,s0(3)+.9)); cam((.2*math.sin(t*.5),-17+3.3*z,-.35-.80*z),(0,0,-.55-1.0*z),53,.5)
     elif t<s0(5)-.3:                                  # 허파순환
         a=s0(4); C=[x[1] for x in TM['CAP'] if a-.1<=x[1]<s1(4)] if 0 else None; K=[(a-.3,sat('hr',.1)),(a+.6,sat('hr',.9)),(a+2.1,sat('lu',.04)),(a+3.4,sat('lu',.96)),(a+4.5,sat('hl',.05)),(a+5.0,sat('hl',.85))]; s=ways(t,K); done=t>a+4.75; g=(.30,.80,1)
         heartmap(t,s,{k:g for k in('pa','pv')} if done else {},130); jgo(s,.42,t)
@@ -3014,7 +3014,9 @@ def finish(raw,t,out):
     for n,t0,t1 in CAP:
         if n=='logo1' and OPEN: t0=max(t0,1.12)
         if t0<=t<t1:
-            o=overlay(n,w,h); al=o[...,3:]*min(1,(t-t0)/.10+.25); a=a*(1-al)+o[...,:3]*al
+            o=overlay(n,w,h)
+            if n=='logo2' and EP=='anim6': o=np.roll(o,-round(.305*w),1)      # 사람 머리와 폐를 피해 왼쪽 위로
+            al=o[...,3:]*min(1,(t-t0)/.10+.25); a=a*(1-al)+o[...,:3]*al
     im=bpy.data.images.new('o',w,h); im.colorspace_settings.name='Non-Color'; f=np.ones((h,w,4),np.float32); f[...,:3]=a; im.pixels.foreach_set(f.ravel()); im.filepath_raw=out; im.file_format='PNG'; im.save(); bpy.data.images.remove(im)
 def flat(out,t0,t):                                # 뮤즈와 같은 엔딩 : 로고·슬로건·도장 (3D 없이 바로)
     h=W*16//9; o=fit(px(LOGO+'end.png'),W,h)[...,:3]; bg=np.array([11,17,32],np.float32)/255; u=sm((t-t0)/.25); a=bg+(o-bg)*u
