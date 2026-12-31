@@ -1583,12 +1583,17 @@ def barrel(x,y,z,r=1.22,h=1.25):                      # 나무통 화분과 흙
     for i in range(n): a=i*2*math.pi/n; o=box((r*2*math.pi/n*.97,.12,h),(x+r*math.sin(a),y-r*math.cos(a),z+h/2),wd_,.025); o.rotation_euler=(0,0,a)
     for zz in(.20,.80): curve([(x+(r+.075)*math.cos(a),y+(r+.075)*math.sin(a),z+h*zz) for a in np.linspace(0,6.2832,70)[:-1]],.045,M('#5d646c',.32,.9),True)
     ob('so',lathe([(.0001,.10),(r*.5,.06),(r*.93,0),(r*.93,-.4)],T_('dirt','#2a180c','#5e3c20',7,.9,1,0,.8,9),40),(x,y,z+h-.12))
+def jcarb(p,r,u=1,spin=0):                             # PARKTICLE 의 역할 : 탄소. 다른 탄소와 같은 검은색에 가는 주황 줄과 p⃗ 만 남는다 (u 0 공 → 1 탄소)
+    k=round(sm(u)*12)/12
+    if k<=0: return jball(p,r*1.15,spin,0)
+    c=tuple(lerp(a,b,k) for a,b in zip((.95,.155,.012),CC)); g=lerp(.30,0,k); r=r*lerp(1.15,1,k); e=bpy.data.objects.new('jk',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=(0,spin*(1-k),0); ob('jk',sph(r,mat('jk%.2f'%k,c,.22,0,(1,.13,.01),g)),parent=e)
+    q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.036,M((1,.34,.05),.4,0,3.4),True,q); engrave(e,r*1.10,onball(r),.8); return e
 def mol(p,kind,s=1,rot=0,jack=False,tl=0):            # 입자 모형 : 이산화 탄소, 물, 산소
     R=lambda a,b:(p[0]+s*(a*math.cos(rot)-b*math.sin(rot)),p[1],p[2]+s*(a*math.sin(rot)+b*math.cos(rot))); O=mat('mO',OC,.22,0,OC,.35); H=mat('mH',HC,.25,0,HC,.25); C=mat('mC',CC,.22)
-    if kind=='co2': [ball(R(a,0),.17*s,O) for a in(-.30,.30)]; (jball(R(0,0),.23*s,rot+tl,0) if jack else ball(R(0,0),.20*s,C))
+    if kind=='co2': [ball(R(a,0),.17*s,O) for a in(-.30,.30)]; (jcarb(R(0,0),.20*s,1 if jack is True else jack,0) if jack else ball(R(0,0),.20*s,C))
     elif kind=='h2o': ball(R(0,0),.19*s,O); [ball(R(a,-.15),.115*s,H) for a in(-.18,.18)]
     elif kind=='o2': [ball(R(a,0),.18*s,O) for a in(-.145,.145)]
-def glucose(p,s=1,rot=0,jack=True,al=1):              # 포도당 : 탄소 5 + 산소 1 고리에 탄소 하나가 달림 (주황 공은 그 탄소 중 하나)
+def glucose(p,s=1,rot=0,jack=True,al=1):              # 포도당 : 탄소 5 + 산소 1 고리에 탄소 하나가 달림 (p⃗ 가 새겨진 탄소가 PARKTICLE)
     O=mat('mO',OC,.22,0,OC,.35); C=mat('mC',CC,.22); H=mat('mH',HC,.25,0,HC,.25); bd=M('#c9d2da',.3,0,.1); Q=[]
     for i in range(6): a=rot+math.pi/6+i*math.pi/3; Q.append((p[0]+.62*s*math.cos(a),p[1]+.10*s*(-1)**i,p[2]+.62*s*math.sin(a)))
     a=rot+math.pi/6+math.pi/3; six=(p[0]+1.20*s*math.cos(a),p[1],p[2]+1.20*s*math.sin(a))
@@ -1596,7 +1601,7 @@ def glucose(p,s=1,rot=0,jack=True,al=1):              # 포도당 : 탄소 5 + �
     curve([Q[1],six],.055*s,bd)
     for i,q in enumerate(Q):
         if i==0: ball(q,.21*s,O)
-        elif i==4 and jack: jball((q[0],q[1]-.05,q[2]),.27*s,0,0)
+        elif i==4 and jack: jcarb((q[0],q[1]-.02,q[2]),.22*s)
         else: ball(q,.22*s,C)
         if i in(2,3,4,5): b=rot+math.pi/6+i*math.pi/3; e=(p[0]+1.08*s*math.cos(b),q[1],p[2]+1.08*s*math.sin(b)); curve([q,e],.045*s,bd); ball(e,.16*s,O); ball((e[0]+.17*s*math.cos(b+.5),e[1]-.03,e[2]+.17*s*math.sin(b+.5)),.095*s,H)
     ball(six,.22*s,C); e=(six[0]+.42*s*math.cos(a-.9),six[1],six[2]+.42*s*math.sin(a-.9)); curve([six,e],.045*s,bd); ball(e,.16*s,O)
@@ -1660,8 +1665,10 @@ def pl1(t):
             st=(rg.uniform(-3.4,3.4),rg.uniform(-2.6,-1.4),rg.uniform(-2.6,3.6)); w=(u*rg.uniform(.35,.5)+rg.random())%1.25; inn=i%3==0
             if inn and w>.45: v=(w-.45)/.7; p=drift(st,(.02,1.0,-.55+rg.uniform(-.5,.5)),v); s=.95*(1-.35*sm(v)); (mol(p,'co2',s,t*.8+i) if v<.93 else None)
             else: mol((st[0]+.25*math.sin(t*.7+i),st[1],st[2]+.22*math.cos(t*.6+i*2)),'co2',.95*min(1,w*6,(1.25-w)*6) if inn else .95,t*.35+i)
-        v=min(1,max(0,(t-(T2-.9))/1.1)); p=drift((-1.9+.10*math.sin(t*1.5),-3.0,1.55),(0,.95,-.55),v,.0); s=lerp(1.75,1.0,sm(v)); mol(p,'co2',s,.35*math.sin(t*.9)*(1-v)+v*1.2,True)
-        al=ease(u,.35,.6)*(1-ease(t,T2-.75,T2-.5)); 
+        v=min(1,max(0,(t-(T2-.9))/1.1)); p=drift((-1.9+.10*math.sin(t*1.5),-3.0,1.55),(0,.95,-.55),v,.0); s=lerp(1.75,1.0,sm(v)); cu=ease(u,.45,1.05); ro=.35*math.sin(t*.9)*(1-v)+v*1.2; ox_=ease(u,.95,1.35)
+        if ox_<1: jcarb(p,.20*s*lerp(1.5,1,cu),cu); [ball((p[0]+q_*s*lerp(1.5,.30,ox_)*math.cos(ro),p[1],p[2]+q_*s*lerp(1.5,.30,ox_)*math.sin(ro)),.17*s*max(.03,ox_),mat('mO',OC,.22,0,OC,.35)) for q_ in(-1,1)] if ox_>0 else None
+        else: mol(p,'co2',s,ro,True)
+        al=ease(u,1.25,1.5)*(1-ease(t,T2-.75,T2-.5)); 
         if al>0: tag('이산화 탄소',(-1.75,-3.0,2.55),84,'#ffffff',al)
         k_=pop(u,1.9); 
         if k_: tag('잎의 구멍 (기공)',(1.35,-1.2,-3.15),76,'#ffd60a',min(1,k_),max(.05,k_))
@@ -1697,7 +1704,7 @@ def pl1(t):
         a=s0(6); u=t-a+.3; p1_field(zf,t); barrel(0,0,zf); willow(0,0,zf+1.12,1,t)
         for i in range(12): v=(u*.42+i/12)%1; s_=-1 if i%2 else 1; st=(s_*(3.6+.3*(i%3)),-1.9,2.6-.45*i%3.6-.2); q=drift(st,(s_*.5,-1.5,.9+.12*i),v,.10); mol(q,'co2',.66*min(1,v*7,(1-v)*7)+.001,t+i)
         for i in range(7): v=(u*.5+i/7)%1; ball((.16*math.sin(i*2+v*5),-.55,zf+1.1+2.7*v),.085,M((.35,.72,1),.15,0,1.2),(1,.7,1.3))
-        jball((.02,-.62,zf+2.35+.05*math.sin(t*3)),.40,.15*math.sin(t*1.4),0); L=bpy.data.lights.new('jl','POINT'); L.energy=26; L.color=(1,.45,.12); ob('jl',L,(0,-1.6,zf+2.35))
+        jcarb((.02,-.62,zf+2.35+.05*math.sin(t*3)),.35,1-ease(t,a+1.55,a+2.15),.15*math.sin(t*1.4)); L=bpy.data.lights.new('jl','POINT'); L.energy=8+18*ease(t,a+1.55,a+2.15); L.color=(1,.45,.12); ob('jl',L,(0,-1.6,zf+2.35))
         k_=pop(t,a+1.05)
         if k_: tag('이산화 탄소',(-2.75,-1.6,-.95),68,'#ffffff',min(1,k_),max(.05,k_)); tag('물',(1.95,-1.6,-1.75),92,'#8fd0ff',min(1,k_),max(.05,k_)); LEAD.append(((1.55,-1.5,-1.8),(.35,-.8,-1.55),'#8fd0ff',min(1,k_)))
         w=sm(u/3); cam((.4-.8*w,-17.2+.7*w,.55),(0,0,-.25),52,.5)
