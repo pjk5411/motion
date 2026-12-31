@@ -27,14 +27,21 @@ def stars(t=0,dim=1):                              # 은하수가 흐르는 밤�
         n=_nz(A,L,V,1.6,9,.62); q=_mth(A,L,'ADD',q,_mth(A,L,'MULTIPLY',_mth(A,L,'SUBTRACT',n,.5),14)); band=_mth(A,L,'SUBTRACT',1,_mapr(A,L,_mth(A,L,'ABSOLUTE',q,0),0,8.5,0,1)); dust=_mapr(A,L,_nz(A,L,V,3.4,9,.65),.38,.62,.15,1); c=ramp(A,L,_nz(A,L,V,.9,3),((.3,(.10,.16,.55)),(.55,(.32,.18,.50)),(.75,(.60,.36,.30)))); e=A('ShaderNodeEmission'); L(c.outputs[0],e.inputs[0]); L(_mth(A,L,'MULTIPLY',_mth(A,L,'MULTIPLY',band,dust),.17*dim),e.inputs[1]); return e.outputs[0]
     quad([(-30,30,-34),(30,30,-34),(30,30,34),(-30,30,34)],emi(('mw',dim),f)); rg=random.Random(11)
     for i in range(330): x,z=rg.uniform(-17,17),rg.uniform(-23,24); ball((x,24,z),rg.choice((.018,.022,.03,.045)),M(rg.choice(('#ffffff','#bcd4ff','#ffe3b8')),.5,0,rg.choice((1.2,2.5,5))*(.75+.25*math.sin(t*3+i))))
-def halo(p,r,col,k,name='h'):                       # 둘레로 번지는 빛
+def halo(p,r,col,k,name='h',ext=1):                       # 둘레로 번지는 빛
     def f(A,L):
         tc=A('ShaderNodeTexCoord'); d=A('ShaderNodeVectorMath'); d.operation='LENGTH'; L(tc.outputs['Object'],d.inputs[0]); e=A('ShaderNodeEmission'); e.inputs[0].default_value=(*col,1); L(_mth(A,L,'MULTIPLY',_mth(A,L,'POWER',_mapr(A,L,d.outputs['Value'],0,r,1,0),2.2),k),e.inputs[1]); ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
-    o=quad([(-r,0,-r),(r,0,-r),(r,0,r),(-r,0,r)],emi((name,round(r,2),round(k,3),col),f)); o.location=p; return o
-def sunball(p,r,t,mark=1):                          # PARKTICLE 의 역할 : 태양
+    q=r*ext; o=quad([(-q,0,-q),(q,0,-q),(q,0,q),(-q,0,q)],emi((name,round(r,2),round(k,3),col),f)); o.location=p; return o
+def corona(p,G,name='cor'):                        # 여러 빛무리를 화면보다 큰 판 한 장에 (판의 경계가 보이지 않게)
+    def f(A,L):
+        tc=A('ShaderNodeTexCoord'); T=None
+        for x,z,r,k in G:
+            d=A('ShaderNodeVectorMath'); d.operation='DISTANCE'; d.inputs[1].default_value=(x,0,z); L(tc.outputs['Object'],d.inputs[0]); v=_mth(A,L,'MULTIPLY',_mth(A,L,'POWER',_mapr(A,L,d.outputs['Value'],0,r,1,0),2.2),k); T=v if T is None else _mth(A,L,'ADD',T,v)
+        e=A('ShaderNodeEmission'); e.inputs[0].default_value=(.73,.85,1,1); L(T,e.inputs[1]); ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
+    o=quad([(-22,0,-22),(22,0,-22),(22,0,22),(-22,0,22)],emi((name,tuple(round(g[3],3) for g in G)),f)); o.location=p; return o
+def sunball(p,r,t,mark=1,ext=1):                          # PARKTICLE 의 역할 : 태양
     def f(A,L):
         tc=A('ShaderNodeTexCoord'); V=tc.outputs['Generated']; lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.4; c=ramp(A,L,_nz(A,L,V,7,9,.65),((.35,(.95,.13,.005)),(.52,(1,.30,.02)),(.68,(1,.62,.12)))); e=A('ShaderNodeEmission'); L(c.outputs[0],e.inputs[0]); L(_mapr(A,L,lw.outputs['Facing'],.1,1,1.55,.75),e.inputs[1]); return e.outputs[0]
-    e=bpy.data.objects.new('sn',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=(0,.12*math.sin(t),0); ob('su',sph(r,emi(('sun',),f)),parent=e); halo((p[0],p[1]+r*.2,p[2]),r*2.3,(1,.36,.06),.9)
+    e=bpy.data.objects.new('sn',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=(0,.12*math.sin(t),0); ob('su',sph(r,emi(('sun',),f)),parent=e); halo((p[0],p[1]+r*.2,p[2]),r*2.3,(1,.36,.06),.9,ext=ext)
     if mark: glowline(e,(r,r,r),2); engrave(e,r,onball(r),1)
 def earth(p,r,Ld,t):
     ob('ea',sph(r,sunmat('earth',Ld,1.1,.02,r)),p).rotation_euler=(0,-t*.35,0); ob('at',sph(r*1.05,gelm((.25,.55,1),0,.55,.25)),p)
@@ -64,11 +71,11 @@ def so7(t):
         if t>s0(2)+1.4: a_=ease(t,s0(2)+1.4,s0(2)+1.65); tag('밝은 반쪽',(-.95,-2.2,-2.75),76,SY,a_); LEAD.append(((-.95,-2.2,-2.40),(-.75,-2.0,-1.15),SY,a_))
         view(u,s0(3)-s0(2),.2,17,.35,.7,h=0)
     elif t<s0(4)-.25:                                     # 위(북극 쪽)에서 본 공전 + 지구에서 본 모습
-        stars(t); u=t-s0(3)+.25; D=s0(4)-s0(3); a=20+255*ease(u,.3,D-.1); R0=2.45; c=(-.75,-1.65)
+        stars(t); u=t-s0(3)+.25; D=s0(4)-s0(3); a=20+255*ease(u,.3,D-.1); R0=2.0; c=(-.75,-1.10)
         earth((c[0],0,c[1]),.66,(1,0,0),t); curve([(c[0]+R0*math.cos(q),0,c[1]+R0*math.sin(q)) for q in np.linspace(0,6.28,80)],.018,M('#8fa6c8',.5,0,.7),True); sunball((5.35,0,c[1]),1.75,t,0)
         q=math.radians(a); p=(c[0]+R0*math.cos(q),0,c[1]+R0*math.sin(q)); ob('mo',sph(.42,sunmat('moon',(1,0,0),1.1,.02,.42)),p); d=Vector((math.cos(q),0,math.sin(q))); curve([Vector((c[0],-.2,c[1]))+d*x for x in(.80,R0-.55)],.024,M(SY,.5,0,1.2))
         sunrays((3.4,2.0),[c[1]+(i-1)*1.05 for i in range(3)],u,-.6,2)
-        tag('지구',(c[0],-.9,c[1]-1.02),56); tag('달',(p[0]+.0,-.9,p[2]-.72),56); tag('태양',(3.65,-.9,c[1]+2.1),60,SY)
+        w_=sm((a-115)/50)*math.pi/2; tag('지구',(c[0]+1.02,-.9,c[1]-.72),56); tag('달',(p[0]-.80*math.sin(w_),-.9,p[2]-.72*math.cos(w_)),56); tag('태양',(3.65,-.9,c[1]+2.1),60,SY)
         ob('fr',lathe([(1.42,-.05),(1.5,0),(1.42,.05)],M('#dfe7ee',.4,0,.8),64),(-1.2,-.3,2.95)).rotation_euler=(math.pi/2,0,0); ob('bk',lathe([(.0001,0),(1.42,0)],M('#03060f',.9),64),(-1.2,.9,2.95)).rotation_euler=(math.pi/2,0,0)
         moon((-1.2,0,2.95),1.12,a); tag('지구에서',(1.85,-.3,3.30),76); tag('본 모습',(1.85,-.3,2.50),76); cam((0,-17.2,.35),(0,0,.35),56)
     elif t<s0(6)-.3:                                      # 차오르고 줄어드는 순서
@@ -88,8 +95,8 @@ def so7(t):
             if nm[i]: tag(nm[i],(p[0],-.9,p[2]-1.08),54,SY if on>.4 else '#ffffff')
         tag('약 한 달',(0,-.5,.35),84,SY); cam((0,-17.2+.5*sm(u/D),.2),(0,0,.2),56)
     else:                                                 # 예고 : 달이 해를 가린다 (북반구에서 남쪽 하늘을 보면 오른쪽=서쪽에서 들어온다)
-        u=t-s0(7)+.35; v=ease(u,.3,2.35); tot=sm((v-.90)/.10); stars(t,.3+.7*tot); sunball((0,3,.6),2.2,t); q=lerp(4.7,0,v); ob('bl',sph(2.03,mat('blk',(.002,.002,.004),1)),(q,0,.6*.98+.0))
-        if tot>0: halo((0,3.4,.6),5.6,(.75,.86,1),1.5*tot,'co'); [halo((x,3.5,.6+z),4.6,(.70,.82,1),.55*tot,'co') for x,z in((-1.7,.5),(1.6,-.6),(.7,1.5),(-.6,-1.6))]
+        u=t-s0(7)+.35; v=ease(u,.3,2.35); tot=sm((v-.90)/.10); stars(t,.3+.7*tot); sunball((0,3,.6),2.2,t,1,4); q=lerp(4.7,0,v); ob('bl',lathe([(max(.0001,2.03*math.sin(b)),-2.03*math.cos(b)) for b in np.linspace(0,math.pi,97)],mat('blk',(.002,.002,.004),1),192),(q,0,.6*.98+.0))
+        if tot>0: corona((0,3.4,.6),[(0,0,5.6,1.5*tot)]+[(x,z,4.6,.55*tot) for x,z in((-1.7,.5),(1.6,-.6),(.7,1.5),(-.6,-1.6))])
         k_=pop(u,1.5)
         if k_: tag('?',(3.0,-.6,3.6),200,SY,min(1,k_),max(.05,k_))
         view(u,3.4,.0,17,.0,.6,h=0)
