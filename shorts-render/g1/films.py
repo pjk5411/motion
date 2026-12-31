@@ -338,12 +338,12 @@ def sea(zs,zb,t,W_=13,yf=-2.4,amp=1.0):                # 물 표면 + 앞쪽 단
     for i in range(9):
         x=-6.5+i*1.6+random.uniform(-.5,.5)+.18*math.sin(t*.6+i*2); w=random.uniform(.35,1.0); y=random.uniform(.9,6); quad([(x-2.4-w,y,zb+.2),(x-2.4+w*1.3,y,zb+.2),(x+w*.6,y,zs-.05),(x-w*.6,y,zs-.05)],emi('ray',ray))
     # 앞쪽 단면 : 살짝 비치는 물 + 수면 선
-    xs=np.linspace(-W_,W_,160); zt=wv(xs,yf); vs=[(x,yf,zb-3) for x in xs]+[(x,yf,z) for x,z in zip(xs,zt)]; q=len(xs)
+    xs=np.linspace(-W_,W_,160); zt=wv(xs,yf); vs=[(x,yf,zb-12) for x in xs]+[(x,yf,z) for x,z in zip(xs,zt)]; q=len(xs)
     def front(A,L):
         tr=A('ShaderNodeBsdfTransparent'); r=ramp(A,L,zfac(A,L,zb,zs),((0,(.42,.68,.76)),(1,(.80,.95,.96)))); L(r.outputs[0],tr.inputs[0]); return tr.outputs[0]
     me=bpy.data.meshes.new('fr'); me.from_pydata(vs,[],[(i,i+1,q+i+1,q+i) for i in range(q-1)]); o=ob('fr',me,m=emi('front',front)); o.visible_shadow=False
     curve([(x,yf-.01,z-.01) for x,z in zip(xs,zt)],.022,M((.35,.75,.80),.1,0,.55))
-    box((60,6,9),(0,yf+3.02,zb-4.72),T_('soil','#17130d','#3a2f1f',1.3,.85,.95,0,.6,9,fine=7),.02)         # 바닥 흙 단면
+    box((60,6,15),(0,yf+3.02,zb-7.72),T_('soil','#17130d','#3a2f1f',1.3,.85,.95,0,.6,9,fine=7),.02)         # 바닥 흙 단면
     area((-3,-3,zs+7),4,420,(.45,.92,1),(0,0,zb),1.4)
     return wv
 def tex_hull(zw):                                      # 물 위 남색, 흘수선 흰 띠, 물 아래 붉은 도료
@@ -619,8 +619,9 @@ def g3_bag(t):                                     # 예고 : 새벽 산길, 공
             a=np.arctan2(Y_-y,X_-x); d=np.hypot(X_-x,Y_-y)/w; return zf-1.2+h*np.maximum(0,1-d)**1.25*(1+.10*np.sin(a*5+i)+.07*np.sin(a*11+2*i+d*9))+.35*np.sin(X_*1.3+i)*np.sin(Y_*1.7)*np.minimum(1,d*2)*(d<1)
         o=grid(x-w,x+w,np.linspace(y-w,y+w,110),110,H,rk); me=o.data; me.materials.append(sn)
         for p in me.polygons: p.material_index=1 if p.center.z>zf-1.2+h*.50+.5*math.sin(p.center.x*2.3) and p.normal.z>.42 else 0
-    grid(-14,14,np.linspace(-7,14,90),110,lambda X_,Y_:zf+.10*np.sin(X_*1.1+.4)*np.cos(Y_*.9)+.045*np.sin(X_*3.1+Y_*2.3)+.06*np.maximum(0,X_),T_('pth','#2b2620','#5a4c3c',2.2,.8,.95,0,.8,9,fine=6)); random.seed(8)
+    grid(-14,14,np.linspace(-15.5,14,130),110,lambda X_,Y_:zf+.10*np.sin(X_*1.1+.4)*np.cos(Y_*.9)+.045*np.sin(X_*3.1+Y_*2.3)+.06*np.maximum(0,X_),T_('pth','#2b2620','#5a4c3c',2.2,.8,.95,0,.8,9,fine=6)); random.seed(8)
     for i in range(46): x=random.uniform(-6.5,6.5); y=random.uniform(-4.5,7); r=random.uniform(.05,.26); ball((x,y,zf+.06*max(0,x)+r*.3),r,rk,(1,.8,.7))
+    rg=random.Random(21); [ball((x,y,zf+.06*max(0,x)+r*.3),r,rk,(1,.8,.7)) for x,y,r in((rg.uniform(-4.5,4.5),rg.uniform(-10.5,-4.5),rg.uniform(.04,.17)) for _ in range(26))]
     duskkey(); area((-5,-8,6),4,560,(.70,.80,1),(0,0,-1)); area((6,6,5),3,800,(1,.5,.2),(0,0,-1))
     e=bpy.data.objects.new('b',None); S.collection.objects.link(e); e.location=(.75,0,-.75+.55*up); e.rotation_euler=(0,.07*math.sin(u*5),.0); th=.50+.85*ease(u,1.2,2.8); n=44; vs=[];fs=[]
     for j in range(n+1):
@@ -690,7 +691,7 @@ def h3_night(t,zf=-3.6,tent=True):                 # 눈 내리는 밤 캠핑장
     for i in range(130): ball((rg.uniform(-22,22),44,rg.uniform(3,30)),rg.choice((.03,.045,.07)),M((.85,.92,1),.5,0,rg.choice((3,6,12))))
     ball((9.5,43,19.5),1.5,M((.95,.97,1),.5,0,2.6))
     sn=T_('snow','#9fb4d8','#eaf1ff',1.2,.45,.75,0,.35,9,fine=14)
-    grid(-32,32,np.linspace(-9,44,120),150,lambda X_,Y_:zf+.16*np.sin(X_*.55+.6)*np.cos(Y_*.42)+.07*np.sin(X_*1.7+Y_*1.1)+.030*np.sin(X_*4.1-Y_*2.7)+np.maximum(0,Y_-9)*.05-.10*np.exp(-(X_**2+Y_**2)/9),sn)
+    grid(-32,32,np.linspace(-16,44,136),150,lambda X_,Y_:zf+.16*np.sin(X_*.55+.6)*np.cos(Y_*.42)+.07*np.sin(X_*1.7+Y_*1.1)+.030*np.sin(X_*4.1-Y_*2.7)+np.maximum(0,Y_-9)*.05-.10*np.exp(-(X_**2+Y_**2)/9),sn)
     for i,(x,y,h) in enumerate(((-6.4,12,9.5),(-3.4,16,8.5),(6.6,13,10.5),(3.4,18,8),(-10,17,12),(10.5,19,12),(-.4,24,9),(-6.5,25,12),(6.5,27,13),(13,26,13),(-14,24,14))): pine(x,y,zf+max(0,y-9)*.05-.1,h,i)
     if tent:                                                                      # 불 켜진 텐트
         tx,ty=4.3,8.5; me=bpy.data.meshes.new('tent'); me.from_pydata([(-1.9,-1.4,0),(1.9,-1.4,0),(0,-1.4,2.5),(-1.9,2,0),(1.9,2,0),(0,2,2.5)],[],[(0,1,2),(3,5,4),(0,2,5,3),(1,4,5,2)]); o=ob('tent',me,(tx,ty,zf),m=T_('tnt','#a8481a','#e0782e',3,.6,.8,0,.2)); q=me.materials[0].node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value=(1,.32,.06,1); q.inputs['Emission Strength'].default_value=.75; curve([(tx-1.9,ty-1.42,zf),(tx,ty-1.42,zf+2.5),(tx+1.9,ty-1.42,zf)],.05,M('#2a1408',.7)); curve([(tx,ty-1.43,zf),(tx,ty-1.43,zf+2.4)],.035,M((1,.75,.35),.5,0,4))

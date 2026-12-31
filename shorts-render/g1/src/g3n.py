@@ -92,8 +92,9 @@ def g3_bag(t):                                     # 예고 : 새벽 산길, 공
             a=np.arctan2(Y_-y,X_-x); d=np.hypot(X_-x,Y_-y)/w; return zf-1.2+h*np.maximum(0,1-d)**1.25*(1+.10*np.sin(a*5+i)+.07*np.sin(a*11+2*i+d*9))+.35*np.sin(X_*1.3+i)*np.sin(Y_*1.7)*np.minimum(1,d*2)*(d<1)
         o=grid(x-w,x+w,np.linspace(y-w,y+w,110),110,H,rk); me=o.data; me.materials.append(sn)
         for p in me.polygons: p.material_index=1 if p.center.z>zf-1.2+h*.50+.5*math.sin(p.center.x*2.3) and p.normal.z>.42 else 0
-    grid(-14,14,np.linspace(-7,14,90),110,lambda X_,Y_:zf+.10*np.sin(X_*1.1+.4)*np.cos(Y_*.9)+.045*np.sin(X_*3.1+Y_*2.3)+.06*np.maximum(0,X_),T_('pth','#2b2620','#5a4c3c',2.2,.8,.95,0,.8,9,fine=6)); random.seed(8)
+    grid(-14,14,np.linspace(-15.5,14,130),110,lambda X_,Y_:zf+.10*np.sin(X_*1.1+.4)*np.cos(Y_*.9)+.045*np.sin(X_*3.1+Y_*2.3)+.06*np.maximum(0,X_),T_('pth','#2b2620','#5a4c3c',2.2,.8,.95,0,.8,9,fine=6)); random.seed(8)
     for i in range(46): x=random.uniform(-6.5,6.5); y=random.uniform(-4.5,7); r=random.uniform(.05,.26); ball((x,y,zf+.06*max(0,x)+r*.3),r,rk,(1,.8,.7))
+    rg=random.Random(21); [ball((x,y,zf+.06*max(0,x)+r*.3),r,rk,(1,.8,.7)) for x,y,r in((rg.uniform(-4.5,4.5),rg.uniform(-10.5,-4.5),rg.uniform(.04,.17)) for _ in range(26))]
     duskkey(); area((-5,-8,6),4,560,(.70,.80,1),(0,0,-1)); area((6,6,5),3,800,(1,.5,.2),(0,0,-1))
     e=bpy.data.objects.new('b',None); S.collection.objects.link(e); e.location=(.75,0,-.75+.55*up); e.rotation_euler=(0,.07*math.sin(u*5),.0); th=.50+.85*ease(u,1.2,2.8); n=44; vs=[];fs=[]
     for j in range(n+1):

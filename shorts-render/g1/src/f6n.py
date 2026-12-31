@@ -89,12 +89,12 @@ def sea(zs,zb,t,W_=13,yf=-2.4,amp=1.0):                # 물 표면 + 앞쪽 단
     for i in range(9):
         x=-6.5+i*1.6+random.uniform(-.5,.5)+.18*math.sin(t*.6+i*2); w=random.uniform(.35,1.0); y=random.uniform(.9,6); quad([(x-2.4-w,y,zb+.2),(x-2.4+w*1.3,y,zb+.2),(x+w*.6,y,zs-.05),(x-w*.6,y,zs-.05)],emi('ray',ray))
     # 앞쪽 단면 : 살짝 비치는 물 + 수면 선
-    xs=np.linspace(-W_,W_,160); zt=wv(xs,yf); vs=[(x,yf,zb-3) for x in xs]+[(x,yf,z) for x,z in zip(xs,zt)]; q=len(xs)
+    xs=np.linspace(-W_,W_,160); zt=wv(xs,yf); vs=[(x,yf,zb-12) for x in xs]+[(x,yf,z) for x,z in zip(xs,zt)]; q=len(xs)
     def front(A,L):
         tr=A('ShaderNodeBsdfTransparent'); r=ramp(A,L,zfac(A,L,zb,zs),((0,(.42,.68,.76)),(1,(.80,.95,.96)))); L(r.outputs[0],tr.inputs[0]); return tr.outputs[0]
     me=bpy.data.meshes.new('fr'); me.from_pydata(vs,[],[(i,i+1,q+i+1,q+i) for i in range(q-1)]); o=ob('fr',me,m=emi('front',front)); o.visible_shadow=False
     curve([(x,yf-.01,z-.01) for x,z in zip(xs,zt)],.022,M((.35,.75,.80),.1,0,.55))
-    box((60,6,9),(0,yf+3.02,zb-4.72),T_('soil','#17130d','#3a2f1f',1.3,.85,.95,0,.6,9,fine=7),.02)         # 바닥 흙 단면
+    box((60,6,15),(0,yf+3.02,zb-7.72),T_('soil','#17130d','#3a2f1f',1.3,.85,.95,0,.6,9,fine=7),.02)         # 바닥 흙 단면
     area((-3,-3,zs+7),4,420,(.45,.92,1),(0,0,zb),1.4)
     return wv
 def tex_hull(zw):                                      # 물 위 남색, 흘수선 흰 띠, 물 아래 붉은 도료

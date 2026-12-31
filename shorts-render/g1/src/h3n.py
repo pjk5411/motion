@@ -53,7 +53,7 @@ def h3_night(t,zf=-3.6,tent=True):                 # 눈 내리는 밤 캠핑장
     for i in range(130): ball((rg.uniform(-22,22),44,rg.uniform(3,30)),rg.choice((.03,.045,.07)),M((.85,.92,1),.5,0,rg.choice((3,6,12))))
     ball((9.5,43,19.5),1.5,M((.95,.97,1),.5,0,2.6))
     sn=T_('snow','#9fb4d8','#eaf1ff',1.2,.45,.75,0,.35,9,fine=14)
-    grid(-32,32,np.linspace(-9,44,120),150,lambda X_,Y_:zf+.16*np.sin(X_*.55+.6)*np.cos(Y_*.42)+.07*np.sin(X_*1.7+Y_*1.1)+.030*np.sin(X_*4.1-Y_*2.7)+np.maximum(0,Y_-9)*.05-.10*np.exp(-(X_**2+Y_**2)/9),sn)
+    grid(-32,32,np.linspace(-16,44,136),150,lambda X_,Y_:zf+.16*np.sin(X_*.55+.6)*np.cos(Y_*.42)+.07*np.sin(X_*1.7+Y_*1.1)+.030*np.sin(X_*4.1-Y_*2.7)+np.maximum(0,Y_-9)*.05-.10*np.exp(-(X_**2+Y_**2)/9),sn)
     for i,(x,y,h) in enumerate(((-6.4,12,9.5),(-3.4,16,8.5),(6.6,13,10.5),(3.4,18,8),(-10,17,12),(10.5,19,12),(-.4,24,9),(-6.5,25,12),(6.5,27,13),(13,26,13),(-14,24,14))): pine(x,y,zf+max(0,y-9)*.05-.1,h,i)
     if tent:                                                                      # 불 켜진 텐트
         tx,ty=4.3,8.5; me=bpy.data.meshes.new('tent'); me.from_pydata([(-1.9,-1.4,0),(1.9,-1.4,0),(0,-1.4,2.5),(-1.9,2,0),(1.9,2,0),(0,2,2.5)],[],[(0,1,2),(3,5,4),(0,2,5,3),(1,4,5,2)]); o=ob('tent',me,(tx,ty,zf),m=T_('tnt','#a8481a','#e0782e',3,.6,.8,0,.2)); q=me.materials[0].node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value=(1,.32,.06,1); q.inputs['Emission Strength'].default_value=.75; curve([(tx-1.9,ty-1.42,zf),(tx,ty-1.42,zf+2.5),(tx+1.9,ty-1.42,zf)],.05,M('#2a1408',.7)); curve([(tx,ty-1.43,zf),(tx,ty-1.43,zf+2.4)],.035,M((1,.75,.35),.5,0,4))
