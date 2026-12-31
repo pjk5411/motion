@@ -1014,7 +1014,9 @@ def s5(t):
             if rel>.8 and i<len(HH[f][1]):
                 dt=f/FPS-HH[f][1][i]
                 if 0<=dt<.30: hp=HH[f][2][i]; RINGS.append(((hp[0],-.1,zc+hp[1]),r,dt/.30))
-        w=ease(rel,-.05,.8); x=lerp(1.72,BW/2+.05,w); z1=lerp(zc-BH/2+3.1,zc+BH/2+.05,w); z0_=zc-BH/2-.05; curve([(-x,-.25,z0_),(x,-.25,z0_),(x,-.25,z1),(-x,-.25,z1)],.045,M((.35,.78,1),.3,0,1.3),True)
+        w=ease(rel,-.05,.8); x=lerp(1.72,BW/2+.05,w); z1=lerp(zc-BH/2+3.1,zc+BH/2+.05,w)
+        if rel>=0: mx=np.array([(max(abs(q[0]) for q in Q),max(q[1] for q in Q)) for Q in PP[:f+1]]).max(0); x=min(BW/2+.05,max(x,mx[0]+r+.06)); z1=min(zc+BH/2+.05,max(z1,zc+mx[1]+r+.06))      # 테두리는 늘 입자보다 바깥
+        z0_=zc-BH/2-.05; curve([(-x,-.25,z0_),(x,-.25,z0_),(x,-.25,z1),(-x,-.25,z1)],.045,M((.35,.78,1),.3,0,1.3),True)
         tag('고체' if rel<.15 else '기체',(-2.5,-.5,3.75),88,'#ffd60a',1,1+.2*math.exp(-6*max(0,rel-.15))*(rel>.15)); tag('입자 36개',(1.7,-.5,3.75),80)
         area((-2,-7,3),4,150,(.7,.85,1),(0,0,-1)); view(t-s0(2),s0(4)-s0(2),.0,17.2,.3,.5,h=.7)
     elif t<s0(5)-.35:                                     # 부피는 달라지고 질량은 그대로
@@ -1035,11 +1037,8 @@ def s5(t):
             view(u,s0(6)-s0(5),.0,17.2,.35,.6,h=.9)
         else:                                               # 물 : 촘촘 / 얼음 : 빈 곳이 많은 구조 (같은 입자 36개)
             s5_lab(-4.6,.40); r=.245; s=.56; Hc=[((i-2.5)*s*1.02+(j%2)*.27-.13,(j-2.5)*s*.92) for j in range(6) for i in range(6)]
-            a=.62; hexp=[]
-            for q in range(-6,7):
-                for p in range(-6,7): X=a*3**.5*(p+q/2); Z=a*1.5*q; hexp+=[(X,Z+a/2),(X+a*3**.5/2,Z+a)]
-            hexp=sorted(set((round(x,3),round(z,3)) for x,z in hexp),key=lambda p:max(abs(p[0])*1.0,abs(p[1])*.62))[:36]
-            for x,zc,nm,P,w,h in((-2.35,.1,'물',Hc,3.95,4.0),(2.35,.1,'얼음',hexp,4.3,6.9)):
+            a=.62; hexp=[((i-2.5)*a*3**.5/2,(q-2.5)*a*1.5+a/4*(1 if (i+q)%2 else -1)) for q in range(6) for i in range(6)]      # 이웃 거리가 모두 a 인 벌집 배열 36개
+            for x,zc,nm,P,w,h in((-2.35,.1,'물',Hc,3.95,4.0),(2.35,.1,'얼음',hexp,3.6,5.9)):
                 box((w+.25,.4,h+.25),(x,.6,zc),T_('sc5','#141a24','#222c3c',4,.25,.45,.4,.04),.15); box((w,.06,h),(x,.37,zc),M('#04101d',.35,.2),.02); curve([(x+a_*w/2,.30,zc+b_*h/2) for a_,b_ in((-1,-1),(1,-1),(1,1),(-1,1))],.025,M((.35,.78,1),.3,0,1.2),True)
                 for i,p in enumerate(P):
                     ph=t*8+i*1.9; c=(x+p[0]+.018*math.sin(ph),0,zc+p[1]+.018*math.cos(ph*.9))
