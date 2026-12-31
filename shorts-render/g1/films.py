@@ -934,13 +934,15 @@ def puff(p,r,u):                                   # 변신할 때 번쩍
             lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.5; s_=A('ShaderNodeMath'); s_.operation='SUBTRACT'; s_.inputs[0].default_value=1; L(lw.outputs['Facing'],s_.inputs[1]); q=A('ShaderNodeMath'); q.operation='POWER'; q.inputs[1].default_value=2; L(s_.outputs[0],q.inputs[0]); z=A('ShaderNodeMath'); z.operation='MULTIPLY'; z.inputs[1].default_value=1.0*(1-u)**1.5; L(q.outputs[0],z.inputs[0]); e=A('ShaderNodeEmission'); e.inputs[0].default_value=(1,.42,.12,1); L(z.outputs[0],e.inputs[1]); a=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],a.inputs[0]); L(e.outputs[0],a.inputs[1]); return a.outputs[0]
         o=ob('pf',sph(r*(.7+1.1*u**.6),emi('pf%.3f'%u,f)),p); o.visible_shadow=False
         L_=bpy.data.lights.new('pl','POINT'); L_.energy=160*r*r*(1-u)**2; L_.color=(1,.45,.15); ob('pl',L_,(p[0],p[1]-r*1.5,p[2]))
+def ride(x,r):                                     # 화살표 윤곽을 타는 공의 중심 높이 (화살대 3, 화살촉 9.6→0)
+    X_=np.linspace(max(-10.2,x-r),min(60.6,x+r),241); h=np.where(X_<35.6,3.0,9.6*(60.6-X_)/25.0); return float((h+np.sqrt(np.maximum(0,r*r-(X_-x)**2))).max())
 IT=.42                                             # 화살표를 떠나는 때
 def opening(t,loc,s,tgt,tl,r1):                    # p⃗ 화살표에서 굴러 나와 떨어진다 → (자리, 크기, 구른 각도)
     r0=10.5*s; k=sm((t-1.0)/.25)
     if t<1.25: pvec((loc[0],loc[1],loc[2]+.25*k),s*(1-k)+1e-4,gl=1.0+.8*math.exp(-t*5))
-    if t<IT: u=t/IT; x=-10+70*u**1.25; return PV(loc,s,x,r0),r0*min(1,.15+t/.10),(x+10)*s/r0
+    if t<IT: u=t/IT; x=-9+69*u**1.15; k_=min(1,.15+t/.10); return (loc[0]+(x-25)*s,loc[1],loc[2]+(46.8+ride(x,10.5*k_))*s),r0*k_,(x+9)*s/r0
     if t<tl:
-        u=(t-IT)/(tl-IT); a=PV(loc,s,60,r0); z=a[2]+(tgt[2]-a[2])*u**1.9+.22*4*u*(1-u)*(1-u); return (a[0]+(tgt[0]-a[0])*u,a[1]+(tgt[1]-a[1])*sm(u),z),r0+(r1-r0)*sm(u),70*s/r0+5*u
+        u=(t-IT)/(tl-IT); a=(loc[0]+35*s,loc[1],loc[2]+(46.8+ride(60,10.5))*s); z=a[2]+(tgt[2]-a[2])*u**1.9+.22*4*u*(1-u)*(1-u); v=max(0,(u-.16)/.84); return (a[0]+(tgt[0]-a[0])*sm(v)+26*s*(1-(1-min(1,u*2.6))**2)*(1-sm(v)),a[1]+(tgt[1]-a[1])*sm(v),z),r0+(r1-r0)*sm(v),69*s/r0+5*u
     return None
 def ending(t):                                     # 다시 공 → p⃗ 화살표 위를 굴러 사라진다 (첫 장면과 이어짐)
     floor(0,-9,9,-13,22,glow=2.4); T1=1.24; on=sm((t-T1+.04)/.10); fl=1+2.2*math.exp(-max(0,t-T1)*6)*(t>T1); s=.040; y1,y2=.35,-.87; loc=(0,3.55,.10+5*s)
