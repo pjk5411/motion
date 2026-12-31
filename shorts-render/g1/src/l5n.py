@@ -1,7 +1,8 @@
 # ================= 빛 5 물체의 색 : 밤의 극장 무대 (조명 색이 바뀌면 실제로 그 빛만으로 다시 계산된다) =================
 WH=(1,.96,.90); GR=(0,1,.0); RD=(1,.02,.0); BL_=(.02,.10,1)
 def mixc(a,b,u): return tuple(x+(y-x)*sm(u) for x,y in zip(a,b))
-def l5_stage(c,t,k=1.0,beam=1.0,zf=-3.6,tx=0):     # 무대 : 모든 조명이 색 c 하나뿐이다
+L5A=Vector((-4.4,3.0,9.0))                        # 빛줄기가 나오는 왼쪽 조명
+def l5_stage(c,t,k=1.0,beam=1.0,zf=-3.6,tx=0,aim=None):     # 무대 : 모든 조명이 색 c 하나뿐이다
     bg=wd.node_tree.nodes['Background']
     for l in list(bg.inputs[0].links): wd.node_tree.links.remove(l)
     bg.inputs[0].default_value=(c[0]*.006,c[1]*.006,c[2]*.006,1); bg.inputs[1].default_value=1
@@ -11,7 +12,7 @@ def l5_stage(c,t,k=1.0,beam=1.0,zf=-3.6,tx=0):     # 무대 : 모든 조명이 �
     grid(-16,16,np.linspace(0,26,60),420,lambda X_,Y_:0*X_,cu); o=S.collection.objects[-1]; V=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',V); V=V.reshape(-1,3); x,z=V[:,0].copy(),V[:,1].copy(); V[:,2]=zf+z; V[:,1]=9.5+.45*np.sin(x*3.1+.6*np.sin(x*.7))+.10*np.sin(x*7.3+z*.15); o.data.vertices.foreach_set('co',V.ravel()); o.data.update()
     up=0 if t<s0(2)-.2 else 2.0; bl=M('#0b0c10',.35,.6); cyl((-12,3.2,7.6+up),(12,3.2,7.6+up),.13,bl)
     for i,x in enumerate((-4.4,-1.5,1.5,4.4)):                                     # 무대 조명
-        a=Vector((x,3.0,7.0+up)); d=(Vector((tx*.8,0,-1.2))-a).normalized(); cyl(a-d*.55,a+d*.55,.34,bl,.46); cyl(a+d*.53,a+d*.56,.42,M(tuple(max(.02,v) for v in c),.4,0,5)); cyl((x,3.2,7.6+up),(x,3.0,7.0+up),.05,bl)
+        a=Vector((x,3.0,7.0+up)); d=((aim if aim and i==0 else Vector((tx*.8,0,-1.2)))-a).normalized(); cyl(a-d*.55,a+d*.55,.34,bl,.46); cyl(a+d*.53,a+d*.56,.42,M(tuple(max(.02,v) for v in c),.4,0,5)); cyl((x,3.2,7.6+up),(x,3.0,7.0+up),.05,bl)
         if beam:
             def f(A,L):
                 g=A('ShaderNodeNewGeometry'); s=A('ShaderNodeSeparateXYZ'); L(g.outputs['Position'],s.inputs[0]); lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.5; e=A('ShaderNodeEmission'); e.inputs[0].default_value=(*c,1); L(_mth(A,L,'MULTIPLY',_mapr(A,L,s.outputs[2],zf,7,.0,.075*beam),_mapr(A,L,lw.outputs['Facing'],.15,.95,1,0)),e.inputs[1]); ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
@@ -77,20 +78,23 @@ def l5(t):
         else: berry(p0,1.12,1,(0,.05*math.exp(-6*(t-T1))*math.sin(26*(t-T1)),.0))
         v=sm(t/s0(2)); cam((-.35+.7*v,-17.2+1.5*v,.9),(0,0,-.35),56,.35)
     elif t<s0(6)-.3:                                      # 흰빛 속 여러 색 → 빨강만 반사 → 눈 ; 초록 조명에는 빨강이 없다
-        gn=t>=s0(5)-.35; c=GR if gn else WH; l5_stage(c,t,.42 if not gn else .60,.25); table(-3.0,3.2); p0=(-1.55,-.5,-1.62); R=1.05; berry(p0,R,1,(0,0,0)); cyl((p0[0],p0[1],-3.0),(p0[0],p0[1],-2.76),.52,T_('por','#f1efeb','#fbfaf7',2,.16,.24,0,.0),.80); y=-1.5; hit=Vector((-1.10,y,-1.15)); src=Vector((-3.3,y,4.1)); nrm=Vector((.80,0,1.0)).normalized()*.23; side=Vector((.9,0,.38)).normalized()*.36
+        gn=t>=s0(5)-.35; c=GR if gn else WH; l5_stage(c,t,.42 if not gn else .60,.25,aim=Vector((-1.10,-1.5,-1.15))); table(-3.0,3.2); p0=(-1.55,-.5,-1.62); R=1.05; berry(p0,R,1,(0,0,0)); cyl((p0[0],p0[1],-3.0),(p0[0],p0[1],-2.76),.52,T_('por','#f1efeb','#fbfaf7',2,.16,.24,0,.0),.80); y=-1.5; hit=Vector((-1.10,y,-1.15)); src=L5A+(hit-L5A).normalized()*.58; nrm=Vector((.80,0,1.0)).normalized()*.23; side=Vector((.9,0,.38)).normalized()*.36
         cs=((RD,-1),(GR,0),(BL_,1)); ey=Vector((3.15,y,1.65)); eye(ey,.80,(hit-ey).normalized()+Vector((0,-.75,0)))
         if not gn:
-            a=ease(t,s0(2)-.1,s0(2)+.7); ab=ease(t,s0(3)+1.35,s0(3)+1.9); rf=ease(t,s0(3)+.35,s0(3)+.95); go=ease(t,s0(4)-.1,s0(4)+.7)
-            for c_,i in cs: beamray(src+side*i,hit+side*i*.75,c_,t,1,8,.060,a*(1 if i==-1 or ab<=0 else 1))
+            a=ease(t,s0(2)-.1,s0(2)+.7); ab=ease(t,s0(3)+1.35,s0(3)+1.9); rf=max(0,min(1,(t-s0(3)-.35)/.80)); fl_=max(0,math.sin((t-s0(4)-.15)*7.5)) if s0(4)+.15<t<s0(4)+1.80 else 0; go=ease(t,s0(4)-.1,s0(4)+.7)
+            for c_,i in cs: beamray(src+side*i*.62,hit+side*i*.75,c_,t,1,11,.060,a*(1 if i==-1 or ab<=0 else 1))
             if t>s0(2)+.3: tag('하얀 빛',(-1.35,y,4.35),84,'#ffffff',ease(t,s0(2)+.3,s0(2)+.5))
             if rf>0:
-                s_=hit-side*.75; beamray(s_,s_+(ey-Vector((.62,0,.42))-s_)*(.55+.45*go),RD,t,1.1,8,.070,rf); tag('반사',(1.05,y,-.75),84,'#ff6a55',ease(rf,.5,1))
+                s_=hit-side*.75; beamray(s_,ey-Vector((.62,0,.42)),RD,t,1.1+1.6*fl_,8,.070+.030*fl_,rf); tag('반사',(1.05,y,-.75),84,'#ff6a55',ease(rf,.4,.8))
+                for z_ in(.15,.75,1.35):                      # 눈에 들어오는 순간 반짝
+                    v_=(t-s0(4)-z_)/.60
+                    if 0<v_<1: RINGS.append((tuple(ey-Vector((.55,.35,.36))),.42,v_))
             if ab>0:
                 tag('흡수',(-3.42,y,-1.55),84,'#ffffff',ab); LEAD.append(((-2.86,y,-1.55),(-2.18,y,-1.50),'#ffffff',ab))
                 for c_,i in cs[1:]: w_=((t-s0(3)-1.35)*1.4)%1; q_=hit+side*i*.75+Vector((-.20,.0,-.45))*w_; ball((q_[0],y-.02,q_[2]),.12*(1-w_)+.01,M(c_,.4,0,1.6*(1-w_)))
             if go>.6: tag('빨갛게 보여!',(1.70,y,3.05),80,'#ff6a55',ease(go,.6,1))
         else:
-            u=t-s0(5)+.35; beamray(src,hit,GR,t,1,8,.075,ease(u,.1,.7)); k_=pop(u,1.9)
+            u=t-s0(5)+.35; beamray(src,hit,GR,t,1,11,.075,ease(u,.1,.7)); k_=pop(u,1.9)
             if k_: tag('빨간빛 없음',(1.55,y,-.55),84,'#ff6a55',min(1,k_),max(.05,k_))
             tag('초록 조명',(-1.25,y,4.35),80,'#7cf29a',ease(u,.2,.4)); w_=(u*1.4)%1; ball((hit[0]-.2*w_,y-.02,hit[2]-.45*w_),.12*(1-w_)+.01,M(GR,.4,0,1.6*(1-w_)))
             k2=pop(u,3.0)
