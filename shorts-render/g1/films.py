@@ -843,9 +843,9 @@ def l2(t):
         u=t-s0(6)+.3; micro(t,(.05,.30,.16),(.30,.85,.40)); plant(0,-.1,6.2,6.5,'chl' if u>.3 else ''); k_=pop(u,2.2); z=ease(u,.1,1.2)
         if u>1.2:                                         # 햇빛 줄기
             a=ease(u,1.2,1.9)
-            def f_(A,L): e=A('ShaderNodeEmission'); e.inputs[0].default_value=(1,.80,.30,1); e.inputs[1].default_value=.022*a; ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
+            def f_(A,L): e=A('ShaderNodeEmission'); e.inputs[0].default_value=(1,.80,.30,1); g=A('ShaderNodeNewGeometry'); sp=A('ShaderNodeSeparateXYZ'); L(g.outputs['Position'],sp.inputs[0]); L(_mapr(A,L,sp.outputs[2],-5.0,3.5,0,.026*a),e.inputs[1]); ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
             for i in range(4):
-                for j in range(7): x=-5.2+i*1.7; e_=.055*j; quad([(x+e_,-1.3-i*.02-j*.002,6.5),(x+.80-e_,-1.3-i*.02-j*.002,6.5),(x+4.7-e_*1.6,-1.3-i*.02-j*.002,-3.4),(x+3.2+e_*1.6,-1.3-i*.02-j*.002,-3.4)],emi(('ray%.2f'%a,),f_))
+                for j in range(7): x=-5.2+i*1.7; C_=lambda z:x+.4+3.55*(6.5-z)/9.9; W_=lambda z:(.4+.25*(6.5-z)/9.9)*(1-.13*j); y_=-1.3-i*.02-j*.002; quad([(C_(13)-W_(13),y_,13),(C_(13)+W_(13),y_,13),(C_(-13)+W_(-13),y_,-13),(C_(-13)-W_(-13),y_,-13)],emi(('ray%.2f'%a,),f_))
         if k_: tag('엽록체',(.25,-1.0,-.45),104,'#ffd60a',min(1,k_),max(.05,k_))
         cam((0,-17.4+1.0*z,.7),(0,0,.1),56,.5)
     else:                                                 # 예고 : 근육세포 더미 위로 공이 통통
