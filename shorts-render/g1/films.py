@@ -778,14 +778,14 @@ def gel(P,th,m,y=0,ex=2.2,parent=None):            # 윤곽을 부풀려 통통�
         for k in range(K):
             for i in range(n): j=(i+1)%n; f=(o+k*n+i,o+k*n+j,o+(k+1)*n+j,o+(k+1)*n+i); fs.append(f if q else f[::-1])
     me=bpy.data.meshes.new('gel'); me.from_pydata(vs,[],fs); me.shade_smooth(); o=ob('gel',me,m=m,parent=parent); o.visible_shadow=False; return o
-def micro(t,c=(.02,.30,.34),c2=(.10,.75,.80)):     # 현미경으로 들여다본 어두운 물속
+def micro(t,c=(.02,.30,.34),c2=(.10,.75,.80),cells=1):     # 현미경으로 들여다본 어두운 물속
     bg=wd.node_tree.nodes['Background']
     for l in list(bg.inputs[0].links): wd.node_tree.links.remove(l)
     bg.inputs[0].default_value=(c[0]*.10,c[1]*.10,c[2]*.12,1); bg.inputs[1].default_value=1
     def f(A,L):
         g=A('ShaderNodeNewGeometry'); d=A('ShaderNodeVectorMath'); d.operation='DISTANCE'; d.inputs[1].default_value=(0,20,1.5); L(g.outputs['Position'],d.inputs[0]); q=A('ShaderNodeMapRange'); q.inputs[1].default_value=0; q.inputs[2].default_value=17; L(d.outputs['Value'],q.inputs[0]); r=ramp(A,L,q.outputs[0],((0,tuple(v*.62 for v in c)),(.45,tuple(v*.22 for v in c)),(1,tuple(v*.03 for v in c)))); e=A('ShaderNodeEmission'); L(r.outputs[0],e.inputs[0]); return e.outputs[0]
     quad([(-40,20,-40),(40,20,-40),(40,20,40),(-40,20,40)],emi(('mbg',c),f)); rg=random.Random(6)
-    for i,(x,z,y,s) in enumerate(((-6.2,4.6,9,2.6),(5.8,5.6,11,3.0),(7.0,-3.6,8,2.4),(-7.4,-3.2,11,3.0),(.6,8.2,13,2.6),(1.2,-7.8,9,2.8))):
+    for i,(x,z,y,s) in enumerate(((-6.2,4.6,9,2.6),(5.8,5.6,11,3.0),(7.0,-3.6,8,2.4),(-7.4,-3.2,11,3.0),(.6,8.2,13,2.6),(1.2,-7.8,9,2.8)) if cells else ()):
         x+=.35*math.sin(t*.35+i); z+=.30*math.cos(t*.3+i*2); gel(blob(x,z,s,s*.9),s*.45,gelm(c2,.02,.30),y); ball((x-.2*s,y,z+.1*s),s*.24,gelm(tuple(min(1,v*1.1) for v in c2),.10,.35))
     for i in range(70): x,y,z=rg.uniform(-8,8),rg.uniform(-5,9),rg.uniform(-8,8); ball((x+.4*math.sin(t*.5+i),y,z+.35*math.sin(t*.4+i*1.7)),rg.choice((.018,.03,.05)),M(tuple(min(1,.35+v) for v in c2),.5,0,rg.choice((.8,1.6,3))))
     area((-5,-7,7),4,520,(.72,.92,1),(0,0,0)); area((6,5,5),4,600,(.45,1,.90),(0,0,0)); area((3,-8,-4),3,140,(1,.72,.80),(0,0,0)); S.collection.objects[-1].visible_glossy=False
@@ -1617,7 +1617,14 @@ def leafskin(open_=1.0,t=0):                          # 잎 뒷면 : 퍼즐처�
     i=np.arange((n-1)*n).reshape(n-1,n)[:,:-1].ravel(); F=np.c_[i,i+1,i+n+1,i+n]; F=F[ok[F].all(1)]; me=bpy.data.meshes.new('sk'); me.from_pydata(vs.tolist(),[],F.tolist()); me.shade_smooth(); ob('sk',me,m=_m['skin']); box((40,.1,40),(0,1.5,0),dk,0)
     area((-5,-7,6),4,620,(1,.95,.82),(0,0,0)); area((5,-6,-4),4,130,(.70,1,.75),(0,0,0))
 def chloro(t,lit,pulse=0):                            # 잎 세포 속 엽록체 : 겉막과 동전처럼 쌓인 초록 원반
-    micro(t,(.10,.32,.05),(.42,.90,.25)); ob('ch',sph(1,gelm((.45,1,.25),.03,.85),),(0,.35,-.35)).scale=(3.15,1.35,2.35)
+    micro(t,(.10,.32,.05),(.42,.90,.25),0); wl=T_('wal0','#4f7a1e','#a9d14a',5,.45,.7,0,.5,9,fine=4)      # 여기는 잎 세포 하나의 안쪽 : 세포벽과 여러 엽록체
+    for d_,r_,m_ in((0,.52,wl),(.75,.09,M((.75,1,.40),.4,0,1.0))): curve([(a_,6.0,b_) for a_,b_ in rrect(0,-1.2,11.9-2*d_,17.2-2*d_,2.6)],r_,m_,True)
+    dm=mat('thyb',(.02,.20,.012),.4,0,(.20,1,.05),.05+.10*round(lit,1)) if lit in(0,1) else mat('thyb%.1f'%lit,(.02,.20,.012),.4,0,(.20,1,.05),.05+.10*round(lit,1))
+    for i,(x,z,y,a,k) in enumerate(((-3.7,4.5,5.4,.35,.62),(3.6,4.9,5.8,-.30,.60),(-4.1,.9,6.4,1.35,.55),(4.3,.9,6.2,1.75,.55),(-3.2,-4.1,5.6,-.25,.60),(3.7,-3.6,5.4,.30,.62))):
+        x+=.10*math.sin(t*.4+i*2); z+=.10*math.cos(t*.35+i); e=bpy.data.objects.new('bc',None); S.collection.objects.link(e); e.location=(x,y,z); e.rotation_euler=(0,a,0); e.scale=(k,k,k); o=ob('bc',sph(1,gelm((.45,1,.25),.05,.70)),parent=e); o.scale=(2.7,1.2,1.65); o.visible_shadow=False
+        for u_,v_ in((-1.55,0),(-.55,.55),(-.45,-.55),(.60,.5),(.55,-.6),(1.55,0)):
+            for j in range(3): ob('bt',lathe([(.0001,-.06),(.34,-.06),(.40,0),(.34,.06),(.0001,.06)],dm,24),(u_,-.9,v_+(j-1)*.17),parent=e)
+    ob('ch',sph(1,gelm((.45,1,.25),.03,.85),),(0,.35,-.35)).scale=(3.15,1.35,2.35)
     c=(.025,.26,.015); m=mat('thy%.1f'%lit,c,.32,0,(.20,1,.05),.05+.38*lit)
     for i,(x,z,k) in enumerate(((-2.0,.35,4),(-1.15,1.10,4),(1.15,1.15,4),(2.05,.30,4),(1.55,-1.25,4),(-1.55,-1.30,4),(0,1.45,3))):
         for j in range(k): b=.03*math.sin(t*2+i+j); ob('th',lathe([(.0001,-.06),(.34,-.06),(.40,0),(.34,.06),(.0001,.06)],m,28),(x+b*.4,-.55,z*.92-.30+(j-k/2)*.165+b*.4))
@@ -1637,9 +1644,9 @@ def pl1(t):
         else: u=t-T1; jball((p0[0],p0[1],p0[2]+abs(math.sin(u*7))*math.exp(-3.5*u)*.45),.46,.5*(1-math.exp(-2*u)),0)
         if T1<t<s0(1)-.05: n=1+min(4,int((t-T1)/(2.75-T1)*5)); tag('%d년'%n,(-2.75,-1.5,-.55),110,'#ffd60a',ease(t,T1,T1+.15))
         k_=pop(t,s0(1)+.15)
-        if k_: tag('나무',(-2.60,-1.4,.60),64,'#ffffff',min(1,k_),max(.05,k_)); tag('2.2 → 76.7 kg',(-2.72,-1.4,.02),56,'#b9f06a',min(1,k_),max(.05,k_))
+        if k_: tag('나무',(-2.93,-1.4,.60),64,'#ffffff',min(1,k_),max(.05,k_)); tag('2.2 → 76.7 kg',(-2.93,-1.4,.02),48,'#b9f06a',min(1,k_),max(.05,k_))
         k_=pop(t,s0(1)+1.75)
-        if k_: tag('흙',(-2.62,-1.4,-1.05),64,'#ffffff',min(1,k_),max(.05,k_)); tag('90.7 → 90.6 kg',(-2.74,-1.4,-1.62),56,'#ffb35c',min(1,k_),max(.05,k_))
+        if k_: tag('흙',(-2.93,-1.4,-1.05),64,'#ffffff',min(1,k_),max(.05,k_)); tag('90.7 → 90.6 kg',(-2.93,-1.4,-1.62),48,'#ffb35c',min(1,k_),max(.05,k_))
         u=sm(t/s0(2)); cam((-.4+.8*u,-17.5+.5*u,.55),(0,0,-.35),52,.5)
     elif t<s0(3)-.2:                                  # 잎 뒷면의 구멍으로 이산화 탄소가 쏙
         a=s0(2); u=t-a+.2; op=.25+.75*ease(u,.3,1.3); leafskin(op,t); rg=random.Random(3); T2=s1(2)-.45
@@ -1667,12 +1674,16 @@ def pl1(t):
             for i in range(6): w=max(0,(t-R1-.10*i)/2.4); q=drift((.4,-1.5,.2),(2.3+.38*i,-1.7,3.3+.62*(i%3)),w,.12); (mol(q,'o2',.92*min(1,w*8),t*.9+i) if 0<w<1 else None)
         k_=pop(t,a+.75); al=1-ease(t,R0-.2,R0)
         if k_ and al>0: tag('물',(-3.0,-1.5,-.95),92,'#8fd0ff',min(1,k_)*al,max(.05,k_)); tag('이산화 탄소',(2.15,-1.6,1.42),64,'#ffffff',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+.25); al=1-ease(t,R1-.25,R1-.05)
+        if k_ and al>0: tag('엽록체',(0,-2,-2.62),100,'#b9f06a',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+.05); al=1-ease(t,b+.05,b+.25)
+        if k_ and al>0: tag('잎 세포',(0,-1.6,3.30),92,'#ffffff',min(1,k_)*al,max(.05,k_))
         k_=pop(t,b+.35); al=1-ease(t,R1-.1,R1+.1)
         if k_ and al>0: tag('빛',(-2.1,-1.6,3.55),100,'#ffd60a',min(1,k_)*al,max(.05,k_))
         k_=pop(t,R1+.05); al=1-ease(t,s0(5)-.15,s0(5)+.05)
         if k_: tag('포도당',(0,-2,-2.45),92,'#ffd60a',min(1,k_),max(.05,k_))
         k_=pop(t,b+3.75)
-        if k_ and al>0: tag('산소',(2.35,-1.8,1.85),92,'#ff9a8a',min(1,k_)*al,max(.05,k_))
+        if k_ and al>0: tag('산소',(3.35,-1.8,.72),92,'#ff9a8a',min(1,k_)*al,max(.05,k_))
         k_=pop(t,s0(5)+.1)
         if k_: tag('광합성',(0,-1.9,3.35),150,'#ffd60a',min(1,k_),max(.05,k_))
         cam((.3*math.sin(t*.45),-17.2+.5*sm((t-a)/6),.55),(0,0,-.05),53,.5)

@@ -12,14 +12,14 @@ def gel(P,th,m,y=0,ex=2.2,parent=None):            # 윤곽을 부풀려 통통�
         for k in range(K):
             for i in range(n): j=(i+1)%n; f=(o+k*n+i,o+k*n+j,o+(k+1)*n+j,o+(k+1)*n+i); fs.append(f if q else f[::-1])
     me=bpy.data.meshes.new('gel'); me.from_pydata(vs,[],fs); me.shade_smooth(); o=ob('gel',me,m=m,parent=parent); o.visible_shadow=False; return o
-def micro(t,c=(.02,.30,.34),c2=(.10,.75,.80)):     # 현미경으로 들여다본 어두운 물속
+def micro(t,c=(.02,.30,.34),c2=(.10,.75,.80),cells=1):     # 현미경으로 들여다본 어두운 물속
     bg=wd.node_tree.nodes['Background']
     for l in list(bg.inputs[0].links): wd.node_tree.links.remove(l)
     bg.inputs[0].default_value=(c[0]*.10,c[1]*.10,c[2]*.12,1); bg.inputs[1].default_value=1
     def f(A,L):
         g=A('ShaderNodeNewGeometry'); d=A('ShaderNodeVectorMath'); d.operation='DISTANCE'; d.inputs[1].default_value=(0,20,1.5); L(g.outputs['Position'],d.inputs[0]); q=A('ShaderNodeMapRange'); q.inputs[1].default_value=0; q.inputs[2].default_value=17; L(d.outputs['Value'],q.inputs[0]); r=ramp(A,L,q.outputs[0],((0,tuple(v*.62 for v in c)),(.45,tuple(v*.22 for v in c)),(1,tuple(v*.03 for v in c)))); e=A('ShaderNodeEmission'); L(r.outputs[0],e.inputs[0]); return e.outputs[0]
     quad([(-40,20,-40),(40,20,-40),(40,20,40),(-40,20,40)],emi(('mbg',c),f)); rg=random.Random(6)
-    for i,(x,z,y,s) in enumerate(((-6.2,4.6,9,2.6),(5.8,5.6,11,3.0),(7.0,-3.6,8,2.4),(-7.4,-3.2,11,3.0),(.6,8.2,13,2.6),(1.2,-7.8,9,2.8))):
+    for i,(x,z,y,s) in enumerate(((-6.2,4.6,9,2.6),(5.8,5.6,11,3.0),(7.0,-3.6,8,2.4),(-7.4,-3.2,11,3.0),(.6,8.2,13,2.6),(1.2,-7.8,9,2.8)) if cells else ()):
         x+=.35*math.sin(t*.35+i); z+=.30*math.cos(t*.3+i*2); gel(blob(x,z,s,s*.9),s*.45,gelm(c2,.02,.30),y); ball((x-.2*s,y,z+.1*s),s*.24,gelm(tuple(min(1,v*1.1) for v in c2),.10,.35))
     for i in range(70): x,y,z=rg.uniform(-8,8),rg.uniform(-5,9),rg.uniform(-8,8); ball((x+.4*math.sin(t*.5+i),y,z+.35*math.sin(t*.4+i*1.7)),rg.choice((.018,.03,.05)),M(tuple(min(1,.35+v) for v in c2),.5,0,rg.choice((.8,1.6,3))))
     area((-5,-7,7),4,520,(.72,.92,1),(0,0,0)); area((6,5,5),4,600,(.45,1,.90),(0,0,0)); area((3,-8,-4),3,140,(1,.72,.80),(0,0,0)); S.collection.objects[-1].visible_glossy=False
