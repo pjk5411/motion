@@ -139,10 +139,45 @@ def arrow(a,b,m,r=.10):
     a,b=Vector(a),Vector(b); L=(b-a).length
     if L<.05: return
     h=min(.5,L*.55); c=a+(b-a)*((L-h)/L); cyl(a,c,r,m); cyl(c,b,r*2.6,m,.001)
-def lab(s,p,size=.5,m=None,sh=True):
-    if sh: 
-        o=text(s,size,(p[0],p[1]+.05,p[2]),M((.01,.012,.02),.8),.001); o.data.offset=size*.075
-    return text(s,size,p,m or M((.9,.9,.9),.5,0,1.3),.012)
+TAGS=[]; RINGS=[]; LEAD=[]                        # 설명글자·충돌 고리·지시선 : 3D 뒤에 자막처럼 또렷하게 얹는다
+def tag(s,p,size=66,col='#ffffff',al=1.0,sc=1.0):  # p : 가리키는 3D 자리(글자 한가운데), size : 1080 폭 기준 글자 크기
+    TAGS.append((s,tuple(p),int(size),col,al,sc))
+def lab(s,p,size=.7,m=None,sh=True):               # 예전 방식으로 부른 설명글자도 새 방식으로
+    c='#ffffff'
+    if m:
+        q=m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+        if q[0]>.6 and q[2]<.2: c='#ffd60a' if q[1]>.4 else '#ff6a55'
+    tag(s,p,round(size*88/2)*2,c)
+def tagfile(s,size,col):
+    import hashlib
+    d=ROOT+'labels/'; f=d+hashlib.md5(('%s|%d|%s'%(s,size,col)).encode()).hexdigest()[:12]+'.png'
+    if not os.path.exists(f):
+        os.makedirs(d,exist_ok=True); from PIL import Image,ImageDraw,ImageFont,ImageFilter
+        F=ImageFont.truetype(FONT,size); w=int(F.getlength(s))+60; h=int(size*1.25)+44; c=tuple(int(col[i:i+2],16) for i in(1,3,5)); k=max(4,round(size*.085)); im=Image.new('RGBA',(w,h)); d_=ImageDraw.Draw(im); y=h/2
+        d_.text((w/2,y+3),s,font=F,anchor='mm',fill=(0,0,0,200),stroke_width=k+2,stroke_fill=(0,0,0,200)); im=im.filter(ImageFilter.GaussianBlur(5)); d_=ImageDraw.Draw(im); d_.text((w/2,y),s,font=F,anchor='mm',fill=(0,0,0,255),stroke_width=k,stroke_fill=(0,0,0,255)); d_.text((w/2,y),s,font=F,anchor='mm',fill=c+(255,)); im.save(f+'.t.png'); os.replace(f+'.t.png',f)
+    return f
+def marks(a):
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    h,w=a.shape[:2]; q=w/1080; bpy.context.view_layer.update(); P2=lambda p:(lambda v:(v.x*w,v.y*h))(wc(S,S.camera,Vector(p)))
+    def put(cx,cy,R_,fn,col):                       # 한 조각만 계산
+        x0,x1,y0,y1=max(0,int(cx-R_)),min(w,int(cx+R_)+2),max(0,int(cy-R_)),min(h,int(cy+R_)+2)
+        if x1<=x0 or y1<=y0: return
+        Y,X=np.mgrid[y0:y1,x0:x1].astype(np.float32)+.5; m=np.clip(fn(X,Y),0,1)[...,None]; a[y0:y1,x0:x1]=a[y0:y1,x0:x1]*(1-m)+np.array(col,np.float32)*m
+    Y_=(1,.84,.04)
+    for p,r,u in RINGS:                              # 수업자료와 같은 노란 고리 : 입자 크기 1.1배 → 3.7배로 퍼지며 사라진다
+        cx,cy=P2(p); e=P2((p[0]+r,p[1],p[2])); r_=math.hypot(e[0]-cx,e[1]-cy); rr=r_*(1.1+2.2*u); wd_=max(1.4,r_*.48*(1-.25*u))
+        put(cx,cy,r_*3.2,lambda X,Y:.60*(1-u)**1.5*np.exp(-((X-cx)**2+(Y-cy)**2)/(1.25*r_)**2),(1,.93,.55)); put(cx,cy,rr+wd_*2,lambda X,Y:(1-u)**.5*np.clip(wd_/2+.5-np.abs(np.hypot(X-cx,Y-cy)-rr),0,1),Y_)
+    for A_,B_,col,al in LEAD:
+        x0,y0=P2(A_); x1,y1=P2(B_); L=math.hypot(x1-x0,y1-y0)+1e-6
+        def ds(X,Y): z=np.clip(((X-x0)*(x1-x0)+(Y-y0)*(y1-y0))/L**2,0,1); return np.hypot(X-x0-z*(x1-x0),Y-y0-z*(y1-y0))
+        c_=((x0+x1)/2,(y0+y1)/2); put(*c_,L/2+14*q,lambda X,Y:al*.75*np.clip(5.5*q+.5-ds(X,Y),0,1),(0,0,0)); put(*c_,L/2+14*q,lambda X,Y:al*np.clip(2.6*q+.5-ds(X,Y),0,1),tuple(int(col[i:i+2],16)/255 for i in(1,3,5))); put(x1,y1,12*q,lambda X,Y:al*np.clip(8*q+.5-np.hypot(X-x1,Y-y1),0,1),tuple(int(col[i:i+2],16)/255 for i in(1,3,5)))
+    for s_,p,size,col,al,sc in TAGS:
+        f=tagfile(s_,size,col); g=_ov.get(f)
+        if g is None: g=_ov[f]=px(f)
+        g=fit2(g,max(2,int(g.shape[1]*q*sc)),max(2,int(g.shape[0]*q*sc))); cx,cy=P2(p); x0=int(round(min(max(cx-g.shape[1]/2,14*q),w-14*q-g.shape[1]))); y0=int(round(cy-g.shape[0]/2)); gh,gw=g.shape[:2]
+        if x0<0 or y0<0 or y0+gh>h or x0+gw>w: continue
+        m=g[...,3:]*al; a[y0:y0+gh,x0:x0+gw]=a[y0:y0+gh,x0:x0+gw]*(1-m)+g[...,:3]*m
+    return a
 def room(wall,fl,zf=-4.3,yw=6,key=(1,.95,.88),ke=700,fill=(.7,.85,1),fe=350,amb=.35,ambc=None,rough=.45):
     box((60,.3,50),(0,yw,8),M(wall,.9),.02); box((60,60,.3),(0,0,zf-.15),M(fl,rough),.02)
     c=ambc or fill; b=wd.node_tree.nodes['Background']; b.inputs[0].default_value=(*c,1); b.inputs[1].default_value=amb
@@ -519,7 +554,7 @@ def g3_cy(x,V,t,glow=0,zb=-3.3,r=1.30):            # 유리 실린더, 갇힌 �
     H=V*G3H; g=clear((.96,.99,1),.28); br=T_('br3','#b9853a','#e0b05a',3,.18,.34,.95,.02); tube(zb,zb+4.35,r,g,x)
     for z in(zb+4.35,): curve([(x+r*math.cos(a),r*math.sin(a),z) for a in np.linspace(0,6.2832,60)],.05,M((.55,.80,.92),.15,0,.5),True)
     ob('bs',lathe([(.0001,-.62),(r+.45,-.62),(r+.45,-.50),(r+.12,-.30),(r+.12,.06),(r+.02,.06),(r+.02,0),(.0001,0)],br,64),(x,0,zb))
-    o=ob('air',lathe([(.0001,.02),(r-.06,.02),(r-.06,H-.02),(.0001,H-.02)],clear((.90,.97,1),.02,.045+.09*glow,(.25,.65,1)),64),(x,0,zb)); o.visible_shadow=False
+    o=ob('air',lathe([(.0001,.02),(r-.06,.02),(r-.06,H-.02),(.0001,H-.02)],clear((.95,.985,1),.02,.018+.10*glow,(.25,.65,1)),64),(x,0,zb)); o.visible_shadow=False
     st=T_('st3','#98a1ab','#d2d9e0',5,.18,.32,.60,.03); cyl((x,0,zb+H),(x,0,zb+H+.13),r-.02,M('#111317',.6)); cyl((x,0,zb+H+.13),(x,0,zb+H+.36),r-.05,st); cyl((x,0,zb+H+.36),(x,0,zb+H+1.05),.17,st); cyl((x,0,zb+H+1.05),(x,0,zb+H+1.22),1.02,st)
     for i in range(0,25):                                                         # 눈금
         z=zb+i*G3H; L_=.34 if i%5==0 else .17; a0=-math.pi/2-.62; curve([(x+(r+.012)*math.cos(a0+q*L_),(r+.012)*math.sin(a0+q*L_),z) for q in(0,.5,1)],.011 if i%5 else .017,M((.85,.95,1),.5,0,1.1))
@@ -534,7 +569,7 @@ def g3(t):
         else: g3_iron((.55,0,top+.36),True,1)
         q=ease(t,s0(1)+.75,s0(1)+1.5)
         if q:
-            u=.5+.5*math.sin(t*9); curve([(.55+1.62*math.cos(a),-1.62*math.sin(a) if False else -.05+1.62*math.sin(a),-3.36) for a in np.linspace(0,6.28,60)],.055,M((1,.10,.05),.4,0,1.5+2*u),True); lab('꽉 막힘!',(.55,-2.2,-2.55),.70,M('#ffffff',.5,0,1.8))
+            u=.5+.5*math.sin(t*9); curve([(.55+1.62*math.cos(a),-1.62*math.sin(a) if False else -.05+1.62*math.sin(a),-3.36) for a in np.linspace(0,6.28,60)],.055,M((1,.10,.05),.4,0,1.5+2*u),True); k_=pop(t,s0(1)+1.05); LEAD.append(((-2.05,-1.6,-1.35),(-.62,-1.6,-3.30),'#ffd60a',min(1,k_))); tag('막힌 입구',(-2.25,-1.6,-1.0),76,'#ffd60a',min(1,k_),max(.05,k_))
         cam((.10*math.sin(t*.5),-17.3+3.0*q,.9-.3*q),(.25*q,0,.05-1.0*q),56,.30)
     elif t<s0(4)-.35:                                     # 압력 1 → 2 → 3 기압
         g3_lab(); a=s0(2)+1.0; b=s0(3)+.35; k=(t>=a)+(t>=b); V=g3_V(t,a,20,10) if t<b else g3_V(t,b,10,20/3); x=-1.75; top=g3_cy(x,V,t,math.exp(-(t-(b if t>=b else a))*2)*(k>0))
@@ -544,7 +579,7 @@ def g3(t):
             elif u<.5: g3_iron((x,0,top+.36+i*.72+3.0*(1-(1-u/.5)**2)),i==0)
         n=1+k; Vs=['20','10','6.7'][k]; f=1+1.6*math.exp(-5*(t-(b if t>=b else a)))*(k>0)
         for z,h,v,w,c in((1.75,'압력','%d'%n,'기압',(1,.30,.12)),(-1.15,'부피',Vs,'mL',(.12,.62,1))):
-            g3_panel(2.15,-1.0,z,3.3,2.45,c); text(h,.62,(1.42,-1.14,z+.68),M('#ffffff',.5,0,1.3),.01); text(v,1.22,(1.75 if len(v)<3 else 1.85,-1.14,z-.32),M(c,.4,0,1.9*f),.01); text(w,.60,(3.08,-1.14,z-.55),M('#ffffff',.5,0,1.1),.01)
+            g3_panel(2.15,-1.0,z,3.3,2.45,c); tag(h,(2.15,-1.14,z+.62),62); tag(v+' '+w if h=='부피' else v+w,(2.15,-1.14,z-.34),96,('#ff7a5c','#5cc8ff')[h=='부피'],1,1+.16*math.exp(-5*(t-(b if t>=b else a)))*(k>0))
         u=sm((t-s0(2))/(s0(4)-s0(2))); cam((-.4+.8*u,-17.3+.7*u,1.0),(0,0,.0),56,.30)
     elif t<s0(7)-.3:                                      # 속을 들여다보면 : 12개 중 하나가 PARKTICLE
         g3_lab(-4.6,.45); tt=t-s0(4)+.35
@@ -558,21 +593,21 @@ def g3(t):
                 p=(x+P[i][0],0,zb+h/2+P[i][1]); dt=f/FPS-last[i]
                 if i==4: jball(p,.17,tt*2.5,0); L=bpy.data.lights.new('pl','POINT'); L.energy=5; L.color=(1,.4,.1); ob('pl',L,(p[0],-.7,p[2]))
                 else: ball(p,.17,M('#3f9dff',.25,0,.55))
-                if 0<=dt<.14: ball((x+hp[i][0]*.985,-.02,zb+h/2+hp[i][1]*.985),.14,M('#ffd60a',.4,0,7*(1-dt/.16)),(1,.5,1))
-            lab(nm,(x,-.75,zb-.75),.74,M('#ffffff',.6,0,1.5),False)
-            if f>=c0: lab('충돌 %d번'%(cnt-Hh[c0][0]),(x,-.5,zb+h+1.25),.72,M('#ffd60a',.5,0,1.7),False)
+                if 0<=dt<.30: RINGS.append(((x+hp[i][0],-.1,zb+h/2+hp[i][1]),.17,dt/.30))
+            tag(nm,(x,-.75,zb-.72),62)
+            if f>=c0: tag('충돌 %d번'%(cnt-Hh[c0][0]),(x,-.5,zb+h+1.30),72,'#ffd60a')
         q=pop(t,s0(6)+.1)
         if q: garrow((2.15,-.9,zb+.45),(2.15,-.9,zb+.45+1.9*q),.13); garrow((-2.15,-.9,zb+3.75),(-2.15,-.9,zb+3.75+.95*q),.13)
         area((-2,-7,3),4,150,(.7,.85,1),(0,0,-1)); u=sm(tt/(s0(7)-s0(4))); cam((-.3+.6*u,-17.2+.5*u,.9),(0,0,-.15),56,.45)
     elif t<s0(8)-.35:                                     # 반비례 그래프 : 공이 곡선을 타고 내려간다
         u=t-s0(7)+.3; g3_lab(-4.9,.4); O=(-3.0,-2.75); sx,sz=1.55,.27; F=lambda p,v:(O[0]+p*sx,-.2,O[1]+v*sz); wh=M('#e6f0ff',.5,0,1.1); box((8.3,.16,7.9),(.15,.25,.35),M('#050a13',.22,.3),.12); gr=M((.10,.30,.55),.5,0,.35)
         for i in range(1,5): curve([F(i,0),F(i,21)],.010,gr); curve([F(0,i*5),F(4.3,i*5)],.010,gr)
-        arrow(F(0,0),(4.0,-.2,O[1]),wh,.035); arrow(F(0,0),(O[0],-.2,3.65),wh,.035); text('압력(기압)',.54,(2.5,-.2,O[1]-.98),wh,.01); text('부피(mL)',.54,(O[0]+1.5,-.2,3.78),wh,.01)
+        arrow(F(0,0),(4.0,-.2,O[1]),wh,.035); arrow(F(0,0),(O[0],-.2,3.65),wh,.035); tag('압력 (기압)',(2.55,-.2,O[1]-1.02),52); tag('부피 (mL)',(O[0]+1.35,-.2,3.80),52)
         e=1+3.0*ease(u,.5,2.4); c=(.10,.55,1)
         if e>1.01: curve([F(p,20/p) for p in np.linspace(1,e,70)],.055,M(c,.4,0,2.2))
         for i,(p,v,l) in enumerate(((1,20,'20'),(2,10,'10'),(3,20/3,'6.7'),(4,5,'5'))):
-            text(str(p),.50,(O[0]+p*sx,-.2,O[1]-.40),wh,.01); curve([F(p,0),F(p,v)],.012,M((1,.5,.2),.5,0,.8*(e>=p-.01))) if e>=p-.01 else None
-            if e>=p-.01: a_,b_,z=F(p,v); ball((a_,b_-.05,z),.11,M('#ffd60a',.4,0,2.2)); text(l,.60,(a_+(.62 if i<3 else .15),b_,z+(.50 if i<3 else 1.0)),M('#ffd60a',.5,0,1.6),.01)
+            tag(str(p),(O[0]+p*sx,-.2,O[1]-.40),50); curve([F(p,0),F(p,v)],.012,M((1,.5,.2),.5,0,.8*(e>=p-.01))) if e>=p-.01 else None
+            if e>=p-.01: a_,b_,z=F(p,v); ball((a_,b_-.05,z),.11,M('#ffd60a',.4,0,2.2)); tag(l,(a_+(.62 if i<3 else .15),b_,z+(.50 if i<3 else 1.0)),60,'#ffd60a')
         x_,y_,z_=F(e,20/e); d=math.hypot(1*sx,20/e**2*sz); jball((x_+.30*20/e**2*sz/d,y_-.15,z_+.30*sx/d),.27,(e-1)*6,0); L=bpy.data.lights.new('pl','POINT'); L.energy=22; L.color=(1,.4,.1); ob('pl',L,(x_,-1.3,z_+.3))
         k=sm(u/(s0(8)-s0(7))); cam((-.35+.7*k,-17.3+.5*k,.8),(0,0,-.1),56,.45)
     else: g3_bag(t)
@@ -910,6 +945,7 @@ def finish(raw,t,out):
         if d<.12: a=a*(1-.55*(1-d/.12))
     a=np.clip(a,0,1)
     if PVM: a=paint(a)
+    if TAGS or RINGS or LEAD: a=marks(np.ascontiguousarray(a))
     if t>=TEND: a=endtext(a,t-TEND)
     for n,t0,t1 in CAP:
         if n=='logo1' and OPEN: t0=max(t0,1.12)
@@ -1098,7 +1134,7 @@ def main():
         t0=time.time(); t=i/FPS
         SH=0 if t<CUTS[0] or t>=TEND else -.105
         for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
-        fil.clear(); _m.clear(); _s.clear(); PVM.clear(); PVB.clear(); [setattr(x,'use_fake_user',False) for x in list(bpy.data.materials)+list(bpy.data.meshes) if x.name not in KEEP]
+        fil.clear(); _m.clear(); _s.clear(); PVM.clear(); PVB.clear(); TAGS.clear(); RINGS.clear(); LEAD.clear(); [setattr(x,'use_fake_user',False) for x in list(bpy.data.materials)+list(bpy.data.meshes) if x.name not in KEEP]
         bpy.data.orphans_purge(do_local_ids=True,do_linked_ids=True,do_recursive=True)
         bg=wd.node_tree.nodes['Background']; bg.inputs[0].default_value=(.004,.006,.013,1); bg.inputs[1].default_value=1
         if t>=TEND:

@@ -139,10 +139,45 @@ def arrow(a,b,m,r=.10):
     a,b=Vector(a),Vector(b); L=(b-a).length
     if L<.05: return
     h=min(.5,L*.55); c=a+(b-a)*((L-h)/L); cyl(a,c,r,m); cyl(c,b,r*2.6,m,.001)
-def lab(s,p,size=.5,m=None,sh=True):
-    if sh: 
-        o=text(s,size,(p[0],p[1]+.05,p[2]),M((.01,.012,.02),.8),.001); o.data.offset=size*.075
-    return text(s,size,p,m or M((.9,.9,.9),.5,0,1.3),.012)
+TAGS=[]; RINGS=[]; LEAD=[]                        # 설명글자·충돌 고리·지시선 : 3D 뒤에 자막처럼 또렷하게 얹는다
+def tag(s,p,size=66,col='#ffffff',al=1.0,sc=1.0):  # p : 가리키는 3D 자리(글자 한가운데), size : 1080 폭 기준 글자 크기
+    TAGS.append((s,tuple(p),int(size),col,al,sc))
+def lab(s,p,size=.7,m=None,sh=True):               # 예전 방식으로 부른 설명글자도 새 방식으로
+    c='#ffffff'
+    if m:
+        q=m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+        if q[0]>.6 and q[2]<.2: c='#ffd60a' if q[1]>.4 else '#ff6a55'
+    tag(s,p,round(size*88/2)*2,c)
+def tagfile(s,size,col):
+    import hashlib
+    d=ROOT+'labels/'; f=d+hashlib.md5(('%s|%d|%s'%(s,size,col)).encode()).hexdigest()[:12]+'.png'
+    if not os.path.exists(f):
+        os.makedirs(d,exist_ok=True); from PIL import Image,ImageDraw,ImageFont,ImageFilter
+        F=ImageFont.truetype(FONT,size); w=int(F.getlength(s))+60; h=int(size*1.25)+44; c=tuple(int(col[i:i+2],16) for i in(1,3,5)); k=max(4,round(size*.085)); im=Image.new('RGBA',(w,h)); d_=ImageDraw.Draw(im); y=h/2
+        d_.text((w/2,y+3),s,font=F,anchor='mm',fill=(0,0,0,200),stroke_width=k+2,stroke_fill=(0,0,0,200)); im=im.filter(ImageFilter.GaussianBlur(5)); d_=ImageDraw.Draw(im); d_.text((w/2,y),s,font=F,anchor='mm',fill=(0,0,0,255),stroke_width=k,stroke_fill=(0,0,0,255)); d_.text((w/2,y),s,font=F,anchor='mm',fill=c+(255,)); im.save(f+'.t.png'); os.replace(f+'.t.png',f)
+    return f
+def marks(a):
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    h,w=a.shape[:2]; q=w/1080; bpy.context.view_layer.update(); P2=lambda p:(lambda v:(v.x*w,v.y*h))(wc(S,S.camera,Vector(p)))
+    def put(cx,cy,R_,fn,col):                       # 한 조각만 계산
+        x0,x1,y0,y1=max(0,int(cx-R_)),min(w,int(cx+R_)+2),max(0,int(cy-R_)),min(h,int(cy+R_)+2)
+        if x1<=x0 or y1<=y0: return
+        Y,X=np.mgrid[y0:y1,x0:x1].astype(np.float32)+.5; m=np.clip(fn(X,Y),0,1)[...,None]; a[y0:y1,x0:x1]=a[y0:y1,x0:x1]*(1-m)+np.array(col,np.float32)*m
+    Y_=(1,.84,.04)
+    for p,r,u in RINGS:                              # 수업자료와 같은 노란 고리 : 입자 크기 1.1배 → 3.7배로 퍼지며 사라진다
+        cx,cy=P2(p); e=P2((p[0]+r,p[1],p[2])); r_=math.hypot(e[0]-cx,e[1]-cy); rr=r_*(1.1+2.2*u); wd_=max(1.4,r_*.48*(1-.25*u))
+        put(cx,cy,r_*3.2,lambda X,Y:.60*(1-u)**1.5*np.exp(-((X-cx)**2+(Y-cy)**2)/(1.25*r_)**2),(1,.93,.55)); put(cx,cy,rr+wd_*2,lambda X,Y:(1-u)**.5*np.clip(wd_/2+.5-np.abs(np.hypot(X-cx,Y-cy)-rr),0,1),Y_)
+    for A_,B_,col,al in LEAD:
+        x0,y0=P2(A_); x1,y1=P2(B_); L=math.hypot(x1-x0,y1-y0)+1e-6
+        def ds(X,Y): z=np.clip(((X-x0)*(x1-x0)+(Y-y0)*(y1-y0))/L**2,0,1); return np.hypot(X-x0-z*(x1-x0),Y-y0-z*(y1-y0))
+        c_=((x0+x1)/2,(y0+y1)/2); put(*c_,L/2+14*q,lambda X,Y:al*.75*np.clip(5.5*q+.5-ds(X,Y),0,1),(0,0,0)); put(*c_,L/2+14*q,lambda X,Y:al*np.clip(2.6*q+.5-ds(X,Y),0,1),tuple(int(col[i:i+2],16)/255 for i in(1,3,5))); put(x1,y1,12*q,lambda X,Y:al*np.clip(8*q+.5-np.hypot(X-x1,Y-y1),0,1),tuple(int(col[i:i+2],16)/255 for i in(1,3,5)))
+    for s_,p,size,col,al,sc in TAGS:
+        f=tagfile(s_,size,col); g=_ov.get(f)
+        if g is None: g=_ov[f]=px(f)
+        g=fit2(g,max(2,int(g.shape[1]*q*sc)),max(2,int(g.shape[0]*q*sc))); cx,cy=P2(p); x0=int(round(min(max(cx-g.shape[1]/2,14*q),w-14*q-g.shape[1]))); y0=int(round(cy-g.shape[0]/2)); gh,gw=g.shape[:2]
+        if x0<0 or y0<0 or y0+gh>h or x0+gw>w: continue
+        m=g[...,3:]*al; a[y0:y0+gh,x0:x0+gw]=a[y0:y0+gh,x0:x0+gw]*(1-m)+g[...,:3]*m
+    return a
 def room(wall,fl,zf=-4.3,yw=6,key=(1,.95,.88),ke=700,fill=(.7,.85,1),fe=350,amb=.35,ambc=None,rough=.45):
     box((60,.3,50),(0,yw,8),M(wall,.9),.02); box((60,60,.3),(0,0,zf-.15),M(fl,rough),.02)
     c=ambc or fill; b=wd.node_tree.nodes['Background']; b.inputs[0].default_value=(*c,1); b.inputs[1].default_value=amb
@@ -207,6 +242,7 @@ def finish(raw,t,out):
         if d<.12: a=a*(1-.55*(1-d/.12))
     a=np.clip(a,0,1)
     if PVM: a=paint(a)
+    if TAGS or RINGS or LEAD: a=marks(np.ascontiguousarray(a))
     if t>=TEND: a=endtext(a,t-TEND)
     for n,t0,t1 in CAP:
         if n=='logo1' and OPEN: t0=max(t0,1.12)
@@ -395,7 +431,7 @@ def main():
         t0=time.time(); t=i/FPS
         SH=0 if t<CUTS[0] or t>=TEND else -.105
         for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
-        fil.clear(); _m.clear(); _s.clear(); PVM.clear(); PVB.clear(); [setattr(x,'use_fake_user',False) for x in list(bpy.data.materials)+list(bpy.data.meshes) if x.name not in KEEP]
+        fil.clear(); _m.clear(); _s.clear(); PVM.clear(); PVB.clear(); TAGS.clear(); RINGS.clear(); LEAD.clear(); [setattr(x,'use_fake_user',False) for x in list(bpy.data.materials)+list(bpy.data.meshes) if x.name not in KEEP]
         bpy.data.orphans_purge(do_local_ids=True,do_linked_ids=True,do_recursive=True)
         bg=wd.node_tree.nodes['Background']; bg.inputs[0].default_value=(.004,.006,.013,1); bg.inputs[1].default_value=1
         if t>=TEND:
