@@ -104,7 +104,7 @@ def text(s,size,loc,m,ext=.03,rot=(math.radians(90),0,0),font='X'):
 import glob
 FONT=(glob.glob(ROOT+'font/*.ttf')+[''])[0]
 SH=0
-S.view_settings.exposure=0 if EP in('heat3','solar7','force6','gas3','elec6') else .55
+S.view_settings.exposure=0 if EP in('heat3','solar7','force6','gas3','elec6','state5') else .55
 sm=lambda u:(lambda v:v*v*(3-2*v))(max(0,min(1,u)))
 
 import json,numpy as np
@@ -842,8 +842,9 @@ def l2(t):
         u=t-s0(6)+.3; micro(t,(.05,.30,.16),(.30,.85,.40)); plant(0,-.1,6.2,6.5,'chl' if u>.3 else ''); k_=pop(u,2.2); z=ease(u,.1,1.2)
         if u>1.2:                                         # 햇빛 줄기
             a=ease(u,1.2,1.9)
-            def f_(A,L): e=A('ShaderNodeEmission'); e.inputs[0].default_value=(1,.80,.30,1); e.inputs[1].default_value=.11*a; ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
-            for i in range(4): x=-5.2+i*1.7; quad([(x,-1.3-i*.02,6.5),(x+.75,-1.3-i*.02,6.5),(x+4.6,-1.3-i*.02,-3.4),(x+3.3,-1.3-i*.02,-3.4)],emi(('ray%.2f'%a,),f_))
+            def f_(A,L): e=A('ShaderNodeEmission'); e.inputs[0].default_value=(1,.80,.30,1); e.inputs[1].default_value=.022*a; ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
+            for i in range(4):
+                for j in range(7): x=-5.2+i*1.7; e_=.055*j; quad([(x+e_,-1.3-i*.02-j*.002,6.5),(x+.80-e_,-1.3-i*.02-j*.002,6.5),(x+4.7-e_*1.6,-1.3-i*.02-j*.002,-3.4),(x+3.2+e_*1.6,-1.3-i*.02-j*.002,-3.4)],emi(('ray%.2f'%a,),f_))
         if k_: tag('엽록체',(.25,-1.0,-.45),104,'#ffd60a',min(1,k_),max(.05,k_))
         cam((0,-17.4+1.0*z,.7),(0,0,.1),56,.5)
     else:                                                 # 예고 : 근육세포 더미 위로 공이 통통
@@ -858,136 +859,201 @@ def l2(t):
         v=sm(u/3); cam((-.35+.7*v,-17.3+.7*v,.7),(0,0,.0),56,.5)
 SC['life2']=dict(f=l2)
 # ================= 태양계 7 달의 위상 : 깊은 우주 (햇빛은 계산으로 : 해 쪽 반구만 밝다) =================
-def sunmat(kind,L,k=1.0,amb=.010):
-    m=bpy.data.materials.new('sl'); m.use_nodes=True; n=m.node_tree; n.nodes.clear(); A=n.nodes.new; ln=n.links.new
-    o=A('ShaderNodeOutputMaterial'); e=A('ShaderNodeEmission'); g=A('ShaderNodeNewGeometry'); tc=A('ShaderNodeTexCoord'); v=A('ShaderNodeVectorMath'); v.operation='DOT_PRODUCT'; L=Vector(L).normalized(); v.inputs[1].default_value=L
-    noi=A('ShaderNodeTexNoise'); noi.inputs['Scale'].default_value=1.7 if kind=='moon' else 1.35; noi.inputs['Detail'].default_value=6; ln(tc.outputs['Object'],noi.inputs['Vector']); r=A('ShaderNodeValToRGB'); C=r.color_ramp
-    if kind=='moon':
-        C.elements[0].position=.38; C.elements[0].color=(.33,.33,.36,1); C.elements[1].position=.60; C.elements[1].color=(.86,.84,.78,1)
-        vo=A('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=5.5; ln(tc.outputs['Object'],vo.inputs['Vector']); bp=A('ShaderNodeBump'); bp.inputs['Strength'].default_value=.35; bp.inputs['Distance'].default_value=.12; sq=A('ShaderNodeMath'); sq.operation='POWER'; sq.inputs[1].default_value=.5; ln(vo.outputs['Distance'],sq.inputs[0]); ln(sq.outputs[0],bp.inputs['Height']); ln(bp.outputs['Normal'],v.inputs[0])
-    else:
-        C.elements[0].position=.50; C.elements[0].color=(.02,.12,.42,1); C.elements[1].position=.53; C.elements[1].color=(.10,.34,.09,1); x=C.elements.new(.66); x.color=(.45,.36,.18,1); ln(g.outputs['Normal'],v.inputs[0])
-    ln(noi.outputs['Fac'] if 'Fac' in noi.outputs else noi.outputs[0],r.inputs[0]); w=A('ShaderNodeMapRange'); w.inputs[1].default_value=-.02; w.inputs[2].default_value=.45; w.inputs[3].default_value=amb; w.inputs[4].default_value=1.05*k; ln(v.outputs['Value'],w.inputs[0]); ln(r.outputs[0],e.inputs[0]); ln(w.outputs[0],e.inputs[1]); ln(e.outputs[0],o.inputs[0]); return m
-def stars(zc=0):
-    b=wd.node_tree.nodes['Background']; b.inputs[0].default_value=(.004,.007,.022,1); random.seed(11)
-    for i in range(150): ball((random.uniform(-16,16),22,zc+random.uniform(-22,24)),random.choice((.03,.04,.06)),M(random.choice(('#ffffff','#bcd4ff','#ffe3b8')),.5,0,random.choice((1.5,3,5))))
-    for x,z,c,r in((-6,5,(.10,.05,.30),7),(7,-4,(.02,.10,.28),8)): 
-        m=bpy.data.materials.new('nb'); m.use_nodes=True; n=m.node_tree; n.nodes.clear(); A=n.nodes.new; o=A('ShaderNodeOutputMaterial'); mx=A('ShaderNodeMixShader'); tr=A('ShaderNodeBsdfTransparent'); e=A('ShaderNodeEmission'); f=A('ShaderNodeLayerWeight'); f.inputs[0].default_value=.5; e.inputs[0].default_value=(*c,1); e.inputs[1].default_value=.16; s=A('ShaderNodeMath'); s.operation='SUBTRACT'; s.inputs[0].default_value=1; p=A('ShaderNodeMath'); p.operation='POWER'; p.inputs[1].default_value=3; ln=n.links.new
-        ln(f.outputs['Facing'],s.inputs[1]); ln(s.outputs[0],p.inputs[0]); ln(p.outputs[0],mx.inputs[0]); ln(tr.outputs[0],mx.inputs[1]); ln(e.outputs[0],mx.inputs[2]); ln(mx.outputs[0],o.inputs[0]); ob('nb',sph(r,m),(x,26,z))
-def moon(p,r,a):                                              # a : 해에서 잰 달의 공전각(도). 0 삭, 90 상현, 180 보름, 270 하현 (지구에서 본 모습)
-    a=math.radians(a); return ob('mo',sph(r,sunmat('moon',(math.sin(a),math.cos(a),0))),p)
+def _mapr(A,L,x,a,b,c,d):
+    q=A('ShaderNodeMapRange'); q.interpolation_type='SMOOTHSTEP'; [q.inputs[i+1].__setattr__('default_value',v) for i,v in enumerate((a,b,c,d))]; L(x,q.inputs[0]); return q.outputs[0]
+def _nz(A,L,v,s,d=7,r=.55):
+    n=A('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=s; n.inputs['Detail'].default_value=d; n.inputs['Roughness'].default_value=r; L(v,n.inputs['Vector']); return n.outputs[0]
+def _mth(A,L,op,a,b):
+    m=A('ShaderNodeMath'); m.operation=op
+    for i,x in enumerate((a,b)): m.inputs[i].__setattr__('default_value',x) if isinstance(x,(int,float)) else L(x,m.inputs[i])
+    return m.outputs[0]
+def sunmat(kind,Ld,k=1.0,amb=.012,r=1.0):          # 햇빛은 계산으로 : 해 쪽 반구만 밝다. 크레이터는 밝고 어두운 경계에서 도드라진다
+    Ld=Vector(Ld).normalized()
+    def f(A,L):
+        tc=A('ShaderNodeTexCoord'); g=A('ShaderNodeNewGeometry'); v=A('ShaderNodeVectorMath'); v.operation='DOT_PRODUCT'; v.inputs[1].default_value=Ld; V=tc.outputs['Generated']
+        if kind=='moon':
+            H=None
+            for s,w,x0 in((3.2,1.0,.25),(7.5,.55,.40),(17,.26,.45),(40,.10,.5)):
+                vo=A('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=s; L(V,vo.inputs['Vector']); d=vo.outputs['Distance']; bowl=_mapr(A,L,d,.10,.30,-1.0,.55); out=_mapr(A,L,d,.30,.48,0,-.55); h=_mth(A,L,'ADD',bowl,out); sp=A('ShaderNodeSeparateColor'); L(vo.outputs['Color'],sp.inputs[0]); on=_mapr(A,L,sp.outputs[0],x0,x0+.15,0,w); h=_mth(A,L,'MULTIPLY',h,on); H=h if H is None else _mth(A,L,'ADD',H,h)
+            H=_mth(A,L,'ADD',H,_mth(A,L,'MULTIPLY',_nz(A,L,V,14),.5)); bp=A('ShaderNodeBump'); bp.inputs['Strength'].default_value=.55; bp.inputs['Distance'].default_value=.045*r; L(H,bp.inputs['Height']); L(bp.outputs['Normal'],v.inputs[0])
+            col=ramp(A,L,_nz(A,L,V,2.6,8,.6),((.40,(.17,.17,.19)),(.50,(.42,.41,.41)),(.62,(.80,.78,.73)))).outputs[0]
+        else:
+            L(g.outputs['Normal'],v.inputs[0]); land=ramp(A,L,_nz(A,L,V,2.7,9,.6),((.49,(.010,.07,.30)),(.515,(.06,.22,.05)),(.60,(.30,.24,.10)),(.70,(.55,.48,.36)))).outputs[0]; mx=A('ShaderNodeMix'); mx.data_type='RGBA'; L(_mapr(A,L,_nz(A,L,V,4.5,10,.68),.50,.66,0,.9),mx.inputs[0]); L(land,mx.inputs[6]); mx.inputs[7].default_value=(.95,.97,1,1); col=mx.outputs[2]
+        e=A('ShaderNodeEmission'); L(col,e.inputs[0]); L(_mapr(A,L,v.outputs['Value'],-.03,.42,amb,1.5*k),e.inputs[1]); return e.outputs[0]
+    return emi(('sl',kind,tuple(round(x,3) for x in Ld),round(k,3),round(amb,3),round(r,2)),f)
+def stars(t=0,dim=1):                              # 은하수가 흐르는 밤하늘
+    b=wd.node_tree.nodes['Background']; b.inputs[0].default_value=(.002,.004,.012,1)
+    def f(A,L):
+        g=A('ShaderNodeNewGeometry'); s=A('ShaderNodeSeparateXYZ'); L(g.outputs['Position'],s.inputs[0]); q=_mth(A,L,'ADD',_mth(A,L,'MULTIPLY',s.outputs[0],.80),_mth(A,L,'MULTIPLY',s.outputs[2],-.60)); sc=A('ShaderNodeVectorMath'); sc.operation='SCALE'; sc.inputs['Scale'].default_value=.1; L(g.outputs['Position'],sc.inputs[0]); V=sc.outputs[0]
+        n=_nz(A,L,V,1.6,9,.62); q=_mth(A,L,'ADD',q,_mth(A,L,'MULTIPLY',_mth(A,L,'SUBTRACT',n,.5),14)); band=_mth(A,L,'SUBTRACT',1,_mapr(A,L,_mth(A,L,'ABSOLUTE',q,0),0,8.5,0,1)); dust=_mapr(A,L,_nz(A,L,V,3.4,9,.65),.38,.62,.15,1); c=ramp(A,L,_nz(A,L,V,.9,3),((.3,(.10,.16,.55)),(.55,(.32,.18,.50)),(.75,(.60,.36,.30)))); e=A('ShaderNodeEmission'); L(c.outputs[0],e.inputs[0]); L(_mth(A,L,'MULTIPLY',_mth(A,L,'MULTIPLY',band,dust),.17*dim),e.inputs[1]); return e.outputs[0]
+    quad([(-30,30,-34),(30,30,-34),(30,30,34),(-30,30,34)],emi(('mw',dim),f)); rg=random.Random(11)
+    for i in range(330): x,z=rg.uniform(-17,17),rg.uniform(-23,24); ball((x,24,z),rg.choice((.018,.022,.03,.045)),M(rg.choice(('#ffffff','#bcd4ff','#ffe3b8')),.5,0,rg.choice((1.2,2.5,5))*(.75+.25*math.sin(t*3+i))))
+def halo(p,r,col,k,name='h'):                       # 둘레로 번지는 빛
+    def f(A,L):
+        tc=A('ShaderNodeTexCoord'); d=A('ShaderNodeVectorMath'); d.operation='LENGTH'; L(tc.outputs['Object'],d.inputs[0]); e=A('ShaderNodeEmission'); e.inputs[0].default_value=(*col,1); L(_mth(A,L,'MULTIPLY',_mth(A,L,'POWER',_mapr(A,L,d.outputs['Value'],0,r,1,0),2.2),k),e.inputs[1]); ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
+    o=quad([(-r,0,-r),(r,0,-r),(r,0,r),(-r,0,r)],emi((name,round(r,2),round(k,3),col),f)); o.location=p; return o
+def sunball(p,r,t,mark=1):                          # PARKTICLE 의 역할 : 태양
+    def f(A,L):
+        tc=A('ShaderNodeTexCoord'); V=tc.outputs['Generated']; lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.4; c=ramp(A,L,_nz(A,L,V,7,9,.65),((.35,(.95,.13,.005)),(.52,(1,.30,.02)),(.68,(1,.62,.12)))); e=A('ShaderNodeEmission'); L(c.outputs[0],e.inputs[0]); L(_mapr(A,L,lw.outputs['Facing'],.1,1,1.55,.75),e.inputs[1]); return e.outputs[0]
+    e=bpy.data.objects.new('sn',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=(0,.12*math.sin(t),0); ob('su',sph(r,emi(('sun',),f)),parent=e); halo((p[0],p[1]+r*.2,p[2]),r*2.3,(1,.36,.06),.9)
+    if mark: glowline(e,(r,r,r),2); engrave(e,r,onball(r),1)
+def earth(p,r,Ld,t):
+    ob('ea',sph(r,sunmat('earth',Ld,1.1,.02,r)),p).rotation_euler=(0,-t*.35,0); ob('at',sph(r*1.05,gelm((.25,.55,1),0,.55,.25)),p)
+def moon(p,r,a,k=1,amb=.012):                       # a : 해에서 잰 달의 공전각(도). 0 삭, 90 상현, 180 보름, 270 하현 (지구 북반구에서 본 모습)
+    a=math.radians(a); return ob('mo',sph(r,sunmat('moon',(math.sin(a),math.cos(a),0),k,amb,r)),p)
 PHN=((45,'초승달'),(90,'상현달'),(180,'보름달'),(270,'하현달'),(315,'그믐달'))
-def word_t(i,c,nw):                                            # 문장 i의 c번째 낱말이 나오는 때(글자 비율)
-    return lerp(s0(i),s1(i),c/nw)
+def word_t(i,c,nw): return lerp(s0(i),s1(i),c/nw)
+SY='#ffd60a'
+def sunrays(xs,zs,u,y=-.4,n=2,stop=None):             # 흘러오는 햇빛
+    a,b=xs
+    for z in zs:
+        for j in range(n):
+            v=((u*.55+j/n)%1); x=a+(b-a)*v; e=stop(z) if stop else b
+            if x-.7<e: continue
+            arrow((x,y,z),(x-.7,y,z),M((1,.50,.02),.4,0,.9),.055)
 def so7(t):
-    if t<s0(2)-.2:                                        # 한 입씩
-        stars(); st=[.12,.55,.98,1.41]; k=sum(sm((t-a)/.13) for a in st); a=180+k*32; e=moon((0,0,.55),2.75,a); e.scale=(1+.03*math.sin(min(3.14,max(0,(t*2.32-.28)%1*3.14*1.6))) if t<1.9 else 1,)*3
+    if t<s0(2)-.2:                                        # 공이 우리 등 뒤로 날아가 태양이 되고, 보름달이 켜진다 → 한 입씩
+        stars(t); T1=.62; p0=(-.75,-6,-.55); q=opening(t,(-2.35,-6,2.52),.0128,p0,T1,.40); li=ease(t,.80,.98); st=[1.18,1.45,1.72,1.99]; k=sum(sm((t-a)/.13) for a in st); e=moon((0,0,.05),2.75,180+k*32,.10+.90*li); e.scale=(1+.03*sum(math.exp(-9*(t-a))*(t>a) for a in st),)*3; e.rotation_euler=(.1,0,.5+t*.02)
+        if t<.95: area((-4,-13,6),3,900,(1,.95,.9),(-1,-6,0)); area((4,-11,1),3,350,(.6,.75,1),(-1,-6,0))
+        if q: p,r_,sp=q; jball(p,r_,sp,0)
+        elif t<.90: v=((t-T1)/.28)**1.6; jball((p0[0]+3.0*v,p0[1]-10.5*v,p0[2]-1.2*v+1.0*math.sin(math.pi*v)),.40,v*7,0)
         view(t,s0(2),.35,17,.3,1.0,h=0)
     elif t<s0(3)-.25:                                     # 햇빛을 받는 반쪽은 늘 밝다
-        stars(); u=t-s0(2)+.2; ob('mo',sph(2.1,sunmat('moon',(1,-.30,.05))),(-1.35,0,.3)).rotation_euler=(0,0,u*.5)
-        ob('su',sph(1.7,M((1,.45,.06),.5,0,2.2)),(5.2,1,.3)); 
-        for i in range(5):
-            z=.3+(i-2)*.95; v=(u*.8)%1; [arrow((3.2-w_*1.3-v*1.3+.0,-.4,z),(2.45-w_*1.3-v*1.3,-.4,z),M('#ffd60a',.4,0,1.6),.045) for w_ in(0,1) if 2.45-w_*1.3-v*1.3>.85+.12*(i-2)**2*-1]
-        lab('햇빛',(3.0,-.8,3.25),.66,M('#ffd60a',.5,0,1.3),False); view(u,s0(3)-s0(2),.2,17,.35,.7,h=0)
+        stars(t); u=t-s0(2)+.2; ob('mo',sph(2.1,sunmat('moon',(1,-.30,.05),1,.012,2.1)),(-1.75,0,.0)).rotation_euler=(.1,0,.5+u*.45); sunball((4.35,1.5,.0),1.75,t)
+        sunrays((3.0,-.2),[(i-2)*.95 for i in range(5)],u,stop=lambda z:-1.75+math.sqrt(max(0,2.1**2-z*z))+.15)
+        tag('햇빛',(1.7,-.8,2.75),80,SY); tag('태양',(3.35,-.8,2.25),64)
+        if t>s0(2)+1.4: a_=ease(t,s0(2)+1.4,s0(2)+1.65); tag('밝은 반쪽',(-.95,-2.2,-2.75),76,SY,a_); LEAD.append(((-.95,-2.2,-2.40),(-.75,-2.0,-1.15),SY,a_))
+        view(u,s0(3)-s0(2),.2,17,.35,.7,h=0)
     elif t<s0(4)-.25:                                     # 위(북극 쪽)에서 본 공전 + 지구에서 본 모습
-        stars(); u=t-s0(3)+.25; D=s0(4)-s0(3); a=20+ (255)*ease(u,.3,D-.1)*1.0; R0=2.55; c=(-.2,-1.55)
-        ob('ea',sph(.62,sunmat('earth',(1,0,0),1.1)),(c[0],0,c[1])); curve([(c[0]+R0*math.cos(q),0,c[1]+R0*math.sin(q)) for q in np.linspace(0,6.28,80)],.018,M('#8fa6c8',.5,0,.7),True)
-        q=math.radians(a); p=(c[0]+R0*math.cos(q),0,c[1]+R0*math.sin(q)); ob('mo',sph(.42,sunmat('moon',(1,0,0),1.1)),p); d=Vector((math.cos(q),0,math.sin(q))); curve([Vector((c[0],-.2,c[1]))+d*x for x in(.75,R0-.55)],.022,M('#ffd60a',.5,0,1.2))
-        for i in range(4): z=c[1]+(i-1.5)*1.2; arrow((4.6,-.2,z),(3.75,-.2,z),M('#ffd60a',.4,0,1.6),.05)
-        lab('햇빛',(3.95,-.3,c[1]+2.55),.60,M('#ffd60a',.5,0,1.3),False); lab('지구',(c[0],-.9,c[1]-1.0),.54,M('#bcd9ff',.5,0,1.2))
-        ob('fr',lathe([(1.42,-.05),(1.5,0),(1.42,.05)],M('#dfe7ee',.4,0,.6),64),(-1.2,-.3,3.05)).rotation_euler=(math.pi/2,0,0); ob('bk',lathe([(.0001,0),(1.42,0)],M('#050a1a',.9),64),(-1.2,.9,3.05)).rotation_euler=(math.pi/2,0,0)
-        moon((-1.2,0,3.05),1.12,a); lab('지구에서',(2.0,-.3,3.45),.66,M('#ffffff',.5,0,1.2),False); lab('본 모습',(2.0,-.3,2.65),.66,M('#ffffff',.5,0,1.2),False)
-        cam((0,-17.2,.35),(0,0,.35),56)
+        stars(t); u=t-s0(3)+.25; D=s0(4)-s0(3); a=20+255*ease(u,.3,D-.1); R0=2.45; c=(-.75,-1.65)
+        earth((c[0],0,c[1]),.66,(1,0,0),t); curve([(c[0]+R0*math.cos(q),0,c[1]+R0*math.sin(q)) for q in np.linspace(0,6.28,80)],.018,M('#8fa6c8',.5,0,.7),True); sunball((5.35,0,c[1]),1.75,t,0)
+        q=math.radians(a); p=(c[0]+R0*math.cos(q),0,c[1]+R0*math.sin(q)); ob('mo',sph(.42,sunmat('moon',(1,0,0),1.1,.02,.42)),p); d=Vector((math.cos(q),0,math.sin(q))); curve([Vector((c[0],-.2,c[1]))+d*x for x in(.80,R0-.55)],.024,M(SY,.5,0,1.2))
+        sunrays((3.4,2.0),[c[1]+(i-1)*1.05 for i in range(3)],u,-.6,2)
+        tag('지구',(c[0],-.9,c[1]-1.02),56); tag('달',(p[0]+.0,-.9,p[2]-.72),56); tag('태양',(3.65,-.9,c[1]+2.1),60,SY)
+        ob('fr',lathe([(1.42,-.05),(1.5,0),(1.42,.05)],M('#dfe7ee',.4,0,.8),64),(-1.2,-.3,2.95)).rotation_euler=(math.pi/2,0,0); ob('bk',lathe([(.0001,0),(1.42,0)],M('#03060f',.9),64),(-1.2,.9,2.95)).rotation_euler=(math.pi/2,0,0)
+        moon((-1.2,0,2.95),1.12,a); tag('지구에서',(1.85,-.3,3.30),76); tag('본 모습',(1.85,-.3,2.50),76); cam((0,-17.2,.35),(0,0,.35),56)
     elif t<s0(6)-.3:                                      # 차오르고 줄어드는 순서
-        stars(); L5=len('그다음엔오른쪽부터줄어서하현달그믐달'); L4=len('오른쪽부터차올라서초승달상현달보름달')
+        stars(t); L5=len('그다음엔오른쪽부터줄어서하현달그믐달'); L4=len('오른쪽부터차올라서초승달상현달보름달')
         K=[(s0(4)-.25,2),(word_t(4,9.2,L4),45),(word_t(4,12.2,L4),90),(word_t(4,15.2,L4),180),(s0(5)+.2,180),(word_t(5,12.2,L5),270),(word_t(5,15.4,L5),315),(s0(6),330)]; a=K[-1][1]
         for (x,v),(y,w) in zip(K,K[1:]):
             if x<=t<y: a=lerp(v,w,sm((t-x)/(y-x)*1.25)); break
-        moon((0,0,1.0),2.35,a); n=0
+        moon((0,0,1.0),2.35,a).rotation_euler=(.1,0,.5)
         for i,(g,nm) in enumerate(PHN):
-            if a>=g-1.5: moon((-3.5+i*1.75,-.2,-3.05),.52,g); lab(nm,(-3.5+i*1.75,-.6,-3.98),.52,M('#ffd60a' if abs(a-g)<12 else '#dfe7ee',.5,0,1.2),False)
+            if a>=g-1.5: on=abs(a-g)<12; moon((-3.5+i*1.75,-.2,-2.75),.52*(1.15 if on else 1),g); tag(nm,(-3.5+i*1.75,-.6,-3.62),56,SY if on else '#ffffff')
         cam((0,-17.2,.2),(0,0,.2),56)
     elif t<s0(7)-.35:                                     # 약 한 달 주기
-        stars(); u=t-s0(6)+.3; D=s0(7)-s0(6); h=(u/D*8.4)%8; nm=('삭','초승달','상현달','','보름달','','하현달','그믐달')
+        stars(t); u=t-s0(6)+.3; D=s0(7)-s0(6); h=(u/D*8.4)%8; nm=('삭','초승달','상현달','','보름달','','하현달','그믐달')
         for i in range(8):
-            q=math.pi/2-i*math.pi/4; p=(3.0*math.cos(q),0,.35+3.0*math.sin(q)); on=max(0,1-min(abs(h-i),8-abs(h-i))); moon(p,.62*(1+.32*on),i*45 if i else 0)
-            if i==0: curve([(p[0]+.62*math.cos(w_),-.1,p[2]+.62*math.sin(w_)) for w_ in np.linspace(0,6.28,40)],.016,M('#8fa6c8',.5,0,.8),True)
-            if nm[i]: lab(nm[i],(p[0]*.60 if i%4 else 0,-.9,.35+(p[2]-.35)*(.60 if i%4 else .60)),.52,M('#ffd60a' if on>.4 else '#cfd9e8',.5,0,1.1),False)
-        lab('약 한 달',(0,-.5,.35),.72,M('#ffffff',.5,0,1.3),False); cam((0,-17.2+.5*sm(u/D),.2),(0,0,.2),56)
-    else:                                                 # 예고 : 태양이 사라졌다고?
-        stars(); u=t-s0(7)+.35; v=ease(u,.6,3.0); ob('su',sph(2.2,M((1,.42,.05),.5,0,2.2)),(0,3,.6)); q=lerp(-4.6,-1.55,v); ob('bl',sph(1.98,mat('blk',(.002,.002,.004),1)),(q,0,.6)); view(u,3.4,.3,17,.2,.6,h=0)
+            q=math.pi/2-i*math.pi/4; p=(3.1*math.cos(q),0,.35+3.1*math.sin(q)); on=max(0,1-min(abs(h-i),8-abs(h-i))); moon(p,.62*(1+.32*on),i*45,1,.03 if i==0 else .012)
+            if i==0: rr=.62*(1+.32*on); curve([(p[0]+rr*math.cos(w_),-.1,p[2]+rr*math.sin(w_)) for w_ in np.linspace(0,6.28,40)],.016,M('#8fa6c8',.5,0,.8),True)
+            if nm[i]: tag(nm[i],(p[0],-.9,p[2]-1.08),54,SY if on>.4 else '#ffffff')
+        tag('약 한 달',(0,-.5,.35),84,SY); cam((0,-17.2+.5*sm(u/D),.2),(0,0,.2),56)
+    else:                                                 # 예고 : 달이 해를 가린다 (북반구에서 남쪽 하늘을 보면 오른쪽=서쪽에서 들어온다)
+        u=t-s0(7)+.35; v=ease(u,.3,2.35); tot=sm((v-.90)/.10); stars(t,.3+.7*tot); sunball((0,3,.6),2.2,t); q=lerp(4.7,0,v); ob('bl',sph(2.03,mat('blk',(.002,.002,.004),1)),(q,0,.6*.98+.0))
+        if tot>0: halo((0,3.4,.6),5.6,(.75,.86,1),1.5*tot,'co'); [halo((x,3.5,.6+z),4.6,(.70,.82,1),.55*tot,'co') for x,z in((-1.7,.5),(1.6,-.6),(.7,1.5),(-.6,-1.6))]
+        k_=pop(u,1.5)
+        if k_: tag('?',(3.0,-.6,3.6),200,SY,min(1,k_),max(.05,k_))
+        view(u,3.4,.0,17,.0,.6,h=0)
 SC['solar7']=dict(f=so7)
 # ================= 상태변화 5 질량과 부피 : 서늘한 하늘빛 실험실 =================
-def s5_room(c='#a9c9ff',f='#e9f1ff'): room(c,f,-4.0,6,(1,.98,.95),520,(.75,.86,1),380,.5,(.9,.95,1))
+def s5_lab(zf=-3.95,dim=1.0):                      # 얼음 창고 같은 어두운 실험실 : 뒤에서 비추는 푸른 빛, 성에 낀 금속 탁자
+    bg=wd.node_tree.nodes['Background']
+    for l in list(bg.inputs[0].links): wd.node_tree.links.remove(l)
+    bg.inputs[0].default_value=(.010,.024,.040,1); bg.inputs[1].default_value=.7
+    box((40,13,.5),(0,2.2,zf-.25),T_('fr5','#5f7f92','#c4dbe6',2.4,.22,.55,.55,.10,8,fine=6),.05); curve([(-20,-4.3,zf-.06),(20,-4.3,zf-.06)],.03,M((.35,.80,1),.4,0,1.6)); box((40,.4,12),(0,-4.0,zf-6.6),T_('mt5','#0b141c','#1b2b38',1.5,.3,.6,.4,.10,6),.03)
+    def f(A,L):
+        g=A('ShaderNodeNewGeometry'); d=A('ShaderNodeVectorMath'); d.operation='DISTANCE'; d.inputs[1].default_value=(0,12,1.0); L(g.outputs['Position'],d.inputs[0]); r=ramp(A,L,_mapr(A,L,d.outputs['Value'],0,13,0,1),((0,(.05,.36,.58)),(.40,(.015,.12,.24)),(1,(.002,.012,.030)))); e=A('ShaderNodeEmission'); e.inputs[1].default_value=dim; L(r.outputs[0],e.inputs[0]); return e.outputs[0]
+    quad([(-30,12,-16),(30,12,-16),(30,12,24),(-30,12,24)],emi(('s5bg',dim),f))
+    for i in range(9):                                      # 성에 낀 창고 벽 : 세로 골과 고드름
+        x=-8.8+i*2.2; box((.10,.3,26),(x,11.6,4),M('#0a1a26',.5,.4),.02)
+    rg=random.Random(3); ice=clear((.85,.96,1),.5,.18,(.45,.80,1)); box((24,.5,.5),(0,9.5,8.3),M('#0a1a26',.4,.5),.06)
+    for i in range(34): x=-8.5+i*.52+rg.uniform(-.15,.15); h=rg.uniform(.5,2.0); ob('ic',lathe([(.0001,-h),(.05,-h*.75),(.12,-h*.25),(.17,0),(.0001,0)],ice,14),(x,9.3,8.1))
+    area((0,9,4),7,1500*dim,(.35,.78,1),(0,0,-1)); area((-5,-8,7),4,900*dim,(.75,.88,1),(0,0,-1)); area((6.5,3,5),3,900*dim,(.45,.80,1),(0,0,-1)); area((3.8,-7,3),2.2,330*dim,(1,.66,.40),(0,0,-.8)); S.collection.objects[-1].visible_glossy=False
+def mist(t,zf,h=1.5,k=.55):                         # 드라이아이스 연기 : 실험대 위를 낮게 흐른다
+    for i,y in enumerate((-3.4,-2.0,1.9,3.6)):
+        def f(A,L,i=i):
+            g=A('ShaderNodeNewGeometry'); s=A('ShaderNodeSeparateXYZ'); L(g.outputs['Position'],s.inputs[0]); mp=A('ShaderNodeVectorMath'); mp.operation='MULTIPLY_ADD'; mp.inputs[1].default_value=(.42,.42,.95); mp.inputs[2].default_value=(t*(.16+.05*i)*(1 if i%2 else -1)+i*3.7,t*.05,-t*.06); L(g.outputs['Position'],mp.inputs[0])
+            n=_mapr(A,L,_nz(A,L,mp.outputs[0],1.5,6,.58),.40,.72,0,1); u=_mapr(A,L,s.outputs[2],zf,zf+h*(.75+.12*i),1,0); al=_mth(A,L,'MULTIPLY',_mth(A,L,'MULTIPLY',n,u),k); e=A('ShaderNodeEmission'); e.inputs[0].default_value=(.52,.70,.95,1); e.inputs[1].default_value=.50; mx=A('ShaderNodeMixShader'); L(al,mx.inputs[0]); L(A('ShaderNodeBsdfTransparent').outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); return mx.outputs[0]
+        o=quad([(-9,y,zf+.01),(9,y,zf+.01),(9,y,zf+h*1.3),(-9,y,zf+h*1.3)],emi(('mist',i),f)); o.visible_shadow=False
 def pillow(w,h,th,z,m):
-    n=30; vs=[];fs=[]
+    n=64; vs=[];fs=[]
     for sg in(-1,1):
         for j in range(n+1):
-            for i in range(n+1): a,b=i/n*2-1,j/n*2-1; q=((1-abs(a)**3.2)*(1-abs(b)**3.2))**.55; vs.append((w/2*a*(1-.05*q),sg*th*q+.03*math.sin(9*a+3*b)*q*(1-min(1,th)),z+h/2+h/2*b*(1-.03*q)))
+            for i in range(n+1): a,b=i/n*2-1,j/n*2-1; q=((1-abs(a)**3.2)*(1-abs(b)**3.2))**.55; e_=1-q; wr=.05*math.sin(13*a+2*math.sin(4*b))*e_*q*4+.035*math.sin(11*b+3*a)*e_*q*4+.02*math.sin(23*a-17*b)*(1-min(1,th))*q; pf=min(1,max(0,th-.38)); a_=a*(1-.13*pf*(1-b*b)*a*a*0-.10*pf*abs(b)**4); vs.append((w/2*a_*(1-.05*q),sg*(th*q+wr),z+h/2+h/2*b*(1-.03*q)*(1-.10*pf*abs(a)**4)))
     m_=(n+1)**2
     for j in range(n):
         for i in range(n): k=j*(n+1)+i; fs+=[(k,k+1,k+n+2,k+n+1),(m_+k,m_+k+n+1,m_+k+n+2,m_+k+1)]
-    me=bpy.data.meshes.new('pl'); me.from_pydata(vs,[],fs); me.shade_smooth(); return ob('pl',me,m=m)
-def s5_scale(u,ic,z=-3.9,g=0):
-    box((5.6,2.6,1.25),(0,0,z+.72),M('#5f7fb8',.35,.1),.2); box((5.2,2.4,.2),(0,0,z+1.52),M('#e9eef5',.25,.7),.08); box((2.9,.1,.86),(0,-1.31,z+.72),M('#08120c',.3),.05); text('61.7 g',.66,(0,-1.4,z+.72),M('#7cf29a',.4,0,2.0+g),.01)
-    zz=z+1.64; w=3.2+1.9*u; h=2.5+2.6*u; pillow(w,h,.38+1.0*u,zz,clear((.95,.97,1),.42,.07,(.75,.88,1))); box((w*.62,.16,.22),(0,0,zz+h-.02),M('#ff7a59',.4),.05)
-    if ic>.12: 
-        c=box((1.25*ic,1.05*ic,1.1*ic),(0,0,zz+.60*ic+.10),M('#f7fbff',.75,0,.25),.10*ic)
+    me=bpy.data.meshes.new('pl'); me.from_pydata(vs,[],fs); me.shade_smooth(); o=ob('pl',me,m=m); o.visible_shadow=False; return o
+def dryice(p,ic,u=1,rot=(0,0,0)):                   # PARKTICLE 의 역할 : 드라이아이스 조각
+    e=morph(p,(.62*ic,.52*ic,.55*ic),u,'#eaf4ff',0,.55,False,rot)
+    if u>=1 and ic>.3: engrave(e,.55*ic,lambda a,b:(a*ic if False else a,-.53*ic,b),.8*ic)
+def s5_scale(u,ic,g=0,z=-3.95,clip=1,num='61.7 g',ice=True):
+    st=T_('st3','#98a1ab','#d2d9e0',5,.18,.32,.60,.03); box((5.6,2.6,1.25),(0,0,z+.72),T_('sc5','#141a24','#222c3c',4,.25,.45,.4,.04),.2); box((5.2,2.4,.2),(0,0,z+1.52),st,.08); box((3.1,.1,.90),(0,-1.31,z+.72),M('#04120b',.2),.05)
+    curve([(a*1.48,-1.37,z+.72+b*.40) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))],.018,M((.15,1,.45),.4,0,.9+1.5*g),True); tag(num,(0,-1.42,z+.72),78,'#7cf29a',1,1+.10*g)
+    zz=z+1.64; w=3.2+1.9*u; h=2.5+2.6*u; pillow(w,h,.38+1.0*u,zz,gelm((.62,.88,1),.07,.62,.42))
+    if clip>0: box((w*.62,.18,.24),(0,0,zz+h-.02+1.2*(1-clip)),M((.95,.16,.03),.3,0,.25),.06)
+    if ice and ic>.10: dryice((0,0,zz+.12+.55*ic),ic)
     return zz+h
 _s5={}
 def s5(t):
-    if t<s0(2)-.35:
-        s5_room(); u=1-math.exp(-2.6*max(0,t-.05)); u=min(1,u*1.02); q=ease(t,s0(1)+.75,s0(1)+1.6); s5_scale(u,1-u*1.0,g=1.2*q*(.5+.5*math.sin(t*9))); 
-        cam((0,-17.4+1.7*q,.8-.4*q),(0,0,.2-.35*q),56)
-    elif t<s0(4)-.35:                                     # 입자 36개 : 고체 → 기체
-        s5_room('#8fb4f2','#dfeaff'); a=s0(3)+1.95; r=.20; sp=.46; L0=[((i-2.5)*sp,-2.35+(j)*sp) for j in range(6) for i in range(6)]; BW,BH=8.0,6.0; zc=.1
-        box((8.7,.4,6.7),(0,.6,zc),M('#ffffff',.6),.2); box((8.0,.06,6.0),(0,.37,zc),M('#17325c',.7),.02)
-        rel=t-a; 
-        if 'P' not in _s5: _s5['P']=discs(36,r,BW,BH,3.3,9,4,pos=[(x,-BH/2+r+.02+(j_*sp)) for (x,_),j_ in zip(L0,[k//6 for k in range(36)])])[0]
-        P=_s5['P'][0 if rel<0 else min(len(_s5['P'])-1,int(rel*FPS))]
+    if t<s0(2)-.35:                                       # 공이 드라이아이스가 되어 봉지로 쏙 → 집게 → 빵빵
+        zf=-3.95; s5_lab(zf); mist(t,zf); T1=.85; zz=zf+1.64; p0=(0,0,zz+.67); v=max(0,t-1.10); u=min(1,1.02*(1-math.exp(-2.4*v))); q=ease(t,s0(1)+.75,s0(1)+1.6); op=opening(t,(-2.35,-6,1.95),.0128,p0,T1,.62)
+        if op: p,r_,sp=op; mu=(t-.50)/.32; (dryice(p,1,mu,(0,sp*(1-sm(mu)),0)) if mu>0 else jball(p,r_,sp,0)); puff(p,.95,(t-.58)/.35)
+        s5_scale(u,1-u,g=1.0*q*(.5+.5*math.sin(t*9)),clip=ease(t,.88,1.08),num='61.7 g' if t>.95 else '- - -',ice=not op)
+        cam((0,-17.3+1.9*q,.25-.3*q),(0,0,-.40-.25*q),56,.35)
+    elif t<s0(4)-.35:                                     # 입자 36개 : 고체 → 기체, 그중 하나가 PARKTICLE
+        s5_lab(-4.6,.40); a=s0(3)+1.95; r=.20; sp=.46; BW,BH=8.0,6.0; zc=-.15
+        box((8.7,.4,6.7),(0,.6,zc),T_('sc5','#141a24','#222c3c',4,.25,.45,.4,.04),.2); box((8.0,.06,6.0),(0,.37,zc),M('#04101d',.35,.2),.02); rel=t-a
+        if 'P' not in _s5: _s5['P']=discs(36,r,BW,BH,3.3,9,4,pos=[((k%6-2.5)*sp,-BH/2+r+.02+(k//6)*sp) for k in range(36)])
+        PP,HH=_s5['P']; f=0 if rel<0 else min(len(PP)-1,int(rel*FPS)); P=PP[f]; am=.022*(rel<0)
         for i,p in enumerate(P):
-            am=.022*(1-ease(rel,0,.01)); ball((p[0]+am*math.sin(t*31+i*2.1),0,zc+p[1]+am*math.cos(t*27+i*1.3)+(.03 if rel<0 else 0)),r,M('#ff9f43',.35,0,.35))
-        w=ease(rel,-.05,.8); x=lerp(1.72,BW/2+.05,w); z1=lerp(zc-BH/2+3.1,zc+BH/2+.05,w); z0_=zc-BH/2-.05; curve([(-x,-.25,z0_),(x,-.25,z0_),(x,-.25,z1),(-x,-.25,z1)],.055,M('#dff0ff',.3,0,.9),True)
-        lab('고체' if rel<.15 else '기체',(-2.6,-.5,4.0),.80,M('#1d3f78',.6),False); lab('입자 36개',(1.8,-.5,4.0),.76,M('#c0392b',.6),False)
-        view(t-s0(2),s0(4)-s0(2),.3,17.2,.3,.5,h=.4)
+            c=(p[0]+am*math.sin(t*31+i*2.1),0,zc+p[1]+am*math.cos(t*27+i*1.3)+(.03 if rel<0 else 0))
+            if i==20: jball(c,r,max(0,rel)*2.5,0); L=bpy.data.lights.new('pl','POINT'); L.energy=6; L.color=(1,.4,.1); ob('pl',L,(c[0],-.8,c[2]))
+            else: ball(c,r,M('#8fd0ff',.25,0,.50))
+            if rel>.8 and i<len(HH[f][1]):
+                dt=f/FPS-HH[f][1][i]
+                if 0<=dt<.30: hp=HH[f][2][i]; RINGS.append(((hp[0],-.1,zc+hp[1]),r,dt/.30))
+        w=ease(rel,-.05,.8); x=lerp(1.72,BW/2+.05,w); z1=lerp(zc-BH/2+3.1,zc+BH/2+.05,w); z0_=zc-BH/2-.05; curve([(-x,-.25,z0_),(x,-.25,z0_),(x,-.25,z1),(-x,-.25,z1)],.045,M((.35,.78,1),.3,0,1.3),True)
+        tag('고체' if rel<.15 else '기체',(-2.5,-.5,3.75),88,'#ffd60a',1,1+.2*math.exp(-6*max(0,rel-.15))*(rel>.15)); tag('입자 36개',(1.7,-.5,3.75),80)
+        area((-2,-7,3),4,150,(.7,.85,1),(0,0,-1)); view(t-s0(2),s0(4)-s0(2),.0,17.2,.3,.5,h=.7)
     elif t<s0(5)-.35:                                     # 부피는 달라지고 질량은 그대로
-        s5_room(); u=t-s0(4)+.35; s5_scale(1,0,g=.8*(.5+.5*math.sin(t*7)) if u>1.9 else 0); q=pop(u,.9); v=pop(u,2.3)
-        if q: 
-            for s in(-1,1): arrow((s*1.0,-1.6,.35),(s*2.35*q,-1.6,.35),M('#0a5cff',.4,0,.8),.11)
-            lab('부피 커짐',(0,-1.8,1.35),.84,M('#ffffff',.5,0,1.2))
-        if v: lab('그대로!',(0,-1.8,-1.85),.84*v,M('#ffd60a',.5,0,1.2))
-        view(u,s0(5)-s0(4),.15,17.2,.35,.7,h=.6)
+        s5_lab(); mist(t,-3.95,1.1,.35); u=t-s0(4)+.35; s5_scale(1,0,g=.8*(.5+.5*math.sin(t*7)) if u>1.9 else 0); q=pop(u,.9); v=pop(u,2.3)
+        if q:
+            for s in(-1,1): arrow((s*1.0,-1.6,.15),(s*2.35*min(1,q),-1.6,.15),M((.01,.16,1),.4,0,.8),.11)
+            tag('부피 커짐',(0,-1.8,1.15),88,'#ffffff',min(1,q),max(.05,q))
+        if v: tag('그대로!',(2.95,-1.8,-2.45),80,'#ffd60a',min(1,v),max(.05,v)); LEAD.append(((2.6,-1.8,-2.75),(1.75,-1.5,-3.10),'#ffd60a',min(1,v)))
+        view(u,s0(5)-s0(4),-.55,17.2,.35,.7,h=.9)
     elif t<s0(7)-.4:
-        g=t<s0(6)-.2
-        if g:                                               # 얼 때 : 대부분 줄고, 물은 커진다 (원본 눈금 물 30→얼음 33칸)
-            s5_room('#bfe3ff','#eef7ff'); u=t-s0(5)+.35; a=s0(5)+1.0; b=s0(5)+2.7
-            for x,nm,k,tt,c0,c1 in((-2.2,'다른 물질',.90,a,'#ffb14d','#ffd9a0'),(2.2,'물',1.10,b,'#4aa8ff','#e8f6ff')):
-                w=ease(t,tt,tt+.8); H=3.6*lerp(1,k,w); zb=-3.3; tube(zb,zb+5.4,1.45,clear((.96,.98,1),.45),x); cyl((x,0,zb-.2),(x,0,zb),1.6,M('#ffffff',.4))
-                cyl((x,0,zb+.02),(x,0,zb+H),1.38,M(tuple(lerp(p,q,w) for p,q in zip(hx(c0),hx(c1))),lerp(.12,.55,w),0,.12)); curve([(x+1.5*math.cos(q),1.5*math.sin(q),zb+3.6) for q in np.linspace(0,6.28,50)],.035,M('#ff3b30',.5,0,.9),True)
-                lab(nm,(x,-1.7,zb+5.95),.74,M('#1d3f78',.6),False)
-                if w>.3: z=zb+3.6; arrow((x,-1.7,z+.0),(x,-1.7,z+(.95 if k>1 else -.95)),M('#0a5cff',.4,0,.8),.12); lab('얼면 커짐' if k>1 else '얼면 줄어듦',(x,-1.75,z+(1.4 if k>1 else -1.45)),.62,M('#ffffff',.5,0,1.1))
-            view(u,s0(6)-s0(5),.2,17.2,.35,.6,h=.7)
+        if t<s0(6)-.2:                                      # 얼 때 : 대부분 줄고, 물은 커진다 (원본 눈금 물 30→얼음 33칸)
+            s5_lab(); mist(t,-3.95,.9,.30); u=t-s0(5)+.35; a=s0(5)+1.0; b=s0(5)+2.7
+            for x,nm,k,tt,c0,c1 in((-2.2,'다른 물질',.90,a,(.95,.36,.03),(1,.62,.30)),(2.2,'물',1.10,b,(.03,.34,.95),(.74,.90,1))):
+                w=ease(t,tt,tt+.8); H=3.6*lerp(1,k,w); zb=-3.65; tube(zb,zb+5.0,1.45,clear((.96,.99,1),.30),x); curve([(x+1.45*math.cos(q),1.45*math.sin(q),zb+5.0) for q in np.linspace(0,6.2832,60)],.05,M((.55,.80,.92),.15,0,.5),True); cyl((x,0,zb-.28),(x,0,zb),1.75,T_('br3','#b9853a','#e0b05a',3,.18,.34,.95,.02))
+                c=tuple(lerp(p,q,w) for p,q in zip(c0,c1)); cyl((x,0,zb+.02),(x,0,zb+H),1.38,mat('fr%d%.2f'%(k>1,w),c,lerp(.08,.55,w),0,c,.25)); curve([(x+1.5*math.cos(q),1.5*math.sin(q),zb+3.6) for q in np.linspace(0,6.28,50)],.035,M('#ffd60a',.5,0,1.6),True)
+                tag(nm,(x,-1.7,zb+6.05),76)
+                if w>.3: z=zb+3.6; arrow((x,-1.7,z),(x,-1.7,z+(.95 if k>1 else -.95)),M((.01,.16,1),.4,0,.8),.12); tag('얼면 커짐' if k>1 else '얼면 줄어듦',(x,-1.75,z+(1.35 if k>1 else -1.40)),68,'#ffd60a',ease(w,.3,.6))
+            view(u,s0(6)-s0(5),.0,17.2,.35,.6,h=.9)
         else:                                               # 물 : 촘촘 / 얼음 : 빈 곳이 많은 구조 (같은 입자 36개)
-            s5_room('#8fb4f2','#dfeaff'); r=.245; Hc=[]; s=.56
-            for j in range(6):
-                for i in range(6): Hc.append(((i-2.5)*s*1.02+(j%2)*.27-.13,(j-2.5)*s*.92))
+            s5_lab(-4.6,.40); r=.245; s=.56; Hc=[((i-2.5)*s*1.02+(j%2)*.27-.13,(j-2.5)*s*.92) for j in range(6) for i in range(6)]
             a=.62; hexp=[]
             for q in range(-6,7):
-                for p in range(-6,7):
-                    X=a*3**.5*(p+q/2); Z=a*1.5*q; hexp+=[(X,Z+a/2),(X+a*3**.5/2,Z+a)]
-            hexp=sorted(set((round(x,3),round(z,3)) for x,z in hexp),key=lambda p:max(abs(p[0])*1.0,abs(p[1]-.0)*.62))[:36]
-            for x,zc,nm,P,w,h in((-2.35,.2,'물',Hc,3.95,4.0),(2.35,.2,'얼음',hexp,4.3,6.9)):
-                box((w+.25,.4,h+.25),(x,.6,zc),M('#ffffff',.6),.15); box((w,.06,h),(x,.37,zc),M('#17325c',.7),.02)
-                for i,p in enumerate(P): ph=t*8+i*1.9; ball((x+p[0]+.018*math.sin(ph),0,zc+p[1]+.018*math.cos(ph*.9)),r,M('#7cd0ff' if nm=='얼음' else '#4da3ff',.35,0,.35))
-                lab(nm,(x,-.5,zc+h/2+.6),.80,M('#1d3f78',.6),False)
-            view(t-s0(6),s0(7)-s0(6),.3,17.2,.25,.5,h=.4)
+                for p in range(-6,7): X=a*3**.5*(p+q/2); Z=a*1.5*q; hexp+=[(X,Z+a/2),(X+a*3**.5/2,Z+a)]
+            hexp=sorted(set((round(x,3),round(z,3)) for x,z in hexp),key=lambda p:max(abs(p[0])*1.0,abs(p[1])*.62))[:36]
+            for x,zc,nm,P,w,h in((-2.35,.1,'물',Hc,3.95,4.0),(2.35,.1,'얼음',hexp,4.3,6.9)):
+                box((w+.25,.4,h+.25),(x,.6,zc),T_('sc5','#141a24','#222c3c',4,.25,.45,.4,.04),.15); box((w,.06,h),(x,.37,zc),M('#04101d',.35,.2),.02); curve([(x+a_*w/2,.30,zc+b_*h/2) for a_,b_ in((-1,-1),(1,-1),(1,1),(-1,1))],.025,M((.35,.78,1),.3,0,1.2),True)
+                for i,p in enumerate(P):
+                    ph=t*8+i*1.9; c=(x+p[0]+.018*math.sin(ph),0,zc+p[1]+.018*math.cos(ph*.9))
+                    if i==14: jball(c,r,.3*math.sin(t*2),0)
+                    else: ball(c,r,M('#9fdcff' if nm=='얼음' else '#3f9dff',.25,0,.55))
+                tag(nm,(x,-.5,zc+h/2+.55),84,'#ffd60a')
+            area((-2,-7,3),4,170,(.7,.85,1),(0,0,-1)); view(t-s0(6),s0(7)-s0(6),.0,17.2,.25,.5,h=.7)
     else:                                                 # 예고 : 얼음이 녹는데 온도계가 멈춘다
-        u=t-s0(7)+.4; s5_room('#ffd2b0','#fff0e4'); k=1-.10*u; zb=-3.4; tube(zb,zb+3.9,2.3,clear((.95,.98,1),.45)); cyl((0,0,zb+.02),(0,0,zb+.5+.35*u),2.2,clear((.70,.88,1),.2,.25,(.25,.6,1))); random.seed(6)
-        for i in range(9): x,y=random.uniform(-1.3,1.3),random.uniform(-.9,.9); o=box((1.0*k,1.0*k,1.0*k),(x,y,zb+.6+(i//3)*.85*k),clear((.86,.95,1),.55,.32,(.8,.93,1)),.12); o.rotation_euler=(random.random(),random.random(),random.random()*3)
-        x=.75; tube(zb+1.2,zb+7.4,.20,clear((.97,.98,1),.5),x,-1.0); ball((x,-1.0,zb+1.1),.33,M('#ff3b30',.35,0,.5)); cyl((x,-1.0,zb+1.2),(x,-1.0,zb+4.3),.11,M('#ff3b30',.4,0,.7)); [box((.22,.03,.035),(x+.36,-1.05,zb+2.2+i*.38),M('#5b6472',.5),.005) for i in range(13)]
+        u=t-s0(7)+.4; zf=-3.95; s5_lab(zf); mist(t,zf,.8,.25); k=1-.10*u; zb=zf+.05; tube(zb,zb+3.9,2.1,clear((.95,.98,1),.34),-.5); curve([(-.5+2.1*math.cos(q),2.1*math.sin(q),zb+3.9) for q in np.linspace(0,6.2832,60)],.05,M((.55,.80,.92),.15,0,.6),True); cyl((-.5,0,zb+.02),(-.5,0,zb+.5+.35*u),2.02,clear((.60,.86,1),.2,.16,(.10,.45,.95))); random.seed(6)
+        for i in range(9): x,y=-.5+random.uniform(-1.15,1.15),random.uniform(-.8,.8); o=box((1.0*k,1.0*k,1.0*k),(x,y,zb+.6+(i//3)*.85*k),gelm((.80,.95,1),.22,.90,.45),.12); o.rotation_euler=(random.random(),random.random(),random.random()*3)
+        x=.35; tube(zb+1.2,zb+7.2,.20,clear((.97,.98,1),.5),x,-1.0); ball((x,-1.0,zb+1.1),.33,M((1,.06,.03),.25,0,.9)); cyl((x,-1.0,zb+1.2),(x,-1.0,zb+4.3),.11,M((1,.06,.03),.4,0,1.2)); [box((.22,.03,.035),(x+.36,-1.05,zb+2.2+i*.38),M((.9,.95,1),.5,0,1.2),.005) for i in range(13)]
+        e_=1-math.exp(-1.8*max(0,u-.2)); jball((5.6-2.75*e_,-1.2,zf+.02+.55),.55,-(2.75*e_)/.55,0)
         q=pop(u,1.7)
-        if q: text('멈춤?',.95*q,(-1.75,-1.2,2.4),M('#e4413a',.5,0,.5),.04)
-        view(u,3.8,.3,17.2,.35,.8,h=.7)
+        if q: tag('멈춤?',(-1.75,-1.2,2.35),100,'#ffd60a',min(1,q),max(.05,q)); LEAD.append(((-1.0,-1.2,2.1),(x-.15,-1.1,zb+4.3),'#ffd60a',min(1,q)))
+        view(u,3.8,.0,17.2,.35,.8,h=.9)
 SC['state5']=dict(f=s5)
 def e6s(t):                                        # 전기 6 첫 장면 : 공이 화살표에서 나와 장식 줄 전구를 톡 쳐서 뺀다
     pull=t-.85
@@ -1062,7 +1128,7 @@ def fit(a,w,h):
     H,W_=a.shape[:2]
     if (W_,H)==(w,h): return a
     y=(np.arange(h)*H/h).astype(int); x=(np.arange(w)*W_/w).astype(int); return a[y][:,x]
-_ov={}; BL=1 if EP in('heat3','solar7','force6','gas3','elec6') else .16; LOGO=ROOT+'brand/'
+_ov={}; BL=1 if EP in('heat3','solar7','force6','gas3','elec6','state5') else .16; LOGO=ROOT+'brand/'
 def overlay(n,w,h):
     if n not in _ov: _ov[n]=fit(px((LOGO if n.startswith(('logo','with')) else ROOT+EP+'/text/')+n+'.png'),w,h)
     return _ov[n]
@@ -1225,7 +1291,7 @@ def ending(t):                                     # 세워 둔 p⃗ 화살표�
     pvec(loc,s,dp=8); jball(P,r,sp,0); PVB.append((P,r*1.03)); L=bpy.data.lights.new('jl','POINT'); L.energy=70; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(P[0],P[1]-1.0,P[2]+.9))
     puff((c[0],c[1],.7),.55,(t-HIT)/.35); area((-4,-5,9),4,420,(.6,.72,1),(0,1,1)); area((3,6,9),3,260,(1,.6,.35),(0,1,2))
     k=sm((t-1.9)/1.5); el=math.radians(27+17*k); D=13.6+1.7*k-.35*sm(t/1.6)*(1-k); sh=.10*math.exp(-9*(t-HIT))*math.sin(60*(t-HIT)) if t>HIT else 0; g=(0,1.3-.5*k,2.35-1.15*k); cam((g[0],g[1]-D*math.cos(el),g[2]+D*math.sin(el)+sh),(g[0],g[1],g[2]+sh),50)
-OPEN=EP in('force6','gas3','heat3','life2','elec6')
+OPEN=EP in('force6','gas3','heat3','life2','elec6','solar7','state5')
 def fit2(a,w,h):                                    # 부드러운 확대
     H,W_=a.shape[:2]; yi=np.clip((np.arange(h)+.5)*H/h-.5,0,H-1); xi=np.clip((np.arange(w)+.5)*W_/w-.5,0,W_-1); y0=yi.astype(int); x0=xi.astype(int); y1=np.minimum(y0+1,H-1); x1=np.minimum(x0+1,W_-1); fy=(yi-y0)[:,None,None]; fx=(xi-x0)[None,:,None]
     return ((a[y0][:,x0]*(1-fx)+a[y0][:,x1]*fx)*(1-fy)+(a[y1][:,x0]*(1-fx)+a[y1][:,x1]*fx)*fy).astype(np.float32)
