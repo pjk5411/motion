@@ -10,7 +10,7 @@ def ov(path,ls,size,top=None,bottom=None):
         y+=lh
     d=ImageDraw.Draw(im); [d.text((x,y+3),t,font=f,fill=(0,0,0,200),stroke_width=9,stroke_fill=(0,0,0,200)) for x,y,t,c in L]; im=im.filter(ImageFilter.GaussianBlur(5)); d=ImageDraw.Draw(im)
     [d.text((x,y),t,font=f,fill=(0,0,0,255),stroke_width=7,stroke_fill=(0,0,0,255)) for x,y,t,c in L]; [d.text((x,y),t,font=f,fill=c+(255,)) for x,y,t,c in L]; im.save(path)
-NOTE=dict(force6=('화살표 길이는 비교를 위해 과장함',5,6),gas3=('입자는 실제보다 크게 나타냄',4,7),heat3=('흔들림은 실제보다 크게 나타냄',2,6),life2=('비교를 위한 모형',0,6),solar7=('크기와 거리는 실제 비율이 아님',2,4),state5=('입자 크기와 부피 변화는 과장함',2,7),crust6=('깊이, 크기, 시간은 실제와 다르게 나타냄',2,7),star4=('별의 색은 진하게, 크기는 다르게 나타냄',3,6),plant1=('입자 모형은 단순하고 크게 나타냄',2,6),anim6=('심장과 혈관은 단순하게 나타냄',2,7),prop3=('기포와 입자 크기는 과장함',2,7),light5=('빛은 세 가지 색으로 간단히 나타냄',2,7))
+NOTE=dict(force6=('화살표 길이는 비교를 위해 과장함',5,6),gas3=('입자는 실제보다 크게 나타냄',4,7),heat3=('흔들림은 실제보다 크게 나타냄',2,6),life2=('비교를 위한 모형',0,6),solar7=('크기와 거리는 실제 비율이 아님',2,4),state5=('입자 크기와 부피 변화는 과장함',2,7),elem4=('입자의 크기, 색, 간격은 실제와 다르게 나타냄',2,7),crust6=('깊이, 크기, 시간은 실제와 다르게 나타냄',2,7),star4=('별의 색은 진하게, 크기는 다르게 나타냄',3,6),plant1=('입자 모형은 단순하고 크게 나타냄',2,6),anim6=('심장과 혈관은 단순하게 나타냄',2,7),prop3=('기포와 입자 크기는 과장함',2,7),light5=('빛은 세 가지 색으로 간단히 나타냄',2,7))
 os.makedirs(G+'pkg',exist_ok=True)
 for k in sys.argv[1:] or EP:
     if not os.path.exists(G+k+'/time.json'): continue
