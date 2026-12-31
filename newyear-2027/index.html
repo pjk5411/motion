@@ -37,6 +37,15 @@ section{position:relative;min-height:100vh;min-height:100svh;scroll-snap-align:s
 .no svg{width:42%}
 .say h2,.say p,#end p{text-wrap:balance}.say{text-align:center;max-width:680px}.say h2{font-size:clamp(33px,9vw,58px)}.say p{font-size:clamp(18px,4.8vw,23px);margin-top:10px;font-weight:600}
 @media(min-width:900px) and (orientation:landscape){.shot{flex-direction:row;gap:5vw;padding:40px 6vw 90px}.shot:nth-child(even){flex-direction:row-reverse}.say{text-align:left;flex:0 1 430px}.pic{flex:0 1 auto}.pic img{max-height:72vh;max-width:100%}.no{width:56vh}}
+/* 인원 점호 */
+#roll{background:var(--ol);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 20px 92px}
+#roll h2{font-size:clamp(34px,9.4vw,56px)}#roll p{font-weight:600;text-align:center}
+#roll div{width:100%;max-width:520px}
+#roll button{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:min(62px,7.6vh);padding:0 6px;border-bottom:1px solid #f3ead340}
+#roll button .big{font-size:clamp(25px,7vw,34px)}
+#roll i{font-style:normal;font-size:16px;border:2px solid;border-radius:6px;padding:2px 12px}
+#roll .ok i{background:var(--re);border-color:var(--re);color:#fff;transform:rotate(-5deg);animation:st .35s cubic-bezier(.2,1.4,.4,1)}
+#who{font-weight:600}
 /* 명령서 */
 #order{background:var(--ol);display:grid;place-items:center;padding:28px 18px 96px}
 .doc{position:relative;width:100%;max-width:600px;background:var(--pa);color:var(--dk);padding:clamp(24px,6vw,48px)}
@@ -82,10 +91,10 @@ dialog{border:0;padding:0;background:none;margin:auto;max-width:96vw;max-height:
  <div class="ttl"><h1>충성!<br>새해 복 많이<br>받아라</h1><p>맥골부대 동기들에게 · <span id="cnt">2027년 새해</span></p></div>
  <button id="go">새해 점호 시작</button>
 </section>
-<section id="order"><div class="doc"><h2>새해 특별 명령</h2><p>받는 사람: 맥골부대 동기 전원</p>
+<section id="order"><div class="doc"><h2>새해 특별 명령</h2><p>받는 사람: <span id="to">맥골부대 동기 전원</span></p>
  <ol><li><b>아프지 말 것</b>건강검진은 미루지 않는다.</li><li><b>돈 많이 벌 것</b>제일 많이 번 사람이 밥을 산다.</li><li><b>술은 적당히 마실 것</b>못 지키겠으면 나를 부른다.</li><li><b>힘들면 즉시 보고할 것</b>혼자 버티기는 금지한다.</li><li><b>1년에 한 번은 집합할 것</b>불참 사유는 받지 않는다.</li></ol>
  <p class="by">2027년 1월 1일<br>동기가 동기에게</p><div class="stamp big">이상<br>무!</div></div></section>
-<section id="end"><canvas id="sky"></canvas><div><h2>동기 전원,<br>올해도 이상 무</h2><p>같이 고생한 사이는 오래 간다더라.<br>2027년에도 다들 건강하고, 웃을 일 많고, 하는 일 잘 풀려라.<br>새해 복 많이 받아라. 충성!</p><button id="fire">축포 발사</button><div id="wall"></div></div></section>
+<section id="end"><canvas id="sky"></canvas><div><h2>동기 전원,<br>올해도 이상 무</h2><p>같이 고생한 사이는 오래 간다더라.<br>2027년에도 다들 건강하고, 웃을 일 많고, 하는 일 잘 풀려라.<br>새해 복 많이 받아라. 충성!</p><p id="who"></p><button id="fire">축포 발사</button><div id="wall"></div></div></section>
 </main>
 <nav class="off" aria-label="넘기기"><button id="pv" aria-label="이전">이전</button><span id="no"></span><button id="nx" aria-label="다음">다음</button><button id="mu" aria-pressed="false">음악 켜기</button></nav>
 <dialog id="dlg" aria-label="사진 크게 보기"><img alt=""><button>닫기</button></dialog>
@@ -105,9 +114,18 @@ SHOTS.forEach((s,i)=>{
   const h=document.createElement('h2'),p=document.createElement('p');h.textContent=s.a;p.textContent=s.b;t.append(h,p);
   el.append(b,t);$('main').insertBefore(el,$('#order'));
   const w=document.createElement('button');w.setAttribute('aria-label','사진 '+(i+1)+' 보기');
-  if(s.src){const im=new Image();im.src=s.src;im.alt='';w.append(im);w.onclick=()=>zoom(s)}else{w.innerHTML=boot;w.onclick=()=>go(i+1)}
+  if(s.src){const im=new Image();im.src=s.src;im.alt='';w.append(im);w.onclick=()=>zoom(s)}else{w.innerHTML=boot;w.onclick=()=>el.scrollIntoView()}
   $('#wall').append(w);
 });
+if(typeof NAMES!=='undefined'){
+  const n=NAMES.length,R=document.createElement('section');R.id='roll';
+  R.innerHTML='<h2>인원 점호</h2><p>이름을 누르면 대답합니다</p><div></div><p aria-live="polite"></p>';
+  const say=()=>{const k=R.querySelectorAll('.ok').length;R.lastChild.textContent=k<n?`총원 ${n}명, 현재원 ${k}명`:`총원 ${n}명, 현재원 ${n}명. 점호 끝!`};
+  for(const x of NAMES){const b=document.createElement('button'),t=document.createElement('span'),i=document.createElement('i');t.className='big';t.textContent=x;i.textContent='호명';b.append(t,i);
+    b.onclick=()=>{b.className='ok';i.textContent='네, 이상 무!';say()};R.querySelector('div').append(b)}
+  say();$('#top').after(R);
+  $('#to').textContent='맥골부대 동기 '+n+'명 전원';$('#who').textContent=NAMES.join(' · ');
+}
 const secs=[...document.querySelectorAll('section')];let cur=0;
 const go=i=>secs[Math.max(0,Math.min(secs.length-1,i))].scrollIntoView({behavior:calm?'auto':'smooth'});
 const see=new IntersectionObserver(es=>es.forEach(e=>{
