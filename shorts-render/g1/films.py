@@ -108,7 +108,7 @@ S.view_settings.exposure=0 if EP in('heat3','solar7','force6') else .55
 sm=lambda u:(lambda v:v*v*(3-2*v))(max(0,min(1,u)))
 
 import json,numpy as np
-TM=json.load(open(ROOT+EP+'/time.json',encoding='utf-8')); SS=TM['S']; CAP=TM['CAP']; TEND=TM['end']; TOTAL=TEND+3.0; N=int(round(TOTAL*FPS)); CUTS=[]
+TM=json.load(open(ROOT+EP+'/time.json',encoding='utf-8')); SS=TM['S']; CAP=TM['CAP']; TEND=TM['end']; TOTAL=TEND+5.2; N=int(round(TOTAL*FPS)); CUTS=[]
 s0=lambda i:SS[i][0]; s1=lambda i:SS[i][1]
 def hx(h): return tuple((lambda c:c/12.92 if c<=.04045 else((c+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(1,3,5))
 _m={}
@@ -894,7 +894,7 @@ def jball(p,r,spin=0,az=0,tilt=.35,parent=None):
 def roll(x0,x1,t,a,b,r):                           # 굴러와 멈춤 : 위치와 구른 각도
     u=max(0,min(1,(t-a)/(b-a))); e=1-(1-u)**2.2; x=x0+(x1-x0)*e; return x,(x-x0)/r
 AU=8                                               # 화살표와 p 사이 틈
-EL=3.0                                             # 엔딩 길이(초)
+EL=5.2                                             # 엔딩 길이(초)
 P_PATH="M37.8 -49Q35.4 -49 32.45 -45.7Q29.5 -42.4 26.5 -36.8Q23.5 -31.2 20.8 -24.1Q18.1 -17 16.3 -9.4L18.1 -20Q22.1 -31.9 25.8 -39.1Q29.5 -46.3 33.4 -49.6Q37.3 -52.9 41.6 -52.9Q46.7 -52.9 49.65 -49.25Q52.6 -45.6 52.6 -38.4Q52.6 -33.8 51.35 -28.45Q50.1 -23.1 47.65 -17.85Q45.2 -12.6 41.6 -8.2Q38 -3.8 33.4 -1.2Q28.8 1.4 23.1 1.4Q20.1 1.4 17.65 -0.2Q15.2 -1.8 14.2 -4.7L15 -6.6Q16.3 -3.6 17.95 -2.35Q19.6 -1.1 21.8 -1.1Q25 -1.1 28 -3.65Q31 -6.2 33.55 -10.5Q36.1 -14.8 38.05 -20Q40 -25.2 41 -30.5Q42 -35.8 42 -40.4Q42 -45 40.9 -47Q39.8 -49 37.8 -49ZM22.1 -66.4Q25.1 -66.6 27.9 -67Q30.7 -67.4 33.2 -68.3L11.3 8.4Q10 12.9 12.3 14.45Q14.6 16 19.3 16L18.7 18.1Q16.6 18 12.7 17.85Q8.8 17.7 4.5 17.7Q1.1 17.7 -2.4 17.85Q-5.9 18 -7.6 18.1L-7 16Q-3.4 16 -1.8 14.65Q-0.2 13.3 0.8 9.8ZM1.8 -35.5Q5.6 -39.3 8.95 -43.1Q12.3 -46.9 15.45 -52.1Q18.6 -57.3 21.8 -65.3L22.1 -63.7Q20 -56.8 17 -51.65Q14 -46.5 10.45 -42.3Q6.9 -38.1 2.9 -34.2Z"
 def pvec(loc,s,m1=None,m2=None,flat=False,parent=None,dp=5,gl=1.0):  # 로고 p⃗ (원본 벡터) 를 3D 로
     e=bpy.data.objects.new('pv',None); S.collection.objects.link(e); e.location=loc; e.scale=(s,)*3; e.rotation_euler=(0 if flat else math.pi/2,0,0)
@@ -964,35 +964,51 @@ def opening(t,loc,s,tgt,tl,r1):                    # p⃗ 화살표에서 굴러
     if t<tl:
         u=(t-IT)/(tl-IT); a=(loc[0]+35*s,loc[1],loc[2]+((46.8+AU)+ride(60,10.5))*s); z=a[2]+(tgt[2]-a[2])*u**1.9+.22*4*u*(1-u)*(1-u); v=max(0,(u-.16)/.84); return (a[0]+(tgt[0]-a[0])*sm(v)+26*s*(1-(1-min(1,u*2.6))**2)*(1-sm(v)),a[1]+(tgt[1]-a[1])*sm(v),z),r0+(r1-r0)*sm(v),69*s/r0+5*u
     return None
-HIT=1.02
+HIT=2.80
 def tilefloor(t,z,x0,x1,y0,y1,c,p=.62):            # 검은 타일 바닥 : 공이 떨어지면 물결처럼 들썩인다
     random.seed(7); me=boxmesh(p*.93,p*.93,.3,.05,2); y=y0; u=t-HIT
     while y<y1:
         x=x0
         while x<x1:
-            h=random.choice([0,0,0,.03,-.04,.07]); d=math.hypot(x-c[0],y-c[1]); w=math.exp(-((d-9*u)/.8)**2)*math.exp(-1.7*u) if u>0 else 0
+            h=random.choice([0,0,0,.03,-.04,.07]); d=math.hypot(x-c[0],y-c[1]); w=math.exp(-((d-8*u)/.8)**2)*math.exp(-1.7*u) if u>0 else 0
             o=ob('t',me,(x,y,z-.15+h+.42*w),TILE); o.rotation_euler=(.35*w*(y-c[1])/(d+.3),-.35*w*(x-c[0])/(d+.3),0); x+=p
         y+=p
     m=bpy.data.meshes.new('gl'); m.from_pydata([(x0,y0,z-.28),(x1,y0,z-.28),(x1,y1,z-.28),(x0,y1,z-.28)],[],[(0,1,2,3)]); ob('gl',m,m=mat('gl',(0,0,0),1,0,(1,.25,.04),2.4+3*math.exp(-6*u)*(u>0)))
-def key(x,y,w,a,b,sz,t,t0,m=None,m2=None):         # 뒤집히는 글자판 : 앞 a → 뒤 b
-    u=max(0,min(1,(t-t0)/.34)); r=math.pi*sm(u); e=bpy.data.objects.new('k',None); S.collection.objects.link(e); e.location=(x,y,.25+.95*math.sin(math.pi*u)-(0 if b else .47*sm((t-t0-.26)/.30))); e.rotation_euler=(-r,0,0); box((w,w,.5),(0,0,0),(m2 if m2 and u>.5 else m) or DARK,.09,e)
+TILT=.30                                           # 글자판을 보는 쪽으로 살짝 세운다
+def key(x,y,w,a,b,sz,t,t0,m=None,m2=None,sink=False):   # 뒤집히는 글자판 : 앞 a → 뒤 b
+    u=max(0,min(1,(t-t0)/.42)); r=math.pi*sm(u); k=sm((t-t0-.34)/.36) if sink else 0; e=bpy.data.objects.new('k',None); S.collection.objects.link(e)
+    e.location=(x,y,.40+1.0*math.sin(math.pi*u)-.62*k); e.rotation_euler=(TILT*(1-k)-r,0,0); box((w,w,.5),(0,0,0),(m2 if m2 and u>.5 else m) or DARK,.09,e)
     for ch,sg in((a,1),(b,-1)):
         if ch: q=text(ch,sz,(0,.02*sg,.26*sg),WHITE,.02,(0 if sg>0 else math.pi,0,0)); q.parent=e
-def ending(t):                                     # 공이 화살표를 타고 떨어져 jaekook universe 를 치면 → jaeverse
-    c=(0,.35); tilefloor(t,0,-9,9,-13,22,c); s=.040; loc=(0,4.75,.10+5*s); yA,yB,yC=1.42,.35,-.87; dl=lambda x,y:HIT+.045*math.hypot(x-c[0],y-c[1]); on=sm((t-1.44)/.10); fl=1+2.0*math.exp(-max(0,t-1.44)*6)*(t>1.44)
-    for i,ch in enumerate('jaekook'): x=(i-3)*1.02; key(x,yA,.95,ch,'',.78,t,dl(x,yA))
+def herm(t,K):                                     # (시각, 위치, 빠르기) 를 매끄럽게 잇기
+    if t<=K[0][0]: return K[0][1]+K[0][2]*(t-K[0][0])
+    for (a,x,v),(b,y,w) in zip(K,K[1:]):
+        if t<=b: h=b-a; u=(t-a)/h; return (2*u**3-3*u*u+1)*x+(u**3-2*u*u+u)*h*v+(3*u*u-2*u**3)*y+(u**3-u*u)*h*w
+    return K[-1][1]
+# 화살대를 굴러 → 화살촉 턱을 낑낑 올라 → 꼭대기에서 넘어갈 듯 말 듯 → 넘어가 빗면을 타고 → 끝에서 뚝
+ROLL=[(.14,-6,48),(.74,25.4,44),(1.10,34.3,9),(1.24,35.1,0),(1.44,32.4,0),(1.68,35.7,14),(2.25,64.3,54)]
+def endball(t,loc,s,r):
+    R_=r/s; at=lambda x:(loc[0]+(x-25)*s,loc[1],loc[2]+(46.8+AU+ride(x,R_))*s); T=HIT-2.25; a=at(64.3); b=at(63.8); vx=54*s; vz=(a[2]-b[2])/(.5/54); land=.72+r; g=2*(a[2]+vz*T-land)/T**2; c=(a[0]+vx*T,.10)
+    if t<.14: p=at(-6); q=t/.14; return (p[0]-.35*(1-q),p[1],p[2]+1.5*(1-q*q)),-6*s/r,c
+    if t<2.25: x=herm(t,ROLL); return at(x),x*s/r,c
+    if t<HIT: q=t-2.25; return (a[0]+vx*q,a[1]+(c[1]-a[1])*(q/T)**1.3,a[2]+vz*q-.5*g*q*q),64.3*s/r+5*q,c
+    P=[(c[0],c[1],land),(c[0]-.05,-1.0,.07+r),(c[0]-.12,-1.45,.07+r),(c[0]-.16,-1.62,.07+r)]; t0=HIT; sp=64.3*s/r+5*T
+    for (A_,B_,d,h) in((P[0],P[1],.46,1.25),(P[1],P[2],.24,.30),(P[2],P[3],.30,0)):
+        if t<t0+d: q=(t-t0)/d; return (A_[0]+(B_[0]-A_[0])*q,A_[1]+(B_[1]-A_[1])*q,A_[2]+(B_[2]-A_[2])*q+4*h*q*(1-q)),sp+1.2*q,c
+        t0+=d; sp+=1.2
+    return P[-1],sp,c
+def ending(t):                                     # 세워 둔 p⃗ 화살표에서 공이 떨어져 jaekook universe 를 치면 → jaeverse
+    s=.050; r=.50; loc=(-.80,3.1,.55+(30-(-18.10))*s); P,sp,c=endball(t,loc,s,r); tilefloor(t,0,-13,13,-9,34,c); yA,yB,yC=1.32,.10,-1.18; dl=lambda x,y:HIT+.055*math.hypot(x-c[0],y-c[1]); tk=HIT+.42; on=sm((t-tk)/.12); fl=1+2.0*math.exp(-max(0,t-tk)*6)*(t>tk)
+    for i,ch in enumerate('jaekook'): x=(i-3)*1.02; key(x,yA,.95,ch,'',.78,t,dl(x,yA),sink=True)
     for i,(a,b) in enumerate(zip('universe','jaeverse')):
         x=(i-3.5)*1.02
-        if a!=b: key(x,yB,.95,a,b,.78,t,dl(x,yB))
-        else: d=t-dl(x,yB); e=bpy.data.objects.new('k',None); S.collection.objects.link(e); e.location=(x,yB,.25+(.30*math.sin(math.pi*min(1,d/.26)) if d>0 else 0)); box((.95,.95,.5),(0,0,0),DARK,.09,e); q=text(a,.78,(0,.02,.26),WHITE,.02,(0,0,0)); q.parent=e
+        if a!=b: key(x,yB,.95,a,b,.78,t,dl(x,yB)+.05)
+        else: d=t-dl(x,yB); e=bpy.data.objects.new('k',None); S.collection.objects.link(e); e.location=(x,yB,.40+((.34 if i<5 else -.16)*math.sin(math.pi*min(1,d/.28)) if d>0 else 0)); e.rotation_euler=(TILT,0,0); box((.95,.95,.5),(0,0,0),DARK,.09,e); q=text(a,.78,(0,.02,.26),WHITE,.02,(0,0,0)); q.parent=e
     og=mat('or',(.35+.65*on,.08+.15*on,.01+.02*on),.4,0,(1,.2,.02),.03+.36*on*fl)
-    for i,ch in enumerate('과학'): x=(i-.5)*1.22; key(x,yC,1.15,'',ch,.85,t,dl(x,yC)+.02,DARK,og)
-    pvec(loc,s,flat=True); r=.34; T0_=.60; xa,xb=PV(loc,s,-10,r,True),PV(loc,s,59,r,True)
-    if t<T0_: q=t/T0_; X=-6.2+(xb[0]+6.2)*q**.95; up=sm((X-xa[0]+.55)/.5); P=(X,xa[1],.07+r+(xa[2]-.07-r)*up+.10*math.sin(math.pi*up)); sp=(X+6.2)/r
-    elif t<HIT: q=(t-T0_)/(HIT-T0_); P=(xb[0]+(c[0]-xb[0])*q,xb[1]+(c[1]-xb[1])*q**1.6,xb[2]+(.5+r-xb[2])*q+2.2*4*q*(1-q)*.5); sp=(xb[0]+6.2)/r+6*q
-    else: q=min(1,(t-HIT)/.42); P=(c[0]+(1.80-c[0])*q,c[1]+(-1.0-c[1])*q,.5+r+(.07-.5)*q+1.15*4*q*(1-q)); sp=2+5*q+.5*(1-math.exp(-4*max(0,t-HIT-.42))); P=(P[0]+.10*(1-math.exp(-4*max(0,t-HIT-.42))),P[1],P[2])
-    jball(P,r,sp,0); PVB.append((P,r*1.03)); L=bpy.data.lights.new('jl','POINT'); L.energy=70; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(P[0],P[1]-.7,P[2]+1.1))
-    puff((c[0],c[1],.6),.6,(t-HIT)/.35); area((-4,-5,8),5,330,(.6,.72,1),(0,0,0)); k=1.05-.05*sm(t/2.6); cam((0,-3.3*k,14.2*k),(0,1.5,0),50)
+    for i,ch in enumerate('과학'): x=(i-.5)*1.22; key(x,yC,1.15,'',ch,.85,t,HIT+.16+.07*(1-i),DARK,og)
+    pvec(loc,s,dp=8); jball(P,r,sp,0); PVB.append((P,r*1.03)); L=bpy.data.lights.new('jl','POINT'); L.energy=70; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(P[0],P[1]-1.0,P[2]+.9))
+    puff((c[0],c[1],.7),.55,(t-HIT)/.35); area((-4,-5,9),4,420,(.6,.72,1),(0,1,1)); area((3,6,9),3,260,(1,.6,.35),(0,1,2))
+    k=sm((t-1.9)/1.5); el=math.radians(27+17*k); D=13.6+1.7*k-.35*sm(t/1.6)*(1-k); sh=.10*math.exp(-9*(t-HIT))*math.sin(60*(t-HIT)) if t>HIT else 0; g=(0,1.3-.5*k,2.35-1.15*k); cam((g[0],g[1]-D*math.cos(el),g[2]+D*math.sin(el)+sh),(g[0],g[1],g[2]+sh),50)
 OPEN=EP in('force6',)
 def fit2(a,w,h):                                    # 부드러운 확대
     H,W_=a.shape[:2]; yi=np.clip((np.arange(h)+.5)*H/h-.5,0,H-1); xi=np.clip((np.arange(w)+.5)*W_/w-.5,0,W_-1); y0=yi.astype(int); x0=xi.astype(int); y1=np.minimum(y0+1,H-1); x1=np.minimum(x0+1,W_-1); fy=(yi-y0)[:,None,None]; fx=(xi-x0)[None,:,None]
@@ -1003,9 +1019,9 @@ def endtext(a,u):                                  # 궁금하게 · 이해하�
     def put_(sy0,sy1,x0,x1,dy,v,z=1.27,g=1.05):
         s=o[y(sy0):y(sy1),y(x0):y(x1)]; s=fit2(s,int(s.shape[1]*z),int(s.shape[0]*z)); x0=540+(x0-540)*z if z>1 and sy0<1100 else x0-(x1-x0)*(z-1); m=np.clip(((s-bg).max(2,keepdims=True))/(1-bg.max())*g,0,1)*v; Y0=y(sy0+dy); d=a[Y0:Y0+s.shape[0],y(x0):y(x0)+s.shape[1]]; sh=1-.55*blur(m,4*q) if v>0 else 1; d[:]=d*sh*(1-m)+np.clip(s*(1.02 if g<2 else 1.5),0,1)*m
     for k,(x0,x1) in enumerate(((180,392),(392,606),(606,900))):
-        v=sm((u-1.50-.28*k)/.18); 
+        v=sm((u-3.40-.28*k)/.18); 
         if v>0: put_(985,1075,x0,x1,262+16*(1-v),v)
-    v=sm((u-2.34)/.20); wi=overlay('with',w,h)[::-1]; al=wi[...,3:]*v; a=a*(1-al)+wi[...,:3]*al
+    v=sm((u-4.24)/.20); wi=overlay('with',w,h)[::-1]; al=wi[...,3:]*v; a=a*(1-al)+wi[...,:3]*al
     if v>0: put_(1480,1580,730,1010,0,v,1.12,2.2)
     return a[::-1]
 def gpu():

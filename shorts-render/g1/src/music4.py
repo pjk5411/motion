@@ -2,7 +2,7 @@
 import numpy as np,sys
 from scipy.signal import butter,sosfilt,fftconvolve,lfilter
 from scipy.io import wavfile
-SR=48000; LEN=float(sys.argv[2])+3.0; N=int(SR*LEN); rng=np.random.default_rng(3); T0=2.0
+SR=48000; LEN=float(sys.argv[2])+5.2; N=int(SR*LEN); rng=np.random.default_rng(3); T0=2.0
 src=open('../short6/music2.py').read(); exec(src[src.index('t_=lambda'):src.index("drum=np.zeros")].replace('T0','T0'))  # 공통 효과음 도구
 def ks(m,d,bright=.5,damp=.996):
     f=hz(m); L=int(SR/f-.5); n=int(SR*d); x=np.zeros(n); b=rng.uniform(-1,1,L); b=flt(np.tile(b,3),1500+6500*bright)[L:2*L]; x[:L]=b
@@ -76,8 +76,8 @@ elif w=='4':  # 재국 취향: 잔잔하고 발랄 (112, 다장조 C-Am-F-G 펼�
         if b%4==3 and sec>=1: put(drum,wood(),s+3.5*B,.08,-.4)
         b+=1
     e=T0+b*bar; put(mus,ub(36,1.2),e,.34); put(mus,soft(60,1.2)+soft(67,1.2),e,.12); E_=float(sys.argv[2])
-    for i,m in enumerate((72,76,79)): put(mus,soft(m,1.1)+.6*mar(m,1.1),E_+1.50+.28*i,.27,(-.3,0,.3)[i])
-    [put(mus,soft(m,.9),E_+2.34+.02*i,.15) for i,m in enumerate((60,67,76,84))]
+    for i,m in enumerate((72,76,79)): put(mus,soft(m,1.1)+.6*mar(m,1.1),E_+3.40+.28*i,.27,(-.3,0,.3)[i])
+    [put(mus,soft(m,.9),E_+4.24+.02*i,.15) for i,m in enumerate((60,67,76,84))]
 else:          # 수수께끼: 피치카토 현+시계 똑딱+현악 깔림, 단조에서 풀릴 때 장조
     B=60/118; bar=4*B; b=0
     CH=[(38,[62,65,69]),(38,[62,65,70]),(43,[62,67,70]),(45,[61,64,69])]; CJ=[(38,[62,66,69]),(43,[62,67,71]),(45,[61,64,69]),(38,[62,66,69])]
