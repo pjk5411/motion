@@ -1073,9 +1073,9 @@ def l5_stage(c,t,k=1.0,beam=1.0,zf=-3.6,tx=0):     # 무대 : 모든 조명이 �
     for i in range(24): box((.02,30,.02),(-13.2+i*1.15,3,zf+.004),M('#1b1008',.9),.004)
     cu=T_('cur','#b9b2ab','#efe9e2',1.6,.75,.95,0,.10,6)                          # 막 : 흰 천이라 조명 색을 그대로 띤다
     grid(-16,16,np.linspace(0,26,60),420,lambda X_,Y_:0*X_,cu); o=S.collection.objects[-1]; V=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',V); V=V.reshape(-1,3); x,z=V[:,0].copy(),V[:,1].copy(); V[:,2]=zf+z; V[:,1]=9.5+.45*np.sin(x*3.1+.6*np.sin(x*.7))+.10*np.sin(x*7.3+z*.15); o.data.vertices.foreach_set('co',V.ravel()); o.data.update()
-    bl=M('#0b0c10',.35,.6); cyl((-12,3.2,7.6),(12,3.2,7.6),.13,bl)
+    up=0 if t<s0(2)-.2 else 2.0; bl=M('#0b0c10',.35,.6); cyl((-12,3.2,7.6+up),(12,3.2,7.6+up),.13,bl)
     for i,x in enumerate((-4.4,-1.5,1.5,4.4)):                                     # 무대 조명
-        a=Vector((x,3.0,7.0)); d=(Vector((tx*.8,0,-1.2))-a).normalized(); cyl(a-d*.55,a+d*.55,.34,bl,.46); cyl(a+d*.53,a+d*.56,.42,M(tuple(max(.02,v) for v in c),.4,0,5)); cyl((x,3.2,7.6),(x,3.0,7.0),.05,bl)
+        a=Vector((x,3.0,7.0+up)); d=(Vector((tx*.8,0,-1.2))-a).normalized(); cyl(a-d*.55,a+d*.55,.34,bl,.46); cyl(a+d*.53,a+d*.56,.42,M(tuple(max(.02,v) for v in c),.4,0,5)); cyl((x,3.2,7.6+up),(x,3.0,7.0+up),.05,bl)
         if beam:
             def f(A,L):
                 g=A('ShaderNodeNewGeometry'); s=A('ShaderNodeSeparateXYZ'); L(g.outputs['Position'],s.inputs[0]); lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.5; e=A('ShaderNodeEmission'); e.inputs[0].default_value=(*c,1); L(_mth(A,L,'MULTIPLY',_mapr(A,L,s.outputs[2],zf,7,.0,.075*beam),_mapr(A,L,lw.outputs['Facing'],.15,.95,1,0)),e.inputs[1]); ad=A('ShaderNodeAddShader'); L(A('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); L(e.outputs[0],ad.inputs[1]); return ad.outputs[0]
@@ -1150,7 +1150,7 @@ def l5(t):
             if rf>0:
                 s_=hit-side*.75; beamray(s_,s_+(ey-Vector((.62,0,.42))-s_)*(.55+.45*go),RD,t,1.1,8,.070,rf); tag('반사',(1.05,y,-.75),84,'#ff6a55',ease(rf,.5,1))
             if ab>0:
-                tag('흡수',(-1.35,y,-3.35),84,'#ffffff',ab)
+                tag('흡수',(-3.42,y,-1.55),84,'#ffffff',ab); LEAD.append(((-2.86,y,-1.55),(-2.18,y,-1.50),'#ffffff',ab))
                 for c_,i in cs[1:]: w_=((t-s0(3)-1.35)*1.4)%1; q_=hit+side*i*.75+Vector((-.20,.0,-.45))*w_; ball((q_[0],y-.02,q_[2]),.12*(1-w_)+.01,M(c_,.4,0,1.6*(1-w_)))
             if go>.6: tag('빨갛게 보여!',(1.70,y,3.05),80,'#ff6a55',ease(go,.6,1))
         else:
