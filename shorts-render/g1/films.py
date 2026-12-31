@@ -1396,16 +1396,21 @@ def wpos(s,br=0):
 def bcol(v): return lerp(.26,.88,v),lerp(.008,.035,v),lerp(.018,.030,v)
 def bmat(v): v=round(v*5)/5; c=bcol(v); return mat('bl%.1f'%v,c,.34,0,c,.35+.55*v)
 def rbc(p,r,m,rot=(0,0,0)):                           # 적혈구 : 가운데가 오목한 원반
-    if 'rbc' not in _s: _s['rbc']=lathe([(.0001,-.10),(.35,-.13),(.68,-.25),(.90,-.22),(1.0,0),(.90,.22),(.68,.25),(.35,.13),(.0001,.10)],None,20)
+    if 'rbc' not in _s: _s['rbc']=lathe([(.0001,-.05),(.22,-.07),(.44,-.17),(.68,-.29),(.88,-.24),(1.0,0),(.88,.24),(.68,.29),(.44,.17),(.22,.07),(.0001,.05)],None,20)
     o=bpy.data.objects.new('rb',_s['rbc']); S.collection.objects.link(o); o.location=p; o.scale=(r,)*3; o.rotation_euler=rot
     o.material_slots[0].link='OBJECT'; o.material_slots[0].material=m; return o
-def jcell(p,r,rot=(0,0,0),ox=4,sp=0):                 # 적혈구가 된 공 : 주황 원반 + p⃗ + 빛나는 테두리 + 실은 산소
-    e=bpy.data.objects.new('jc',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=rot; jm=mat('jcell',(.95,.155,.012),.20,0,(1,.13,.01),.42)
-    o=ob('jcb',lathe([(.0001,-.15),(.35,-.18),(.68,-.27),(.90,-.23),(1.0,0),(.90,.23),(.68,.27),(.35,.18),(.0001,.15)],jm,48),parent=e); o.scale=(r,)*3; o.rotation_euler=(math.pi/2,0,0)
-    curve([(r*.985*math.cos(a),-r*.06,r*.985*math.sin(a)) for a in np.linspace(0,6.2832,61)[:-1]],r*.040,M((1,.72,.45),.4,0,4.2),True,e); engrave(e,r*1.22,lambda a,b:(a,-r*.30,b))
+JD=((0,.020),(.14,.026),(.27,.060),(.38,.135),(.49,.245),(.60,.335),(.70,.370),(.80,.350),(.89,.275),(.96,.150),(1.0,0))   # 적혈구 반쪽의 두께 : 가운데가 오목하다
+def jcell(p,r,rot=(0,0,0),ox=4,sp=0,u=1):            # 적혈구가 된 공 : 붉은 주황, 오목한 가운데에 p⃗. u : 0 공 → 1 적혈구
+    e=bpy.data.objects.new('jc',None); S.collection.objects.link(e); e.location=p; w=sm(u); e.rotation_euler=(rot[0]+.46*w,rot[1],rot[2]+.58*w); k=round(w*12)/12
+    n=25; q=np.linspace(0,1,n); D=np.array(JD); d=np.r_[0,np.cumsum(np.hypot(*np.diff(D,axis=0).T))]; a=q*math.pi/2; X=(1-w)*np.sin(a)+w*np.interp(q*d[-1],d,D[:,0]); Z=(1-w)*np.cos(a)+w*np.interp(q*d[-1],d,D[:,1]); X[0]=1e-4; Z[-1]=0
+    def f(A,L):
+        tc=A('ShaderNodeTexCoord'); sp_=A('ShaderNodeSeparateXYZ'); L(tc.outputs['Object'],sp_.inputs[0]); h=_mth(A,L,'SQRT',_mth(A,L,'ADD',_mth(A,L,'MULTIPLY',sp_.outputs[0],sp_.outputs[0]),_mth(A,L,'MULTIPLY',sp_.outputs[1],sp_.outputs[1])),0); mix=lambda c1,c2:tuple(x+(y-x)*k for x,y in zip(c1,c2)); c0=(.95,.155,.012)
+        c=ramp(A,L,h,((0,mix(c0,(.20,.006,.002))),(.30,mix(c0,(.30,.010,.003))),(.60,mix(c0,(.92,.090,.012))),(1,mix(c0,(.72,.045,.007))))); b=A('ShaderNodeBsdfPrincipled'); L(c.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.24; b.inputs['Coat Weight'].default_value=.5; L(c.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=lerp(.30,.10,k); return b.outputs[0]
+    pr=[(x,-z) for x,z in zip(X,Z)]+[(x,z) for x,z in zip(X[::-1][1:],Z[::-1][1:])]; o=ob('jcb',lathe(pr,emi(('jc',k),f),64),parent=e); o.scale=(r,)*3; o.rotation_euler=(math.pi/2,0,0); dep=lambda h:float(np.interp(h,X,Z))
+    curve([(r*1.004*math.cos(b),0,r*1.004*math.sin(b)) for b in np.linspace(0,6.2832,73)[:-1]],r*.030,M((1,.62,.30),.4,0,3.6),True,e); engrave(e,r*lerp(1.05,1.12,w),lambda a_,b_:(a_,-r*(dep(min(.98,math.hypot(a_,b_)/r))+.018),b_),.75)
     for i in range(4):
-        if i<math.ceil(ox-1e-6): a=sp+i*math.pi/2+.785; k=min(1,ox-i); b_=ob('ox',sph(r*.20*max(.05,k),OX()),(r*1.10*math.cos(a),-r*.22,r*1.10*math.sin(a)),parent=e)
-    L=bpy.data.lights.new('jl','POINT'); L.energy=9; L.color=(1,.42,.12); ob('jl',L,(p[0],p[1]-1.1,p[2])); return e
+        if i<math.ceil(ox-1e-6): a=sp+i*math.pi/2+.785; k_=min(1,ox-i); ob('ox',sph(r*.20*max(.05,k_),OX()),(r*1.12*math.cos(a),-r*.05,r*1.12*math.sin(a)),parent=e)
+    L_=bpy.data.lights.new('jl','POINT'); L_.energy=5.5*(r/.42)**1.6; L_.shadow_soft_size=.12; L_.color=(1,.80,.66); ob('jl',L_,(p[0]-1.9*r,p[1]-1.7*r,p[2]+2.3*r)).visible_glossy=False; return e
 def OX(): return M((.72,.93,1),.22,0,1.3)
 def meta(key,balls,m,res=.13,loc=(0,0,0),sc=1.0):     # 둥근 덩어리들을 하나로 매끈하게 잇기
     if key not in _a6:
@@ -1462,16 +1467,17 @@ def alve(t):                                          # 폐포 : 작은 공기�
     for i in range(12): x=-1.45+(i%6)*.58; z=2.62+(.82 if i<6 else -.80); ball((x,.25,z),.27,m); [ball((x+.12*math.sin(t*2+i+j*2),.0,z+.12*math.cos(t*1.7+i*2+j*2)),.040,OX()) for j in range(2)]
 def heartmap(t,skip=None,hi={},n=150):
     inner(t); human(); lungs(t); alve(t); tissue(t); heart(t); [vessel(k,hi=hi.get(k)) for k in ORD if k not in('hr','hl')]; flow(t,n,skip)
-def jgo(s,r=.40,t=0,ox=None,br=0):
-    p=wpos(s,br); p=(p[0],p[1]-.42,p[2]); v=rich(s); jcell(p,r,(.22*math.sin(t*2.1),.0,.30*math.sin(t*1.6)),2+2*v if ox is None else ox,t*.8); return p
+def jgo(s,r=.40,t=0,ox=None,br=0,u=1):
+    p=wpos(s,br); p=(p[0],p[1]-.42,p[2]); v=rich(s); jcell(p,r,(.22*math.sin(t*2.1),.0,.30*math.sin(t*1.6)),2+2*v if ox is None else ox,t*.8,u); return p
 def ways(t,keys):                                     # 시간 → 한 바퀴 속 자리
     return float(np.interp(t,[a for a,_ in keys],[b for _,b in keys]))
 def a6(t):
     if t<s0(2)-.2:                                    # 공이 좌심실로 쏙 → 적혈구가 되어 한 바퀴
         T1=.80; q=opening(t,(-2.35,-6,2.05),.0128,(.72,-1.2,-.35),T1,.42); K=[(T1+.25,0),(1.95,sat('bo',.5)),(2.75,sat('hr',.5)),(3.85,sat('lu',.5)),(4.75,sat('hl',.6)),(5.3,1.0)]; s=ways(t,K); heartmap(t,s if t>T1 else None)
-        if q: jball(q[0],q[1],q[2],0)
-        elif t<T1+.22: w=(t-T1)/.22; e=jball((.72,-1.2+.6*w,-.35-.2*w),.42,0,0); e.scale=(1,1-.6*w,1)
-        else: jgo(s if t<5.3 else 1.0,.42,t)
+        mu=max(0,min(1,(t-.52)/.60)); wb=(.22*math.sin(t*2.1),0,.30*math.sin(t*1.6))       # 날아오면서 납작해지고 가운데가 쏙 들어간다
+        if q: jcell(q[0],q[1],(wb[0]*mu,q[2]*(1-sm(mu)),wb[2]*mu),0,0,mu) if mu>0 else jball(q[0],q[1],q[2],0)
+        elif t<T1+.22: w=(t-T1)/.22; w_=wpos(0,0); jcell((lerp(.72,w_[0],sm(w)),lerp(-1.2,w_[1]-.42,sm(w)),lerp(-.35,w_[2],sm(w))),.42,wb,0,t*.8,mu)
+        else: jgo(s if t<5.3 else 1.0,.42,t,4*ease(t,1.02,1.35) if t<1.35 else None,0,mu)
         for a,x,n_ in((2.62,-2.35,'1번'),(4.55,2.35,'2번')):
             k_=pop(t,a)
             if k_: tag(n_,(x,-1.2,-.35 if x>0 else -.35),104,'#ffd60a',min(1,k_),max(.05,k_))
@@ -1507,7 +1513,7 @@ def a6(t):
         k_=pop(t,a+1.1); tag('온몸으로 한 번',(0,-1.2,-3.98),84,'#ffb35c',min(1,k_),max(.05,k_)) if k_ else None
         cam((-.3+.6*sm(u/4),-17.2,.4),(0,0,.15),52,.5)
     elif t<s0(7)-.3:                                  # 폐동맥 가까이 : 산소가 적은 혈액
-        a=s0(6); u=t-a+.3; inner(t,.8); D=[(-3.9,0,-3.4),(-1.9,-.2,-1.7),(.1,0,.35),(2.1,.2,1.9),(4.2,0,3.0)]; E=[(4.4,1.2,-3.6),(2.4,1.1,-2.0),(.0,1.0,-.2)]; W=_a6.setdefault('w',Way(D)); curve([W(q) for q in np.linspace(0,1,60)],1.28,clear((1,.84,.86),.42,.05,(.9,.25,.32))); rg=random.Random(7); s=.5+.03*math.sin(t*.8)
+        a=s0(6); u=t-a+.3; inner(t,.8); [setattr(o_,'visible_glossy',False) for o_ in S.collection.objects if o_.type=='LIGHT' and o_.data.type=='AREA']; D=[(-3.9,0,-3.4),(-1.9,-.2,-1.7),(.1,0,.35),(2.1,.2,1.9),(4.2,0,3.0)]; E=[(4.4,1.2,-3.6),(2.4,1.1,-2.0),(.0,1.0,-.2)]; W=_a6.setdefault('w',Way(D)); curve([W(q) for q in np.linspace(0,1,60)],1.28,clear((1,.84,.86),.42,.05,(.9,.25,.32))); rg=random.Random(7); s=.5+.03*math.sin(t*.8)
         for i in range(74):
             v=(i/74+t*.055)%1; x,y,z=W(v); o=rg.uniform(0,6.283); q=1.0*math.sqrt(rg.random()); rr=(rg.uniform(0,3)+t*.6,rg.uniform(0,3)+t*.4,rg.uniform(0,3)); X,Y,Z=x+q*math.cos(o)*.72,y+q*.7*math.sin(o)+.15,z+q*math.cos(o)*-.72
             if math.hypot(X-W(s)[0],Z-W(s)[2])<.92 and Y<.75: continue
@@ -2804,9 +2810,18 @@ def n8_pot(x,z,t,s=1.0,hot=1.0):                           # 뜨거운 냄비
     def st_(A,L):
         uv=A('ShaderNodeUVMap'); mp=A('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.6,1.1,1); mp.inputs['Location'].default_value=(0,-t*.55,t*.12); L(uv.outputs[0],mp.inputs[0]); n=_nz(A,L,mp.outputs[0],2.0,5,.6); s_=A('ShaderNodeSeparateXYZ'); L(uv.outputs[0],s_.inputs[0]); r1=ramp(A,L,n,((.46,(0,0,0)),(.72,(1,1,1)))); r2=ramp(A,L,s_.outputs[0],((0,(0,0,0)),(.5,(1,1,1)),(1,(0,0,0)))); r3=ramp(A,L,s_.outputs[1],((0,(1,1,1)),(1,(0,0,0)))); q=A('ShaderNodeMath'); q.operation='MULTIPLY'; L(r1.outputs[0],q.inputs[0]); L(r2.outputs[0],q.inputs[1]); p=A('ShaderNodeMath'); p.operation='MULTIPLY'; L(q.outputs[0],p.inputs[0]); L(r3.outputs[0],p.inputs[1]); g=A('ShaderNodeMath'); g.operation='MULTIPLY'; g.inputs[1].default_value=.42; L(p.outputs[0],g.inputs[0]); e=A('ShaderNodeEmission'); mx=A('ShaderNodeMixShader'); L(g.outputs[0],mx.inputs[0]); L(A('ShaderNodeBsdfTransparent').outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); return mx.outputs[0]
     quad([(x-1.7*s,.2,z+2.2*s),(x+1.7*s,.2,z+2.2*s),(x+2.1*s,.2,z+5.6*s),(x-2.1*s,.2,z+5.6*s)],emi('n8st',st_))
-def n8_sig(p,r,t,u=1):                                     # PARKTICLE 의 역할 : 신경을 달리는 신호
-    for i in range(3): halo((p[0],p[1]+.05,p[2]),r*(1.7+.5*i),(1,.42,.06),.20*u,'n8h%d'%i) if i==1 else None
-    jball(p,r,0,0)
+def n8_sig(p,r,t,u=1):                                     # PARKTICLE 의 역할 : 신경을 달리는 전기 신호. u 0 공 → 1 찌릿한 불꽃
+    w=sm(u); k=round(w*10)/10
+    if k<.05: jball(p,r,0,0); return
+    halo((p[0],p[1]+.05,p[2]),r*2.6,(1,.62,.12),round(.20*k,2),'n8h')
+    def f(A,L):
+        lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.45; c=ramp(A,L,lw.outputs['Facing'],((0,tuple(lerp(a,b,k) for a,b in zip((.95,.20,.02),(.95,.16,.005)))),(.55,tuple(lerp(a,b,k) for a,b in zip((.95,.155,.012),(1,.20,.008)))),(1,tuple(lerp(a,b,k) for a,b in zip((.80,.10,.01),(1,.62,.10)))))); e=A('ShaderNodeEmission'); L(c.outputs[0],e.inputs[0]); e.inputs[1].default_value=lerp(.8,.85,k); return e.outputs[0]
+    e=bpy.data.objects.new('sg',None); S.collection.objects.link(e); e.location=p; ob('sg',sph(r*.86,emi(('n8s',k),f)),parent=e); engrave(e,r*1.0,onball(r*.88),1); rg=random.Random(int(t*12)); m=M((1,.86,.30),.3,0,5)
+    for i in range(7):                                       # 사방으로 튀는 번개 줄기 (1초에 12번 모양이 바뀐다)
+        a=i*2*math.pi/7+rg.uniform(-.25,.25); l=r*rg.uniform(1.55,2.15)*w; P=[]
+        for q in range(5): v=q/4; d=r*.80+(l-r*.80)*v; o=(rg.uniform(-.20,.20)*r if 0<q<4 else 0); P.append((d*math.cos(a)-o*math.sin(a),-.05,d*math.sin(a)+o*math.cos(a)))
+        if l>r*.95:
+            for b,c in zip(P,P[1:]): cyl(b,c,r*.055,m,n=8).parent=e
 N8B=[(1.35,0,3.15,.98,.85,1.12),(1.42,0,1.95,.45,.45,.7),(1.45,0,.75,1.55,.8,.85),(1.45,0,-.6,1.38,.8,1.2),(1.45,0,-2.1,1.30,.8,1.3),(1.45,0,-3.6,1.38,.8,1.3),(1.45,0,-5.2,1.42,.8,1.5),(1.45,0,-7,1.4,.8,1.5)]+[(.35-.52*i,0,.72-.12*i,.52,.50,.48-.012*i) for i in range(8)]+[(2.75+.10*i,0,.45-.72*i,.46,.5,.62) for i in range(7)]+[(-3.75,0,-.22,.42,.34,.34)]+[(-4.10-.18*(j%3),0,-.08-.13*j,.36,.2,.105) for j in range(4)]+[(-3.70,-.1,-.62,.13,.15,.34)]
 N8C=(1.45,.55)                                             # 척수에서 팔 신경이 만나는 곳
 N8S=[(-4.35,-.28),(-3.2,-.42),(-1.8,-.10),(-.4,.12),(.6,.32),(1.45,.55)]; N8U=[(1.45,.55),(1.44,1.4),(1.40,2.3),(1.30,3.05)]; N8D=[(1.30,3.05),(1.62,2.3),(1.66,1.4),(1.62,.72)]; N8M=[(1.45,.80),(.6,.84),(-.4,.66),(-1.5,.42),(-2.3,.22)]
@@ -2848,7 +2863,7 @@ def reflex8(t):
         p0=(3.4,-2.2,zf+R_); pL=(-3.85,-1.6,zf+R_); q=opening(t,(-2.35,-6,2.05),.0128,pL,T1,R_); tip=(hx_-.75,-1.35,hz+.10)
         if q: jball(q[0],q[1],q[2],0)
         elif t<th+.02: h=abs(math.sin((t-T1)*6))*.30*math.exp(-3*(t-T1)); v=ease(t,T1+.12,th); jball((lerp(pL[0],tip[0],v),lerp(pL[1],tip[1],v),lerp(pL[2]+h,tip[2],v)+1.9*math.sin(v*math.pi)),lerp(R_,.36,v),v*5,0)
-        else: u=ease(t,th+.02,1.95); g=ease(t,s0(1)+.1,s0(1)+1.0); p=(hx_-.75+1.9*u+.9*g,-1.35,hz+.10+.02*u); n8_sig(p,.38,t)
+        else: u=ease(t,th+.02,1.95); g=ease(t,s0(1)+.1,s0(1)+1.0); p=(hx_-.75+1.9*u+.9*g,-1.35,hz+.10+.02*u); n8_sig(p,.38,t,ease(t,th+.02,th+.25))
         v=(t-th)/.55
         if 0<v<1: [cyl((X+1.75+.2*math.cos(b)+1.0*v*math.cos(b),-1.2,-1.45+(.2+1.0*v)*math.sin(b)),(X+1.75+(.55+1.3*v)*math.cos(b),-1.2,-1.45+(.55+1.3*v)*math.sin(b)),.05*(1-v)+.004,M((1,.75,.12),.4,0,4),n=8) for b in np.linspace(0,6.2832,11)[:-1]]
         k_=pop(t,th+.04); al=1-ease(t,2.5,2.65)

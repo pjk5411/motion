@@ -21,9 +21,18 @@ def n8_pot(x,z,t,s=1.0,hot=1.0):                           # 뜨거운 냄비
     def st_(A,L):
         uv=A('ShaderNodeUVMap'); mp=A('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.6,1.1,1); mp.inputs['Location'].default_value=(0,-t*.55,t*.12); L(uv.outputs[0],mp.inputs[0]); n=_nz(A,L,mp.outputs[0],2.0,5,.6); s_=A('ShaderNodeSeparateXYZ'); L(uv.outputs[0],s_.inputs[0]); r1=ramp(A,L,n,((.46,(0,0,0)),(.72,(1,1,1)))); r2=ramp(A,L,s_.outputs[0],((0,(0,0,0)),(.5,(1,1,1)),(1,(0,0,0)))); r3=ramp(A,L,s_.outputs[1],((0,(1,1,1)),(1,(0,0,0)))); q=A('ShaderNodeMath'); q.operation='MULTIPLY'; L(r1.outputs[0],q.inputs[0]); L(r2.outputs[0],q.inputs[1]); p=A('ShaderNodeMath'); p.operation='MULTIPLY'; L(q.outputs[0],p.inputs[0]); L(r3.outputs[0],p.inputs[1]); g=A('ShaderNodeMath'); g.operation='MULTIPLY'; g.inputs[1].default_value=.42; L(p.outputs[0],g.inputs[0]); e=A('ShaderNodeEmission'); mx=A('ShaderNodeMixShader'); L(g.outputs[0],mx.inputs[0]); L(A('ShaderNodeBsdfTransparent').outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); return mx.outputs[0]
     quad([(x-1.7*s,.2,z+2.2*s),(x+1.7*s,.2,z+2.2*s),(x+2.1*s,.2,z+5.6*s),(x-2.1*s,.2,z+5.6*s)],emi('n8st',st_))
-def n8_sig(p,r,t,u=1):                                     # PARKTICLE 의 역할 : 신경을 달리는 신호
-    for i in range(3): halo((p[0],p[1]+.05,p[2]),r*(1.7+.5*i),(1,.42,.06),.20*u,'n8h%d'%i) if i==1 else None
-    jball(p,r,0,0)
+def n8_sig(p,r,t,u=1):                                     # PARKTICLE 의 역할 : 신경을 달리는 전기 신호. u 0 공 → 1 찌릿한 불꽃
+    w=sm(u); k=round(w*10)/10
+    if k<.05: jball(p,r,0,0); return
+    halo((p[0],p[1]+.05,p[2]),r*2.6,(1,.62,.12),round(.20*k,2),'n8h')
+    def f(A,L):
+        lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.45; c=ramp(A,L,lw.outputs['Facing'],((0,tuple(lerp(a,b,k) for a,b in zip((.95,.20,.02),(.95,.16,.005)))),(.55,tuple(lerp(a,b,k) for a,b in zip((.95,.155,.012),(1,.20,.008)))),(1,tuple(lerp(a,b,k) for a,b in zip((.80,.10,.01),(1,.62,.10)))))); e=A('ShaderNodeEmission'); L(c.outputs[0],e.inputs[0]); e.inputs[1].default_value=lerp(.8,.85,k); return e.outputs[0]
+    e=bpy.data.objects.new('sg',None); S.collection.objects.link(e); e.location=p; ob('sg',sph(r*.86,emi(('n8s',k),f)),parent=e); engrave(e,r*1.0,onball(r*.88),1); rg=random.Random(int(t*12)); m=M((1,.86,.30),.3,0,5)
+    for i in range(7):                                       # 사방으로 튀는 번개 줄기 (1초에 12번 모양이 바뀐다)
+        a=i*2*math.pi/7+rg.uniform(-.25,.25); l=r*rg.uniform(1.55,2.15)*w; P=[]
+        for q in range(5): v=q/4; d=r*.80+(l-r*.80)*v; o=(rg.uniform(-.20,.20)*r if 0<q<4 else 0); P.append((d*math.cos(a)-o*math.sin(a),-.05,d*math.sin(a)+o*math.cos(a)))
+        if l>r*.95:
+            for b,c in zip(P,P[1:]): cyl(b,c,r*.055,m,n=8).parent=e
 N8B=[(1.35,0,3.15,.98,.85,1.12),(1.42,0,1.95,.45,.45,.7),(1.45,0,.75,1.55,.8,.85),(1.45,0,-.6,1.38,.8,1.2),(1.45,0,-2.1,1.30,.8,1.3),(1.45,0,-3.6,1.38,.8,1.3),(1.45,0,-5.2,1.42,.8,1.5),(1.45,0,-7,1.4,.8,1.5)]+[(.35-.52*i,0,.72-.12*i,.52,.50,.48-.012*i) for i in range(8)]+[(2.75+.10*i,0,.45-.72*i,.46,.5,.62) for i in range(7)]+[(-3.75,0,-.22,.42,.34,.34)]+[(-4.10-.18*(j%3),0,-.08-.13*j,.36,.2,.105) for j in range(4)]+[(-3.70,-.1,-.62,.13,.15,.34)]
 N8C=(1.45,.55)                                             # 척수에서 팔 신경이 만나는 곳
 N8S=[(-4.35,-.28),(-3.2,-.42),(-1.8,-.10),(-.4,.12),(.6,.32),(1.45,.55)]; N8U=[(1.45,.55),(1.44,1.4),(1.40,2.3),(1.30,3.05)]; N8D=[(1.30,3.05),(1.62,2.3),(1.66,1.4),(1.62,.72)]; N8M=[(1.45,.80),(.6,.84),(-.4,.66),(-1.5,.42),(-2.3,.22)]
@@ -65,7 +74,7 @@ def reflex8(t):
         p0=(3.4,-2.2,zf+R_); pL=(-3.85,-1.6,zf+R_); q=opening(t,(-2.35,-6,2.05),.0128,pL,T1,R_); tip=(hx_-.75,-1.35,hz+.10)
         if q: jball(q[0],q[1],q[2],0)
         elif t<th+.02: h=abs(math.sin((t-T1)*6))*.30*math.exp(-3*(t-T1)); v=ease(t,T1+.12,th); jball((lerp(pL[0],tip[0],v),lerp(pL[1],tip[1],v),lerp(pL[2]+h,tip[2],v)+1.9*math.sin(v*math.pi)),lerp(R_,.36,v),v*5,0)
-        else: u=ease(t,th+.02,1.95); g=ease(t,s0(1)+.1,s0(1)+1.0); p=(hx_-.75+1.9*u+.9*g,-1.35,hz+.10+.02*u); n8_sig(p,.38,t)
+        else: u=ease(t,th+.02,1.95); g=ease(t,s0(1)+.1,s0(1)+1.0); p=(hx_-.75+1.9*u+.9*g,-1.35,hz+.10+.02*u); n8_sig(p,.38,t,ease(t,th+.02,th+.25))
         v=(t-th)/.55
         if 0<v<1: [cyl((X+1.75+.2*math.cos(b)+1.0*v*math.cos(b),-1.2,-1.45+(.2+1.0*v)*math.sin(b)),(X+1.75+(.55+1.3*v)*math.cos(b),-1.2,-1.45+(.55+1.3*v)*math.sin(b)),.05*(1-v)+.004,M((1,.75,.12),.4,0,4),n=8) for b in np.linspace(0,6.2832,11)[:-1]]
         k_=pop(t,th+.04); al=1-ease(t,2.5,2.65)
