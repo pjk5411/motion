@@ -35,7 +35,7 @@ section{position:relative;min-height:100vh;min-height:100svh;scroll-snap-align:s
 .pic img{display:block;max-width:min(100%,900px);max-height:60vh;max-height:60svh;width:auto;height:auto}
 .no{width:min(76vw,52vh,440px);aspect-ratio:4/5;background:#cfd3b8;color:#36422a;display:grid;place-content:center;justify-items:center;gap:12px;font-size:16px;line-height:1.4;font-weight:600}
 .no svg{width:42%}
-.say{text-align:center;max-width:680px}.say h2{font-size:clamp(33px,9vw,58px)}.say p{font-size:clamp(18px,4.8vw,23px);margin-top:10px;font-weight:600}
+.say h2,.say p,#end p{text-wrap:balance}.say{text-align:center;max-width:680px}.say h2{font-size:clamp(33px,9vw,58px)}.say p{font-size:clamp(18px,4.8vw,23px);margin-top:10px;font-weight:600}
 @media(min-width:900px) and (orientation:landscape){.shot{flex-direction:row;gap:5vw;padding:40px 6vw 90px}.shot:nth-child(even){flex-direction:row-reverse}.say{text-align:left;flex:0 1 430px}.pic{flex:0 1 auto}.pic img{max-height:72vh;max-width:100%}.no{width:56vh}}
 /* 명령서 */
 #order{background:var(--ol);display:grid;place-items:center;padding:28px 18px 96px}
@@ -99,7 +99,7 @@ $('#dlg').onclick=()=>$('#dlg').close();
 SHOTS.forEach((s,i)=>{
   const el=document.createElement('section');el.className='shot';
   const b=document.createElement(s.src?'button':'div');b.className='pic';
-  if(s.src){const im=new Image();im.src=s.src;im.alt='동기들 사진 '+(i+1);b.append(im);b.onclick=()=>zoom(s)}
+  if(s.src){const im=new Image(s.w,s.h);im.src=s.src;im.alt='동기들 사진 '+(i+1)+': '+s.a;b.append(im);b.onclick=()=>zoom(s)}
   else b.innerHTML='<div class="no">'+boot+'<span>사진 '+(i+1)+' 들어갈 자리</span></div>';
   const t=document.createElement('div');t.className='say';
   const h=document.createElement('h2'),p=document.createElement('p');h.textContent=s.a;p.textContent=s.b;t.append(h,p);
