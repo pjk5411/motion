@@ -30,11 +30,12 @@ const tick=()=>{const m=Math.ceil((NY-Date.now())/6e4);$('#cnt').textContent=m>0
 
 /* ---------- 음악: 박자에 화면이 반응 ---------- */
 const au=$('#au');let tk=0,want=true;
-const setTrack=n=>{if(!tracks.length)return;tk=n%tracks.length;au.src=tracks[tk].src;$('#tr').textContent='다음 곡';$('#cr').textContent='음악: '+tracks[tk].name+' (CC0)'};
+const setTrack=n=>{if(!tracks.length)return;tk=n%tracks.length;au.src=tracks[tk].src;$('#cr').textContent='음악: '+tracks[tk].name+' (CC0)'};
 const play=()=>{if(want&&tracks.length){const p=au.play();p&&p.catch(()=>{})}};
 const level=()=>{if(au.paused||!tracks.length)return .25+.2*Math.sin(T*2.2);const e=tracks[tk].env,x=au.currentTime*20,i=Math.floor(x);return mix(+e[i%e.length]||0,+e[(i+1)%e.length]||0,x-i)/9};
 const beat=()=>au.paused||!tracks.length?0:Math.floor((au.currentTime-tracks[tk].off)*tracks[tk].bpm/60);
-if(tracks.length)setTrack(0);else{$('#mu').remove();$('#tr').remove()}
+if(tracks.length)setTrack(0);else $('#mu').remove();
+if(tracks.length<2)$('#tr').remove();
 
 /* ---------- 입자로 만드는 모양 ---------- */
 const N=innerWidth<700?22000:30000,ST=7;
