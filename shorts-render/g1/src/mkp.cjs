@@ -1,0 +1,6 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1080,height:1920}});
+const s=fs.readFileSync('../end/mk.svg','utf8').replace(/#38BDF8|#F1F5F9/g,'#fff').replace('viewBox="0 0 117.04 117.04"','viewBox="0 0 117.04 117.04" width="1024" height="1024"');
+await p.setViewportSize({width:1024,height:1024});await p.setContent('<style>*{margin:0}</style>'+s);await p.screenshot({path:'pkg/brand/p.png',omitBackground:true});
+const f=fs.readFileSync('pkg/font/WantedSans-ExtraBold.ttf').toString('base64');await p.setViewportSize({width:1080,height:1920});
+await p.setContent(`<style>@font-face{font-family:W;src:url(data:font/ttf;base64,${f})}*{margin:0}body{width:1080px;height:1920px}div{position:absolute;top:1382px;width:1080px;text-align:center;font:34px W;letter-spacing:7px;color:#ff9a55;text-shadow:0 0 14px rgba(0,0,0,.9),0 2px 5px #000}i{font-style:normal;color:#cbd5e1;font-size:27px;letter-spacing:3px;margin-right:14px}b{display:inline-block;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb27a,#f4570a 60%);margin-right:14px}</style><div><i>with</i><b></b>PARKTICLE</div>`);
+await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'pkg/brand/with.png',omitBackground:true});await b.close()})()
