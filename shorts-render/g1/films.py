@@ -2025,7 +2025,7 @@ def epos(i,t,R,c=(0,0,0)):                             # 정해진 고리를 돌
     a=3.1*t+i*2.1+.9*math.sin(t*1.7+i*1.3); b=1.05*math.sin(t*2.3+i*2.4); r=R*(.72+.24*math.sin(t*2.9+i*2.6)); return (c[0]+r*math.cos(a)*math.cos(b),c[1]+r*.8*math.sin(a)*math.cos(b),c[2]+r*math.sin(b))
 def trail(f,t,r,n=9,dt=.016,col=(.10,.45,1)):
     for j in range(1,n): p=f(t-j*dt); ball(p,r*(1-j/n)*.80,emi(('tr',round(j/n,2),col),lambda A,L,j=j:gelmix(A,L,col,.15*(1-j/n))))
-def nuc(p,s,np_,nn,t,glow=0,cnt=None):                 # 원자핵 : 빽빽하게 뭉친 양성자와 중성자
+def nuc4(p,s,np_,nn,t,glow=0,cnt=None):                 # 원자핵 : 빽빽하게 뭉친 양성자와 중성자
     k=('nuc',np_,nn)
     if k not in _s:
         rg=np.random.default_rng(np_*7+nn); X=rg.normal(size=(np_+nn,3))*.8
@@ -2093,7 +2093,7 @@ def elem4(t):
         for i in range(60):                                                            # 빨려 들어가는 느낌
             rr=random.Random(i); v=((t-a+.2)*.8+rr.random())%1; b=rr.uniform(0,6.28); r=1.2+10*v; k=(1-ease(t,a+1.3,a+1.9))
             if k>.05: cyl((r*math.cos(b),2-16*v,.35+r*math.sin(b)),(r*1.10*math.cos(b),2-16*v-1.0,.35+r*1.10*math.sin(b)),.020*k,M((.35,.65,1),.5,0,1.6),n=6)
-        nuc(c,s,3,4,t,ease(t,a+3.0,a+3.4)*(.6+.4*math.sin(t*7))); halo((0,2.5,.35),3.6*z+.6,(1,.30,.16),.35,'nh')
+        nuc4(c,s,3,4,t,ease(t,a+3.0,a+3.4)*(.6+.4*math.sin(t*7))); halo((0,2.5,.35),3.6*z+.6,(1,.30,.16),.35,'nh')
         for i in(0,1,2):
             R=lerp(1.2,6.8,z); f=lambda s,i=i:epos(i,s*.8,R,c)
             if i==0: trail(f,t,.30); elec(f(t),lerp(.10,.42,z),1)
@@ -2104,7 +2104,7 @@ def elem4(t):
         if k_: tag('원자핵',(0,-2.4,3.75),124,'#ffd60a',min(1,k_),max(.05,k_))
         cam((.35*math.sin(t*.5),-17.2,.55),(0,0,.0),52,.5)
     elif t<s0(4)-.25:                                 # 둘레의 전자, 나머지는 빈 공간
-        a=s0(3); w=t-a+.3; atombg(t); z=ease(t,a-.3,a+.9); c=(0,0,.55); R=lerp(6.8,3.0,z); nuc(c,lerp(1.95,.42,z),3,4,t); halo((0,2.5,.55),3.9,(.10,.35,1),.34*z,'ec')
+        a=s0(3); w=t-a+.3; atombg(t); z=ease(t,a-.3,a+.9); c=(0,0,.55); R=lerp(6.8,3.0,z); nuc4(c,lerp(1.95,.42,z),3,4,t); halo((0,2.5,.55),3.9,(.10,.35,1),.34*z,'ec')
         for i in(1,2): f=lambda s,i=i:epos(i,s,R,c); trail(f,t,.27); pball(f(t),.34,'e')
         f=lambda s:epos(0,s,R,c); trail(f,t,.36); p=f(t); elec(p,.46,1)
         k_=pop(t,a+1.0); al=1-ease(t,a+3.0,a+3.15)
@@ -2115,7 +2115,7 @@ def elem4(t):
     elif t<s0(6)-.3:                                  # 양성자 수가 원소를 정한다
         a=s0(4); w=t-a+.25; atombg(t); b=s0(5)
         for x,n,nn,nm,T0 in((-2.35,3,4,'리튬',a+.15),(2.35,4,5,'베릴륨',a+1.40)):
-            v=max(.02,pop(w,.02+.12*(x>0))); c=(x,0,1.05); cn=int(max(0,min(n,(t-T0)/.17))); g=1 if t<b else .55+.45*math.sin((t-b)*7); nuc(c,1.02*min(1,v),n,nn,t,g,cn); halo((x,2.5,1.05),2.35,(.10,.35,1),.30,'e2')
+            v=max(.02,pop(w,.02+.12*(x>0))); c=(x,0,1.05); cn=int(max(0,min(n,(t-T0)/.17))); g=1 if t<b else .55+.45*math.sin((t-b)*7); nuc4(c,1.02*min(1,v),n,nn,t,g,cn); halo((x,2.5,1.05),2.35,(.10,.35,1),.30,'e2')
             for i in range(n):
                 f=lambda s,i=i:epos(i+(x>0)*1.7,s*.85,2.0,c); trail(f,t,.20)
                 if x<0 and i==0: elec(f(t),.34,1)
@@ -2127,7 +2127,7 @@ def elem4(t):
         if k_: tag('양성자 수가 정해!',(0,-2.2,-2.55),100,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(w/5.6),-17.2,.6),(0,0,.0),52,.5)
     elif t<s0(7)-.3:                                  # 전자 하나가 떠나도 여전히 리튬
-        a=s0(6); w=t-a+.3; atombg(t); c=(0,0,.55); nuc(c,1.40,3,4,t,.85*ease(t,a+1.3,a+1.6)); halo((0,2.5,.55),2.9,(.10,.35,1),.30,'e3')
+        a=s0(6); w=t-a+.3; atombg(t); c=(0,0,.55); nuc4(c,1.40,3,4,t,.85*ease(t,a+1.3,a+1.6)); halo((0,2.5,.55),2.9,(.10,.35,1),.30,'e3')
         for i in(1,2): f=lambda s,i=i:epos(i,s,2.8,c); trail(f,t,.27); pball(f(t),.36,'e')
         def f(s): v=ease(s,a+.35,a+1.35); q=epos(0,s,2.8,c); e_=(3.5+.12*math.sin(s*3),-1.2,3.75+.12*math.cos(s*2.3)); return tuple(lerp(x,y,v) for x,y in zip(q,e_))
         trail(f,t,.38); elec(f(t),.54,1); k_=pop(t,a+1.25)

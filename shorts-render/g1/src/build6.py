@@ -12,3 +12,6 @@ k=open('kit.txt').read().replace("0 if EP in('heat3','solar7') else .55","0 if E
 open('pkg/films.py','w').write(k.replace('# @@EPISODES@@',new))
 
 # motion3 react6 cloud8 ocean7 gene9 reflex8 : v3n r6n w8n o7n g9n n8n
+import ast,collections
+_n=collections.Counter(x.name for x in ast.parse(open('pkg/films.py').read()).body if isinstance(x,ast.FunctionDef)); _d=[k for k,v in _n.items() if v>1]
+if _d: raise SystemExit('함수 이름이 겹침: %s'%_d)
