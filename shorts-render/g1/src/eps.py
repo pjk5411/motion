@@ -450,6 +450,7 @@ def _cuts():
     if EP=='star4': return [s0(2)-.2,s0(3)-.25,s0(4)-.3,s0(5)-.3,s0(6)-.3]
     if EP=='crust6': return [s0(2)-.2,s0(3)-.25,s0(4)-.25,s0(5)-.25,s0(6)-.25,s0(7)-.25,s0(8)-.3]
     if EP=='elem4': return [s0(2)-.2,s0(3)-.3,s0(4)-.25,s0(6)-.3,s0(7)-.3]
+    if EP in('motion3','react6','cloud8','ocean7','gene9','reflex8'): return [s0(2)-.2,s0(3)-.3,s0(4)-.3,s0(5)-.3,s0(6)-.3]
     if EP=='light5': return [s0(2)-.2,s0(5)-.35,s0(6)-.3,s0(7)-.35]
     assert EP=='state5',EP
     return [s0(2)-.35,s0(4)-.35,s0(5)-.35,s0(6)-.2,s0(7)-.4]

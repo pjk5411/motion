@@ -2127,6 +2127,755 @@ def elem4(t):
         if k_: tag('?',(2.1,-1.6,-1.0),230,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(u/4.3),-17.2,.6),(0,0,.0),52,.5)
 SC['elem4']=dict(f=elem4)
+# ================= 운동 3 자유 낙하 : 커다란 진공 실험실 =================
+def v3_hall(t,zf=-3.2,sc=0,air=0,floor_=True,warm=1.0):    # 강철 갈비가 둘러싼 진공 실험실. sc : 떨어지는 만큼 벽이 위로 흐른다
+    nolink((.010,.012,.018)); W_=T_('v3w','#2b333d','#4a5663',1.6,.35,.6,.75,.10,6); G_=M('#8a96a4',.28,.9); r=11.5
+    arc=lambda z,rr=r:[(rr*math.sin(a),2+rr*math.cos(a)*.95,z) for a in np.linspace(-1.35,1.35,44)]
+    n=44; A_=np.linspace(-1.45,1.45,n); vs=[(12*math.sin(a),2+12*math.cos(a)*.95,z) for z in(-16,18) for a in A_]; me=bpy.data.meshes.new('vw'); me.from_pydata(vs,[],[(i,i+1,n+i+1,n+i) for i in range(n-1)]); me.shade_smooth(); ob('vw',me,m=W_)
+    st=2.15
+    for i in range(-8,9):
+        z=(i*st+sc)%(17*st)-8.5*st
+        if floor_ and z<zf-.5: continue
+        k=int(round((z-sc)/st))%2
+        curve(arc(z),.26,G_)
+        if k: curve(arc(z+st/2,11.35),.055,M((1,.50,.16),.4,0,round(6.5*warm,1)))
+    for a in(-1.0,-.5,0,.5,1.0): curve([(11.2*math.sin(a),2+11.2*math.cos(a)*.95,z) for z in(-16,18)],.16,G_)
+    if floor_:
+        box((60,60,.4),(0,6,zf-.2),T_('v3f','#1b2129','#333d48',1.1,.12,.32,.6,.05,6),.02)
+        for rr in(3.2,6.0): curve([(rr*math.cos(a),1.2+rr*math.sin(a),zf+.02) for a in np.linspace(0,6.2832,80)],.035,M((1,.50,.16),.4,0,3.2),True)
+    if air>.02:
+        rg=random.Random(5)
+        for i in range(int(150*air)):
+            x,y,z=rg.uniform(-5.6,5.6),rg.uniform(-2.6,4),rg.uniform(-9,9); z=(z+sc+.25*math.sin(t*1.3+i)+9)%18-9
+            if not floor_ or z>zf+.1: ball((x+.25*math.sin(t*1.1+i*2),y,z),.052,M((.45,.78,1),.4,0,2.4))
+    area((-6,-9,8),5,900,(.90,.95,1),(0,0,-.5)); area((6.5,-7,4),3.5,420,(1,.74,.48),(0,0,-.5)); area((0,5,9),5,700,(.55,.75,1),(0,1,-2))
+def v3_feather(p,s=1.0,rot=(0,0,0),k=1.0):                 # 깃털 : 깃대와 가는 깃가지
+    if 'v3fe' not in _s:
+        V=[];F=[];rg=np.random.default_rng(4); n=120; sp=lambda u:np.array((lerp(-1.25,1.25,u),0,.26*(u-.45)**2-.06))
+        for sd in(-1,1):
+            for i in range(n):
+                u=.14+.85*i/n; a=sp(u); L=(.74 if sd<0 else .60)*math.sin(min(1,(1-u)*2.6+.10)*math.pi/2)*min(1,(u-.08)/.16)*(1+.05*rg.normal()); th=lerp(1.0,.42,u)
+                L*=(1-.35*math.exp(-((u-.42-.18*sd)/.016)**2)-.3*math.exp(-((u-.70+.05*sd)/.014)**2))
+                pts=[a+np.array((math.cos(th-.35*q)*L*q,-.10*q*q,sd*math.sin(th-.35*q)*L*q)) for q in(0,.35,.7,1.0)]; w=np.array((.0085,0,0)); b=len(V)
+                for j,q in enumerate(pts): h=1-.55*j/3; V+= [tuple(q-w*h),tuple(q+w*h)]
+                F+=[(b+2*j,b+2*j+1,b+2*j+3,b+2*j+2) for j in range(3)]
+        me=bpy.data.meshes.new('fe'); me.from_pydata(V,[],F); _s['v3fe']=me; me.use_fake_user=True; _s['v3sp']=sp
+    e=bpy.data.objects.new('fe',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=rot; e.scale=(s,s,s); o=ob('fe',_s['v3fe'],parent=e); o.data.materials.clear(); o.data.materials.append(M((.93,.95,1.0),.75,0,round(.30*k,2)))
+    sp=_s['v3sp']; curve([tuple(sp(u)) for u in np.linspace(-.10,1,16)],.022,M('#fff3dc',.5,0,.25),False,e); return e
+def v3_iron(p,r,u=1,spin=0,az=0):                          # PARKTICLE 의 역할 : 쇠공 (u : 0 주황 공 → 1 쇠공)
+    u=round(u*20)/20; c=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.44,.48,.54))); e=bpy.data.objects.new('ir',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=(0,spin,az)
+    ob('ib',sph(r,mat('ib%.2f'%u,c,lerp(.20,.27,u),u,(1,.13,.01),.30*(1-u))),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.028,M((1,.52,.18),.4,0,4.4),True,q); engrave(e,r*1.05,onball(r)); return e
+def v3_mag(x,z,on=1):                                      # 천장에서 내려온 전자석
+    cyl((x,0,z+.42),(x,0,14),.10,M('#8a96a4',.3,.9)); cyl((x,0,z),(x,0,z+.50),.52,M('#b8292a',.35,.2)); cyl((x,0,z-.12),(x,0,z+.02),.56,M('#c4ccd6',.22,1))
+    for i in range(4): curve([(x+.545*math.cos(a),.545*math.sin(a),z+.10+i*.10) for a in np.linspace(0,6.2832,40)],.035,M('#d07a2e',.3,.9),True)
+    ball((x+.30,-.44,z+.42),.075,M((.2,1,.4) if on else (1,.12,.05),.4,0,6))
+def v3_grip(x,z,op=0):                                     # 깃털 집게
+    cyl((x,0,z+.40),(x,0,14),.08,M('#8a96a4',.3,.9)); box((.50,.34,.30),(x,0,z+.42),M('#4d5a68',.35,.6),.06)
+    for s_ in(-1,1): box((.07,.20,.46),(x+s_*(.05+.20*op),0,z+.10),M('#c4ccd6',.25,1),.02,rot=(0,-s_*.35*op,0))
+def v3_flut(t,z0,v): return .55*math.sin(t*3.6),z0-v*t+.10*math.cos(t*7.2),.42*math.sin(t*3.6+.6)      # 팔랑거림
+def motion3(t):
+    zf=-3.2; Z0=2.15; R_=.62
+    if t<s0(2)-.2:
+        T1=.80; b=s0(1)-.12; vac=ease(t,b,b+1.0); v3_hall(t,zf,0,1-vac); p0=(-1.55,-.2,zf+R_)
+        r1=1.95; r2=b+1.45; q=opening(t,(-2.75,-6,1.15),.0128,p0,T1,R_); XB,XF=-1.55,1.55; top=Z0-.12-R_
+        lift=ease(t,1.10,1.60); lift2=ease(t,b+.15,b+1.0); back=t>b
+        if q: jball(q[0],q[1],q[2],0)
+        else:
+            if t<r1: h=abs(math.sin((t-T1)*7))*.22*math.exp(-4*(t-T1)); z=lerp(p0[2]+h,top,lift**2); u=ease(t,T1,T1+.35)
+            elif not back: z=max(p0[2],top-16*(t-r1)**2); u=1; k=t-r1-math.sqrt((top-p0[2])/16); z+=(.16*abs(math.sin(k*9))*math.exp(-5*k) if k>0 else 0)
+            elif t<r2: z=lerp(p0[2],top,lift2); u=1
+            else: z=max(p0[2],top-9*(t-r2)**2); u=1; k=t-r2-math.sqrt((top-p0[2])/9); z+=(.12*abs(math.sin(k*9))*math.exp(-5*k) if k>0 else 0)
+            v3_iron((XB,-.2,z),R_,u); puff((XB,-.2,z),R_*1.3,(t-T1)/.4)
+            if back and t>r2: tr=t-r2
+        FZ=top-.02; fzf=zf+.42
+        if t<r1: v3_feather((XF,-.2,FZ),1.0,(0,.10,0)); fx=0
+        elif not back: dx,z,ro=v3_flut(t-r1,FZ,1.05); v3_feather((XF+dx*.6,-.2,z),1.0,(0,ro,0))
+        elif t<r2: d,z,ro=v3_flut(b-r1,FZ,1.05); v3_feather((lerp(XF+d*.6,XF,lift2),-.2,lerp(z,FZ,lift2)),1.0,(0,lerp(ro,.10,lift2),0))
+        else: v3_feather((XF,-.2,max(fzf,FZ-9*(t-r2)**2)),1.0,(0,.10,0))
+        v3_mag(XB,Z0,not(r1<t<b or t>r2)); v3_grip(XF,Z0-.55,1 if(r1<t<b+.6 or t>r2) else 0)
+        k_=pop(t,b+.55)
+        if k_: tag('공기 없음',(0,-2.4,3.05),92,'#8fe0ff',min(1,k_),max(.05,k_))
+        k_=pop(t,r2+.80)
+        if k_: tag('동시에!',(0,-2.4,-1.0),124,'#ffd60a',min(1,k_),max(.05,k_))
+        elif r1+.45<t<b: k_=pop(t,r1+.45); tag('먼저!',(XB,-2.4,-1.35),92,'#ffd60a',min(1,k_),max(.05,k_))
+        u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.2),(0,0,-.30),52,.6)
+    elif t<s0(3)-.3:                                     # 공기 중 : 공기 저항은 떨어지는 반대쪽으로
+        a=s0(2); w=t-a+.2; v3_hall(t,0,0,0,False,.8); XB,XF=-2.0,2.0; zb=1.05+.05*math.sin(t*2); ro=.30*math.sin(t*3.2); zz=1.05+.10*math.cos(t*6.4)
+        box((.10,.5,30),(0,.4,0),M('#6b7785',.3,.9),.02); rg=random.Random(8)
+        for i in range(150):                              # 떨어지는 만큼 공기가 위로 스친다 : 쇠공 쪽은 빠르게, 깃털 쪽은 천천히
+            L_=i%2; x=rg.uniform(.35,4.6)*(-1 if L_ else 1); y=rg.uniform(-1.2,3); z0_=rg.uniform(0,18); vv=(8.5 if L_ else 1.6); z=(z0_+vv*w)%18-9; c=XB if L_ else XF; dx=x-c; rr=math.hypot(dx,z-1.05)
+            if rr<1.25: x=c+math.copysign(max(abs(dx),1.0*math.sqrt(max(0,1-((z-1.05)/1.25)**2))+.1),dx)
+            m=M((.45,.78,1),.4,0,2.2)
+            cyl((x,y,z-(.42 if L_ else .10)),(x,y,z),.030,m,n=6)
+        v3_iron((XB,0,zb),.95,1,0); v3_feather((XF+.18*math.sin(t*3.2),0,zz),1.15,(0,ro,0))
+        g=ease(t,a+.25,a+.65); g2=ease(t,a+1.55,a+2.1); RD=M((.95,.030,.018),.4,0,1.1); OR=M((1,.80,.10),.4,0,.9)
+        if g>.03: arrow((XB,-1.15,zb-.75),(XB,-1.15,zb-.75-2.55*g),RD,.15); arrow((XF,-1.15,zz-.35),(XF,-1.15,zz-.35-1.10*g),RD,.11)
+        if g2>.03: arrow((XB,-1.15,zb+.90),(XB,-1.15,zb+.90+.62*g2),OR,.11); arrow((XF,-1.15,zz+.40),(XF,-1.15,zz+.40+1.02*g2),OR,.11)
+        k_=pop(t,a+.55); al=1-ease(t,a+4.2,a+4.35)
+        if k_: tag('중력',(XB,-2.4,-3.05),92,'#ff8a78',min(1,k_),max(.05,k_)); tag('중력',(XF,-2.4,-1.35),92,'#ff8a78',min(1,k_),max(.05,k_))
+        k_=pop(t,a+2.0)
+        if k_: tag('공기 저항',(0,-2.4,3.75),112,'#ffd60a',min(1,k_),max(.05,k_))
+        k_=pop(t,a+5.2)
+        if k_: tag('천천히',(XF,-2.4,-2.75),92,'#ffffff',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/6.8),-17.2,.4),(0,0,.0),52,.6)
+    elif t<s0(4)-.3:                                     # 진공 : 중력만 받아 함께 떨어진다
+        a=s0(3); w=t-a+.3; v3_hall(t,0,1.9*w*w,0,False); XB,XF=-1.75,1.75; z=1.15+.06*math.sin(t*1.7); v3_iron((XB,0,z),.95,1,0); v3_feather((XF,0,z),1.15,(0,.08,0)); g=ease(t,a+1.0,a+1.45); RD=M((.95,.030,.018),.4,0,1.1); rg=random.Random(4)
+        if g>.03: arrow((XB,-1.15,z-.75),(XB,-1.15,z-.75-2.55*g),RD,.15); arrow((XF,-1.15,z-.35),(XF,-1.15,z-.35-1.10*g),RD,.11)
+        k_=pop(t,a+.15)
+        if k_: tag('진공',(0,-2.4,3.75),112,'#8fe0ff',min(1,k_)*(1-ease(t,a+2.45,a+2.6)),max(.05,k_))
+        k_=pop(t,a+1.35)
+        if k_: tag('중력',(XB,-2.4,-2.95),92,'#ff8a78',min(1,k_),max(.05,k_)); tag('중력',(XF,-2.4,-1.35),92,'#ff8a78',min(1,k_),max(.05,k_))
+        k_=pop(t,a+2.70)
+        if k_: tag('자유 낙하',(0,-2.4,3.75),130,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/4.3),-17.2,.4),(0,0,.0),52,.6)
+    elif t<s0(5)-.3:                                     # 1초마다 9.8 m/s 씩
+        a=s0(4); w=t-a+.3; v3_hall(t,-9,0,0,False,.8); n=max(0,min(3,(w-.25)/.92)); X=-2.55; Z=lambda s:3.95-7.0*(s/3)**2; r=.50; BL=M((.05,.42,1),.4,0,1.5)
+        box((.12,.12,8.6),(-3.55,.4,.35),M('#c4ccd6',.3,.8),.02)
+        for i in range(4):
+            box((.42,.10,.05),(-3.40,.2,Z(i)),M('#ffffff',.4,0,1.0),.01)
+            if n>=i-.02:
+                if n>i+.12 or i==3 and n>=3:
+                    ob('gh',sph(r,clear((.62,.70,.80),.5,.10,(.6,.75,1))),(X,.3,Z(i)))
+                k_=min(1,max(0,(n-i)*4)) if i<3 else pop(w,.25+.92*3)
+                if i: arrow((X+.70,-.3,Z(i)),(X+.70+.85*i*min(1,k_),-.3,Z(i)),BL,.12)
+                if k_>.05: tag(('0','9.8 m/s','19.6 m/s','29.4 m/s')[i],(X+1.35 if i==0 else X+.70+.85*i+1.42+.05*i,-1.2,Z(i)),78,'#9fd3ff' if i else '#ffffff',min(1,k_),1); tag('%d초'%i,(-4.32,-1.2,Z(i)),66,'#ffffff',min(1,k_),1)
+        v3_iron((X,-.2,Z(n)),r,1,0)
+        k_=pop(t,a+1.55)
+        if k_: tag('1초마다 +9.8 m/s',(1.35,-2.0,2.02),92,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((.25*math.sin(t*.5),-17.2,.4),(0,0,.0),52,.7)
+    elif t<s0(6)-.3:                                     # 무거워도 가벼워도 동시에
+        a=s0(5); w=t-a+.3; v3_hall(t,zf,0,0); r0=a+1.15; X=(-2.55,0,2.55); top=2.55; f=lambda h:max(h,top-8.2*max(0,t-r0)**2); v3_iron((X[0],-.2,f(zf+.66)),.66,1,0); T_('v3wd','#7a4a20','#c08a4a',3,.4,.7,0,.25,8,None,(1,1,5)); ball((X[1],-.2,f(zf+.66)),.66,_m[('T','v3wd')]); v3_feather((X[2],-.2,f(zf+.40)),.95,(0,.08,0))
+        hit=r0+math.sqrt((top-zf-.6)/8.2)
+        for x in X:
+            u=(t-hit)/.6
+            if 0<u<1: curve([(x+(.5+1.2*u)*math.cos(b),-.2+(.5+1.2*u)*math.sin(b),zf+.05) for b in np.linspace(0,6.2832,48)],.05*(1-u)+.004,M((1,.62,.2),.4,0,round(6*(1-u),1)),True)
+        v3_mag(X[0],top+.78,t<r0); v3_grip(X[1],top+.72,t>r0); v3_grip(X[2],top-.42,t>r0)
+        for x,n,c in zip(X,('쇠공','나무공','깃털'),('#ffffff',)*3): tag(n,(x,-2.0,-.55 if t<r0 else 3.95),76,c,ease(t,a-.1,a+.1) if t<r0 else 0)
+        k_=pop(t,hit+.12)
+        if k_: tag('동시에 도착!',(0,-2.4,.55),124,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/3.6),-17.2,.4),(0,0,-.05),52,.6)
+    else:                                                # 예고 : 가방을 들고 가만히
+        u=t-s0(6)+.3; v3_hall(t,zf,0,0,True,.8); s_=.012*math.sin(t*2.4); x=.55; C=T_('v3bg','#1c4a8c','#2d6fc0',5,.6,.85,0,.3,8); C2=M('#14305c',.7); z=-1.05+s_
+        box((2.7,1.25,2.35),(x,0,z),C,.42); box((2.0,.42,1.15),(x,-.70,z-.45),C,.22); box((1.9,.04,.07),(x,-.925,z-.02),M('#e8b04a',.3,.9),.01); box((2.72,1.27,.10),(x,0,z+.45),C2,.04)
+        curve([(x+.62*math.cos(b),0,z+1.12+.62*math.sin(b)) for b in np.linspace(0,math.pi,20)],.10,C2)
+        K=M('#e6b08c',.6); H=(x,0,z+1.72)                 # 손과 소매
+        for i in range(4): curve([(x-.33+.22*i,-.10,H[2]+.24),(x-.33+.22*i,-.30,H[2]+.06),(x-.33+.22*i,-.24,H[2]-.14),(x-.33+.22*i,.04,H[2]-.20)],.115,K)
+        ball((x,.06,H[2]+.26),.42,K,(1.12,.62,.80)); cyl((x,.05,H[2]+.45),(x+.10,.10,H[2]+1.1),.27,K,.30); cyl((x+.06,.08,H[2]+.92),(x+.45,.25,9),.48,T_('v3sl','#6b2f3a','#8c4250',7,.8,.95,0,.4),.95)
+        X=roll(-6.2,-2.65,u,.1,1.5,.62); jball((X[0],-1.3,zf+.62),.62,X[1],0); k_=pop(u,.3+3.0)
+        if k_: tag('일?',(-2.35,-2.0,.95),190,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(u/4.5),-17.2,.2),(0,0,-.05),52,.6)
+SC['motion3']=dict(f=motion3)
+# ================= 화학 반응 6 질량 보존 : 오래된 실험실, 뚜껑을 닫은 유리 상자 =================
+def r6_lab(t,zf=-3.0,k=1.0):                               # 돌벽, 선반의 유리병, 나무 탁자
+    nolink((.012,.010,.010)); WB=T_('r6w','#2a2420','#5a4c40',1.3,.8,.95,0,.5,8); WD=T_('r6t','#3a1f10','#7a4826',1.4,.28,.55,0,.22,8,None,(.35,3,3))
+    box((40,.5,40),(0,9,6),WB,.02); rg=random.Random(6)
+    for j in range(16):
+        for i in range(9): box((3.0+rg.uniform(-.2,.2),.35,1.32),(-13+i*3.2+(j%2)*1.6,8.65+rg.uniform(-.08,.08),-6+j*1.42),T_('r6b%d'%rg.randrange(3),*(('#3a322b','#6a5b4c'),('#2f2925','#574a40'),('#443830','#786553'))[rg.randrange(3)],1.6,.75,.95,0,.6),.10)
+    box((26,5.6,.7),(0,1.2,zf-.35),WD,.08)
+    for i in range(7): box((3.6,.35,9),(-11+3.7*i,-1.7,zf-5.2),WD,.06)
+    for z in(3.55,6.6):
+        box((20,1.6,.22),(0,7.6,z-.1),WD,.04); x=-6.6
+        while x<6.8:
+            r=rg.uniform(.28,.50); h=rg.uniform(.9,1.7); c=rg.choice(((.95,.42,.08),(.15,.55,.85),(.75,.12,.10),(.25,.70,.35),(.85,.70,.20)))
+            ob('bt',lathe([(.001,0),(r,0),(r,h*.62),(r*.42,h*.80),(r*.38,h),(r*.46,h+.04)],clear((.85,.92,.92),.4),28),(x,7.4,z)); ob('lq',lathe([(.001,.03),(r*.9,.03),(r*.9,h*.45),(.001,h*.45)],mat('r6q%.2f%.2f'%c[:2],c,.15,0,c,.55*k),28) if False else lathe([(.001,.03),(r*.9,.03),(r*.9,h*.45),(.001,h*.45)],M(c,.2,0,.5),28),(x,7.4,z)); x+=r*2+rg.uniform(.25,.7)
+    for x in(-5.9,5.9):                                   # 등불
+        cyl((x,3.2,zf),(x,3.2,zf+.18),.55,M('#c98a3a',.25,1)); cyl((x,3.2,zf+.18),(x,3.2,zf+1.0),.10,M('#c98a3a',.25,1)); ball((x,3.2,zf+1.75),.55,M((1,.42,.09),.5,0,2.2),(.85,.85,1.15)); plight((x*.93,3.6,zf+2.4),300*k,(1,.52,.20),.5)
+    area((-6,-9,8),5,1050*k,(1,.93,.84),(0,0,-.5)); area((6,-7,5),3.5,330*k,(.70,.84,1),(0,0,-.5)); area((0,4,9),4,340*k,(1,.70,.40),(0,2,-2))
+def r6_scale(z,val,w=5.6,y=0):                             # 전자저울 (숫자는 늘 그대로)
+    box((w,3.0,.95),(0,y,z+.475),T_('r6s','#23282f','#343b45',5,.3,.45,.4,.05),.14); box((w*.94,2.8,.16),(0,y,z+1.05),M('#c4ccd6',.22,1),.05); box((2.7,.06,.66),(0,y-1.50,z+.46),M('#04140c',.3),.03); text(val,.56,(0,y-1.56,z+.45),M((.25,1,.55),.5,0,3.0),.006)
+def r6_atom(p,k,s=1.0,jack=0,g=0):                         # 수소 하양, 탄소 검정, 산소 빨강. jack : PARKTICLE 이 맡은 산소
+    r,c={'H':(.40,HC),'C':(.60,(.050,.056,.068)),'O':(.58,OC)}[k]; r*=s
+    if not jack: ball(p,r,mat('r6%s%.1f'%(k,g),c,.20,0,c,(.12 if k!='C' else .5)+.8*g)); return
+    u=1; e=bpy.data.objects.new('jo',None); S.collection.objects.link(e); e.location=p; ob('ob',sph(r*1.02,mat('r6J%.1f'%g,OC,.20,0,OC,.12+.8*g)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.026*math.cos(a),r*1.026*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.034,M((1,.62,.25),.4,0,4.6),True,q); engrave(e,r*1.10,onball(r*1.02))
+def r6_shift(p,r,u):                                       # 주황 공 → 산소 원자
+    u=round(u*20)/20; c=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),OC)); e=bpy.data.objects.new('js',None); S.collection.objects.link(e); e.location=p; ob('sb',sph(r,mat('r6u%.2f'%u,c,.20,0,c,.3-.15*u)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.032,M((1,.62,.25),.4,0,4.6),True,q); engrave(e,r*1.05,onball(r))
+R6A=['C','H','H','H','H','O','O','O','O']                   # 5번이 PARKTICLE
+def r6_before(w):                                          # 메테인 1, 산소 2
+    c=(-2.15,0,1.35); Q=[c]+[(c[0]+.74*a,-.25*b,c[2]+.66*d) for a,b,d in((-1,1,.72),(1,1,.72),(-.78,1,-.95),(.78,1,-.95))]
+    for (x,z,a) in((1.95,2.35,.25),(1.95,-.05,-.3)): Q+=[(x+s_*.50*math.cos(a),0,z+s_*.50*math.sin(a)) for s_ in(-1,1)]
+    return Q
+def r6_after(w):                                           # 이산화 탄소 1, 물 2
+    Q=[None]*9; c=(-2.0,0,1.35); Q[0]=c; Q[5]=(c[0]-.98,-.05,c[2]); Q[7]=(c[0]+.98,-.05,c[2])
+    for o,h,(x,z) in((6,(1,3),(1.95,2.45)),(8,(2,4),(1.95,.10))): Q[o]=(x,0,z); Q[h[0]]=(x-.56,-.18,z-.46); Q[h[1]]=(x+.56,-.18,z-.46)
+    return Q
+def r6_free(t): return [(-2.75+2.75*(j%3)+.22*math.sin(t*2.6+i*2.1),.3*math.sin(i*1.9+t),-.55+1.80*(j//3)+.20*math.sin(t*2.2+i*1.3)) for i,j in enumerate((4,0,8,2,6,3,7,5,1))]
+def r6_draw(Q,t,s=1.0,o=(0,0,0),jack=True,g=0,jit=.03):
+    for i,(k,q) in enumerate(zip(R6A,Q)): r6_atom((o[0]+s*q[0]+jit*math.sin(t*5+i*2.1),o[1]+s*q[1],o[2]+s*q[2]+jit*math.cos(t*4.3+i*1.7)),k,s,jack and i==5,g)
+def r6_box(lid=1.0,z0=-1.75,z1=3.55,w=4.45,d=1.35):         # 유리 상자와 뚜껑
+    F=M('#c98a3a',.25,1); G=clear((.93,.97,1),.22)
+    for x in(-w,w):
+        for y in(-d,d): cyl((x,y,z0),(x,y,z1),.075,F,n=12)
+    for z in(z0,z1):
+        for y in(-d,d): cyl((-w,y,z),(w,y,z),.075,F,n=12)
+        for x in(-w,w): cyl((x,-d,z),(x,d,z),.075,F,n=12)
+    quad([(-w,d,z0),(w,d,z0),(w,d,z1),(-w,d,z1)],G); box((2*w,2*d,.10),(0,0,z0-.02),F,.03)
+    if lid>.01: box((2*w+.3,2*d+.3,.20),(0,0,z1+.12+3.2*(1-lid)),F,.06); cyl((-.5,0,z1+.45+3.2*(1-lid)),(.5,0,z1+.45+3.2*(1-lid)),.10,F)
+def r6_wool(c,r,t,burn):                                   # 강철 솜 : 뒤엉킨 가는 쇠줄. burn 0 처음 → 1 다 탐
+    rg=np.random.default_rng(3); k=[]
+    for i in range(150):
+        a=rg.normal(size=3); a/=np.linalg.norm(a); b=rg.normal(size=3); b-=a*(a@b); b/=np.linalg.norm(b); n=np.cross(a,b); q0=rg.uniform(.35,1)*r; ph=rg.uniform(0,6.28); L=rg.uniform(1.2,3.0)
+        P=[(c[0]+(q0*math.cos(ph+u)*b[0]+q0*math.sin(ph+u)*n[0])*1.15,c[1]+q0*math.cos(ph+u)*b[1]+q0*math.sin(ph+u)*n[1],c[2]+.72*(q0*math.cos(ph+u)*b[2]+q0*math.sin(ph+u)*n[2])) for u in np.linspace(0,L,9)]
+        x=(P[4][0]-c[0])/r+rg.normal()*.12; f=burn*3.4-1.7; h=math.exp(-((x-f)/.30)**2)*(0<burn<1); done=x<f
+        k.append((P,h,done))
+    for P,h,done in k: curve(P,.020*r,M((1,round(.22+.35*h,1),.03),.5,0,round(1+13*h)) if h>.12 else (M('#23262e',.75,.2) if done else M('#aab4c0',.28,1)))
+def react6(t):
+    zf=-3.0
+    if t<s0(2)-.2:                                       # 마개로 막은 병 속에서 강철 솜을 태운다
+        T1=.80; R_=.60; r6_lab(t,zf); X=1.05; zb=zf+1.13; r6_scale(zf,'250.0 g',4.6); X=0; T0=.35; bu=max(0,min(1,(t-T0)/2.7))
+        ob('fl',lathe([(.001,0),(1.55,.02),(1.72,.25),(1.70,.9),(1.35,1.75),(.62,2.45),(.50,2.75),(.50,3.15),(.60,3.22)],clear((.93,.97,1),.30),64),(X,0,zb)); cyl((X,0,zb+2.95),(X,0,zb+3.5),.50,T_('cork','#7a5230','#b98a5a',9,.8,.95,0,.4),.58)
+        r6_wool((X,0,zb+.98),1.12,t,bu); f=bu*3.4-1.7
+        if 0<bu<1:
+            fx=max(-1.1,min(1.1,f*1.1)); plight((X+fx,-1.0,zb+1.2),150+30*math.sin(t*31),(1,.45,.12),.3); rg=random.Random(9)
+            for i in range(26): ph=(t*1.7+rg.random())%1; a=rg.uniform(-1.5,1.5); ball((X+fx+.62*math.sin(a)*ph,-.2+rg.uniform(-.5,.4),zb+1.0+1.25*ph*math.cos(a)-.35*ph*ph),.024*(1-ph*.6),M((1,.60,.15),.4,0,16))
+        p0=(-3.55,-1.3,zf+R_); q=opening(t,(-2.75,-6,1.15),.0128,p0,T1,R_)
+        if q: jball(q[0],q[1],q[2],0)
+        else:
+            h=abs(math.sin((t-T1)*6))*.28*math.exp(-3*(t-T1)); a1=s0(1)-.05; u=ease(t,a1,a1+.45); v=ease(t,a1,a1+.65); p=(lerp(p0[0],-2.85,v),-1.9,lerp(p0[2]+h,1.0+.08*math.sin(t*4),v)); r6_shift(p,lerp(R_,1.0,v),u); puff(p,1.25,(t-a1-.1)/.5)
+        k_=pop(t,2.35)
+        if k_: LEAD.append(((2.55,-2.4,-.30),(1.10,-1.6,zf+.70),'#ffd60a',min(1,k_))); tag('그대로!',(3.1,-2.4,.10),104,'#ffd60a',min(1,k_),max(.05,k_))
+        k_=pop(t,s0(1)+.45)
+        if k_: tag('원자',(-2.85,-2.4,2.42),112,'#ffd60a',min(1,k_),max(.05,k_))
+        u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.35),(0,0,-.25),52,.7)
+    elif t<s0(3)-.3:                                     # 메테인 1, 산소 2 → 뚜껑 닫기
+        a=s0(2); w=t-a+.2; r6_lab(t,zf-1.0,.8); r6_scale(zf-1.0,'80.0 g'); ld=ease(t,a+2.35,a+2.85); r6_box(ld); Q=r6_before(t); D=[]
+        for i,q in enumerate(Q): T0=a-.1 if i<5 else a+1.15+.25*(i>6); v=ease(t,T0,T0+.55); D.append((q[0],q[1],q[2]+6.5*(1-v)))
+        sh=.10*ease(t,a+3.1,a+3.5); r6_draw(D,t*(1+2*sh*10),g=0,jit=.03+sh)
+        for s_,x,z,T0,c in(('메테인',-2.15,-.35,a+.35,'#ffffff'),('산소',1.95,1.15,a+1.75,'#ff9d8f')):
+            k_=pop(t,T0)
+            if k_: tag(s_,(x,-2.0,z),88,c,min(1,k_),max(.05,k_))
+        if t>a+3.15: plight((0,-1,1.2),900*math.exp(-3*(t-a-3.15)),(1,.62,.25),1.0)
+        cam((-.35+.7*sm(w/4.2),-17.2,.4),(0,0,.0),52,.7)
+    elif t<s0(4)-.3:                                     # 떨어졌다가 새로 짝을 짓는다
+        a=s0(3); w=t-a+.3; r6_lab(t,zf-1.0,.8); r6_scale(zf-1.0,'80.0 g'); r6_box(1); B,F,A_=r6_before(t),r6_free(t),r6_after(t); u=ease(t,a-.05,a+.65); v=ease(t,a+1.15,a+2.15); Q=[tuple(lerp(lerp(x,y,u),z,v) for x,y,z in zip(b,f,c)) for b,f,c in zip(B,F,A_)]; r6_draw(Q,t,g=round(.5*math.sin(min(1,max(0,(w-.3)/2))*math.pi),1),jit=.04)
+        for s_,x,z,T0,c in(('이산화 탄소',-2.0,.15,a+2.45,'#ffffff'),('물',3.45,1.28,a+3.35,'#8fd0ff')):
+            k_=pop(t,T0)
+            if k_: tag(s_,(x,-2.0,z),88,c,min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/5),-17.2,.4),(0,0,.0),52,.7)
+    elif t<s0(5)-.3:                                     # 세어 보기
+        a=s0(4); w=t-a+.3; r6_lab(t,zf-1.0,.8); r6_scale(zf-1.0,'80.0 g'); r6_box(1); A_=r6_after(t); u=ease(t,a+.05,a+.85); G=[(-.55,-.2,2.55)]+[(-.55+1.22*i,-.2,1.20) for i in range(4)]+[(-.55+1.22*i,-.2,-.25) for i in range(4)]; g=max(0,math.sin((t-a-3.3)*6))*.6 if t>a+3.3 else 0; r6_draw([tuple(lerp(x,y,u) for x,y in zip(p,q)) for p,q in zip(A_,G)],t,g=round(g,1),jit=.015)
+        for s_,z,T0,c in(('탄소 1개',2.55,a+.95,'#ffffff'),('수소 4개',1.20,a+1.75,'#ffffff'),('산소 4개',-.25,a+2.5,'#ff9d8f')):
+            k_=pop(t,T0)
+            if k_: tag(s_,(-2.75,-1.6,z),84,c,min(1,k_),max(.05,k_))
+        k_=pop(t,a+3.45)
+        if k_: tag('반응 전과 똑같아!',(0,-2.4,-1.48),100,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.25+.5*sm(w/4.9),-17.2,.4),(0,0,.0),52,.7)
+    elif t<s0(6)-.3:                                     # 양팔저울 : 반응 전 = 반응 후
+        a=s0(5); w=t-a+.3; r6_lab(t,zf,.85); F=M('#c98a3a',.22,1); ti=.045*math.sin(w*3.4)*math.exp(-1.1*w); zt=3.05; cyl((0,.4,zf),(0,.4,zf+.22),1.25,F); cyl((0,.4,zf+.2),(0,.4,zt),.13,F,.10); ball((0,.4,zt+.12),.24,F); L_=2.62; cyl((-L_*math.cos(ti),.4,zt-L_*math.sin(ti)),(L_*math.cos(ti),.4,zt+L_*math.sin(ti)),.095,F); cyl((0,.2,zt),(2.2*math.sin(ti),.2,zt-1.15),.03,M('#ff5a3c',.4,0,.8),.01)
+        for s_,Q,j in((-1,r6_before(t),False),(1,r6_after(t),True)):
+            x=s_*L_*math.cos(ti); z=zt+s_*L_*math.sin(ti); zp=z-4.35
+            for b in(-1,1): cyl((x,.4,z),(x+b*2.05,0,zp+.08),.022,M('#e8c07a',.3,1),n=8)
+            cyl((x,0,zp-.12),(x,0,zp),2.0,F,2.15); r6_draw([(q[0],q[1],q[2]) for q in Q],t,.50,(x+.02,-.4,zp+1.22),j,0,.012)
+        for s_,x,T0 in(('반응 전',-L_,a+.1),('반응 후',L_,a+.35)):
+            k_=pop(t,T0)
+            if k_: tag(s_,(x,-2.0,3.80),84,'#ffffff',min(1,k_),max(.05,k_))
+        k_=pop(t,a+1.75); al=1-ease(t,a+2.95,a+3.1)
+        if k_ and al>0: tag('종류와 수 같음',(0,-2.8,-2.55),92,'#8fe0ff',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+3.35)
+        if k_: tag('질량도 그대로!',(0,-2.8,-2.55),112,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/4.9),-17.2,.4),(0,0,.0),52,.7)
+    else:                                                # 예고 : 물을 이루는 원소의 질량비
+        u=t-s0(6)+.3; r6_lab(t,zf,.8); b=.10*math.sin(t*1.6); r6_atom((0,0,1.1+b),'O',2.35,1); [r6_atom((s_*1.38,-.55,-.02+b),'H',2.35) for s_ in(-1,1)]
+        for s_,x,z,T0,c in(('산소',2.45,2.35,.55,'#ff9d8f'),('수소',-2.75,-1.15,.8,'#ffffff')):
+            k_=pop(u,T0)
+            if k_: tag(s_,(x,-2.4,z),96,c,min(1,k_),max(.05,k_))
+        k_=pop(u,1.95)
+        if k_: tag('질량비  ? : ?',(0,-2.4,-2.35),120,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(u/3.6),-17.2,.4),(0,0,.0),52,.7)
+SC['react6']=dict(f=react6)
+# ================= 날씨 8 구름 생성 : 한여름 들판과 하늘 =================
+W8W=(.03,.32,.95)
+def w8_sky(h=0,k=1.0,gr=0):                                     # 하늘 : 높이 오를수록 짙은 파랑
+    nolink((.20,.36,.62)); a=lambda c,d:(lambda q:tuple(lerp(v,(q[0]*.25+q[1]*.45+q[2]*.30)*w,gr) for v,w in zip(q,(.80,.98,1.22))))([lerp(x,y,h)*k for x,y in zip(c,d)])
+    def f(A,L):
+        r=ramp(A,L,zfac(A,L,-9,16),((0,a((.62,.80,.92),(.30,.56,.86))),(.45,a((.20,.48,.86),(.09,.28,.66))),(1,a((.045,.20,.58),(.022,.085,.32))))); e=A('ShaderNodeEmission'); e.inputs[1].default_value=.80; L(r.outputs[0],e.inputs[0]); return e.outputs[0]
+    quad([(-90,60,-160),(90,60,-160),(90,60,70),(-90,60,70)],emi(('w8s',round(h,2),k,gr),f)); L=bpy.data.lights.new('sun','SUN'); L.energy=3.4*k; L.color=(1,.95,.86); L.angle=.02; o=ob('sun',L,(0,0,20)); o.rotation_euler=(math.radians(48),0,math.radians(-32))
+    area((-6,-10,4),6,300*k,(.85,.93,1),(0,0,0))
+def w8_puffs(key,C,n,m,r0=.55,r1=1.5):                     # 뭉게구름 : 겹친 둥근 덩이 수백 개를 한 덩어리로
+    if ('w8c',key) not in _s:
+        import bmesh
+        rg=np.random.default_rng(len(key)*7+3); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=3,radius=1); U=np.array([v.co for v in bm.verts]); F0=np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free(); V=[];F=[]
+        for i in range(n):
+            c,s=C[rg.integers(len(C))]; d=rg.normal(size=3); d/=np.linalg.norm(d); d[2]=abs(d[2])*1.0 if rg.random()<.8 else d[2]*.25; q=np.array(c)+d*np.array(s)*rg.uniform(.55,1.0); r=rg.uniform(r0,r1)*(.55+.45*min(s)); P=U*r*(1+.10*np.sin(U[:,:1]*7+i)*np.sin(U[:,1:2]*6+i*2)*np.sin(U[:,2:]*8)); P[:,2]=np.where(P[:,2]+q[2]<c[2]-s[2]*.30,(c[2]-s[2]*.30-q[2])+.18*(P[:,2]+q[2]-c[2]+s[2]*.30),P[:,2]); F.append(F0+len(V)*len(U)); V.append(P+q)
+        me=bpy.data.meshes.new('cl'); me.from_pydata(np.concatenate(V).tolist(),[],np.concatenate(F).tolist()); me.shade_smooth(); me.use_fake_user=True; _s[('w8c',key)]=me
+    o=ob('cl',_s[('w8c',key)]); o.data.materials.clear(); o.data.materials.append(m); return o
+def w8_cm(d=0):
+    m=T_('w8cm%.1f'%d,*(('#eef3fa','#ffffff') if d<.5 else ('#59636f','#98a3b0')),1.4,.9,1,0,.6,8,fine=3); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(.80,.89,1,1); b.inputs['Emission Strength'].default_value=.22 if d<.5 else .05; return m
+W8C1=[((2.1,14,5.6),(3.0,1.6,1.4)),((.4,14,4.9),(3.2,1.6,1.0)),((4.6,14,4.9),(2.2,1.5,.9)),((2.4,14,7.2),(1.9,1.4,1.5))]
+def w8_field(t,zf=-3.2,k=1.0):
+    box((160,150,.4),(0,42,zf-.2),T_('w8g','#2c5a1c','#5f9a34',1.2,.8,.95,0,.4),.02); grass(-10,10,-13,24,zf,150000)
+    for x,y,r,h in((-16,46,20,3.6),(13,50,22,4.6),(0,56,26,3.0)): ob('hl',lathe([(r*math.cos(a),h*math.sin(a)) for a in np.linspace(0,1.57,14)],T_('w8h','#355f2a','#6a9a48',.5,.8,.95,0,.3),50),(x,y,zf-.1))
+def w8_vap(p,r=.10,k=1.0): ball(p,r,M(W8W,.25,0,round(.45*k,1)))
+def w8_jvap(p,r,u=1,back=0):                               # PARKTICLE 의 역할 : 수증기 입자 → 물방울 (u 0 주황, 1 파랑)
+    u=round(u*20)/20; c=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.030,.33,.90))); e=bpy.data.objects.new('jv',None); S.collection.objects.link(e); e.location=p; ob('vb',sph(r,mat('w8v%.2f'%u,c,.18,0,c,.30)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.034,M((1,.55,.20),.4,0,4.6),True,q); engrave(e,r*1.05,onball(r)); return e
+def w8_drop(p,r,j=0,sc=(1,1,1)):                           # 물방울
+    if ('w8d',) not in _m:
+        m=mat('w8dr',(.02,.22,.66),.04,0,(.03,.28,.85),.12); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.02; b.inputs['Alpha'].default_value=.62; _m[('w8d',)]=m
+    ball(p,r,_m[('w8d',)],sc)
+    if j:
+        e=bpy.data.objects.new('jd',None); S.collection.objects.link(e); e.location=p; q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.01*math.cos(a),r*1.01*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.034,M((1,.48,.14),.4,0,4.6),True,q); engrave(e,r*1.05,onball(r*1.01))
+def w8_parcel(c,R,t,n=26,jr=.36,sp=1.0,k=1.0):             # 공기 덩어리 : 얇은 막과 속의 수증기
+    o=ob('pc',sph(R,emi(('w8p',round(k,1)),lambda A,L:(lambda e,lw,mx:(L(_mapr(A,L,lw.outputs['Facing'],.35,1,.03,.55*k),mx.inputs[0]),L(A('ShaderNodeBsdfTransparent').outputs[0],mx.inputs[1]),L(e.outputs[0],mx.inputs[2]),mx.outputs[0])[3])((lambda e:(setattr(e.inputs[0],'default_value',(.80,.95,1,1)),e)[1])(A('ShaderNodeEmission')),(lambda l:(setattr(l.inputs[0],'default_value',.5),l)[1])(A('ShaderNodeLayerWeight')),A('ShaderNodeMixShader')))),c); o.visible_shadow=False; rg=random.Random(7)
+    for i in range(n):
+        a=i*2.3999; r=math.sqrt((i+.8)/n)*.86; b=.18*math.sin(t*2.2*sp+i*1.9); d=.18*math.cos(t*2.6*sp+i*2.7); w8_vap((c[0]+R*(r*math.cos(a)+b*.5),c[1]-.25*R,c[2]+R*(r*math.sin(a)+d*.5)),.13)
+    if jr: p=(c[0]+R*.30*math.sin(t*1.5*sp),c[1]-R*.55,c[2]+R*.30*math.cos(t*1.9*sp)); w8_jvap(p,jr,1); return p
+def cloud8(t):
+    if t<s0(2)-.2:                                       # 들판 : 구름 속 물은 땅 가까이의 수증기였다
+        zf=-3.2; T1=.80; R_=.64; w8_sky(0); w8_field(t); w8_puffs('a',W8C1,520,w8_cm(),.30,.95); p0=(-2.0,-1.4,zf+R_+.05); q=opening(t,(-2.75,-6,1.15),.0128,p0,T1,R_); m1=2.05
+        if q: jball(q[0],q[1],q[2],0)
+        else:
+            h=abs(math.sin((t-T1)*5.5))*.34*math.exp(-2.5*(t-T1)); u=ease(t,m1,m1+.5); v=ease(t,m1+.1,m1+1.1); p=(lerp(p0[0],-1.2+.35*math.sin(t*1.6),v),-1.4,lerp(p0[2]+h,-.95+.18*math.sin(t*2.3),v)); w8_jvap(p,R_*lerp(1,.86,u),u); puff(p,.85,(t-m1-.1)/.5); rg=random.Random(3)
+            for i in range(46):                            # 땅 가까이의 수증기
+                k=ease(t,m1+.25+.015*i,m1+.7+.015*i)
+                if k>.03: x,y=rg.uniform(-5,5),rg.uniform(-.6,6); w8_vap((x+.3*math.sin(t*1.2+i),y,zf+.7+rg.random()*2.5+.15*math.sin(t*1.7+i*2)),.13*k)
+                else: rg.uniform(0,1),rg.uniform(0,1),rg.random()
+        k_=pop(t,.95); al=1-ease(t,s0(1)+.0,s0(1)+.2)
+        if k_: tag('구름',(1.35,-2.4,2.05),104,'#ffffff',min(1,k_),max(.05,k_))
+        k_=pop(t,m1+.55)
+        if k_: tag('수증기',(1.45,-2.4,-1.15),108,'#8fe0ff',min(1,k_),max(.05,k_))
+        k_=pop(t,s0(1)+1.35)
+        if k_: tag('어떻게?',(1.35,-2.4,.55),120,'#ffd60a',min(1,k_),max(.05,k_))
+        u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.1),(0,0,.15),52,.8)
+    elif t<s0(3)-.3:                                     # 공기 덩어리가 올라가며 부푼다
+        a=s0(2); w=t-a+.2; u=ease(t,a+.6,a+6.4); H=lerp(0,13,u); w8_sky(u*.8); w8_field(t,-3.6-H*.9)
+        if u<1: pass
+        w8_puffs('b',[((-6.5,30,9),(3,1.6,1.1)),((7,34,3),(3.4,1.6,1.2)),((6,30,16),(3,1.6,1.1))],330,w8_cm(),.28,.80).location=(0,0,-H*.55)
+        R1=lerp(1.35,2.45,ease(t,a+2.6,a+6.2)); c=(0,0,.75+.10*math.sin(t*1.5)); w8_parcel(c,R1,t); rg=random.Random(2)
+        for i in range(120):                               # 둘레의 공기 : 높이 오를수록 드물다
+            x,y=rg.uniform(-5.5,5.5),rg.uniform(-1,3); z0_=i/120; z=-7+26*z0_**1.7-H*1.15
+            if math.hypot(x,z-c[2])>R1+.35 and -7<z<8: ball((x+.1*math.sin(t*3+i),y,z+.1*math.cos(t*2.7+i)),.07,M('#ffffff',.5,0,1.2))
+        if t<a+2.4:
+            for i in range(5): ph=(t*.9+i/5)%1; x=-3.2+1.6*i; cyl((x,.5,-3.2+2.0*ph),(x,.5,-2.7+2.0*ph),.05,M((1,.50,.12),.4,0,round(3*(1-ph)*(1-ease(t,a+2,a+2.4)),1)),n=8)
+        g=ease(t,a+.75,a+1.1)
+        if g>.03: arrow((3.55,-.5,-1.2),(3.55,-.5,-1.2+2.6*g),M((.02,.20,.85),.4,0,.35),.15)
+        k_=pop(t,a+3.35); al=1-ease(t,a+4.75,a+4.9)
+        if k_ and al>0: tag('기압 낮아짐',(0,-2.4,4.05),108,'#8fe0ff',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+5.0)
+        if k_: tag('부피 커짐',(0,-2.4,4.05),112,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((.25*math.sin(t*.5),-17.2,.4),(0,0,.0),52,.8)
+    elif t<s0(4)-.3:                                     # 단열 팽창 : 온도가 낮아진다
+        a=s0(3); w=t-a+.3; w8_sky(.8); w8_puffs('b',[((-6.5,30,9),(3,1.6,1.1)),((7,34,3),(3.4,1.6,1.2)),((6,30,16),(3,1.6,1.1))],330,w8_cm(),.28,.80).location=(0,0,-7.2-w*.25); u=sm(w/3.0); R1=lerp(2.25,2.75,u); c=(-.75,0,.75+.08*math.sin(t*1.5)); w8_parcel(c,R1,t,sp=lerp(1,.55,u))
+        z0_,z1_=-1.4,2.9; x=3.05; ob('th',lathe([(.001,0),(.30,.02),(.30,z1_-z0_),(.001,z1_-z0_+.22)],clear((.93,.97,1),.3),30),(x,0,z0_)); ball((x,0,z0_-.12),.46,M((.95,.06,.04),.3,0,.6)); T=lerp(25,20,u); h=(T-10)/20*(z1_-z0_); cyl((x,0,z0_),(x,0,z0_+h),.17,M((.95,.06,.04),.3,0,.6))
+        for i in range(9): box((.22 if i%2 else .36,.03,.035),(x+.12,-.31,z0_+.25+i*.46),M('#22303c',.6),.005)
+        tag('%d ℃'%round(T),(x-.15,-2.0,3.62),96,'#ff9a6b' if T>22.5 else '#8fe0ff',ease(w,.05,.25))
+        k_=pop(t,a+1.05); al=1-ease(t,a+1.95,a+2.1)
+        if k_ and al>0: tag('온도 낮아짐',(-.75,-2.4,4.05),100,'#8fe0ff',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+2.2)
+        if k_: tag('단열 팽창',(-.75,-2.4,4.05),120,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/3.8),-17.2,.4),(0,0,.0),52,.8)
+    elif t<s0(5)-.3:                                     # 이슬점 : 먼지에 달라붙어 물방울
+        a=s0(4); w=t-a+.3; w8_sky(.9,.62); c=(0,0,.75); g=ease(t,a+1.5,a+3.5); Rd=1.02+1.05*g; rg=np.random.default_rng(5)
+        _s.setdefault('w8k',None); k=rmesh(3); o=ob('ds',k,c,T_('w8ds','#4a3524','#8a6844',4,.8,.95,0,.6)); o.scale=(.92,.92,.92); o.rotation_euler=(.4,t*.25,.3)
+        for i in range(90):                                # 수증기가 모여든다
+            d=rg.normal(size=3); d/=np.linalg.norm(d); T0=a+.9+2.3*rg.random(); far=rg.uniform(3.2,6.4); v=ease(t,T0,T0+.8); r=lerp(far,.95,v)
+            if v<.98 and (abs(d[1])*r<3 or d[1]>0): w8_vap((c[0]+d[0]*r+.12*math.sin(t*2+i),min(3,d[1]*r),c[2]+d[2]*r*1.1+.12*math.cos(t*2.3+i)),.15)
+        if g>.01: w8_drop(c,Rd)
+        v=ease(t,a+.55,a+1.35); p=(lerp(-3.6,c[0]-.62,v),lerp(-1.2,-.95,v),lerp(3.0,c[2]+.45,v)); ph=ease(t,a+2.55,a+3.15)
+        if ph<1: w8_jvap(p,lerp(.48,.40,v)*(1-.0*ph),1)
+        if ph>.02: w8_drop(c,Rd+.01,1) if ph>.98 else None
+        k_=pop(t,a+.05); al=1-ease(t,a+1.0,a+1.15)
+        if k_ and al>0: tag('이슬점 도달!',(0,-2.4,4.05),108,'#ffd60a',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+1.3); al=1-ease(t,a+2.9,a+3.05)
+        if k_ and al>0: tag('응결핵 (작은 먼지)',(0,-2.4,4.05),92,'#ffcf9a',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+3.15)
+        if k_: tag('물방울',(0,-2.4,4.05),124,'#8fe0ff',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/4.5),-17.2,.4),(0,0,.0),52,.8)
+    elif t<s0(6)-.3:                                     # 수없이 모이면 구름
+        a=s0(5); w=t-a+.3; z=ease(t,a-.2,a+1.9); w8_sky(.55); s=math.exp(lerp(0,-3.3,z)); rg=np.random.default_rng(8); cl=ease(t,a+.75,a+1.6)
+        if cl<.98:
+            for i in range(1500):                           # 멀어질수록 작아지는 물방울들
+                b=rg.uniform(0,6.283); q=1.9+90*rg.random()**2.2; x,y,zz=q*math.cos(b),rg.uniform(0,3),q*math.sin(b); r=rg.uniform(.38,.60)
+                X_,Z_=x*s,.7+zz*s
+                if abs(X_)<6 and abs(Z_)<9 and math.hypot(x,zz)>1.75 and (z<.45 or (X_/4.6)**2+((Z_-.9)/2.6)**2<1.1): w8_drop((X_,y*s+.2,Z_),max(.050,r*s))
+        if cl>.02:
+            o=w8_puffs('c',[((0,0,.6),(2.7,.9,.9)),((-1.6,0,.35),(1.7,.8,.75)),((1.8,0,.35),(1.8,.8,.75)),((.2,0,1.7),(1.6,.8,1.2))],560,w8_cm(),.22,.62); o.location=(0,1.2,.2); o.scale=(max(.01,cl),)*3
+        rj=max(.36,1.45*s); w8_drop((0,-1.6,.75),max(.50,1.45*s),1)
+        k_=pop(t,a+1.95)
+        if k_: tag('구름!',(0,-2.4,4.05),150,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.25+.5*sm(w/3.4),-17.2,.4),(0,0,.0),52,.8)
+    else:                                                # 예고 : 먹구름 속 물방울
+        u=t-s0(6)+.3; w8_sky(.7,.42,.85); w8_puffs('d',[((-3,12,6),(5,2,2)),((4,13,5),(5,2,2)),((0,12,8),(6,2,2))],220,w8_cm(1),.8,2.0); rg=random.Random(4); g=ease(u,2.0,2.9)
+        for i in range(46): x,y,z=rg.uniform(-5.2,5.2),rg.uniform(-1,3),rg.uniform(-7,5.5); w8_drop((x+.12*math.sin(t*1.4+i),y,z+.12*math.cos(t*1.7+i)),rg.uniform(.12,.24))
+        for i in range(9): b=i*.698; r=lerp(2.7,.2,g); w8_drop((r*math.cos(b),-.2,.9+r*.8*math.sin(b)),.30)
+        w8_drop((0,-.6,.9),lerp(.62,1.35,g),1); k_=pop(u,2.35)
+        if k_: tag('빗방울?',(0,-2.4,3.75),124,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(u/3.8),-17.2,.4),(0,0,.0),52,.8)
+SC['cloud8']=dict(f=cloud8)
+# ================= 수권 7 해류 : 진짜 해안선으로 만든 태평양과 바다 =================
+# 육지 윤곽 : Natural Earth 1:110m (퍼블릭 도메인)
+O7L=[[[146.52,-41.04],[146.92,-41.09],[147.56,-40.93],[148.52,-40.96],[148.51,-41.92],[148.06,-42.59],[148.06,-43.08],[147.54,-43.06],[147.07,-43.49],[146.46,-43.51],[145.92,-43.57],[145.53,-42.47],[145.52,-42.02],[144.59,-40.91],[144.53,-40.47],[145.53,-41.02]],[[173.02,-41.54],[173.92,-41.09],[174.06,-41.43],[174.02,-41.96],[173.01,-42.92],[172.56,-43.59],[173.06,-44.08],[172.54,-44.06],[171.57,-43.99],[170.96,-45.01],[170.42,-46.07],[170.03,-46.47],[169.52,-46.52],[168.59,-46.41],[168.03,-46.47],[166.53,-46.02],[166.93,-44.96],[168.5,-44.03],[169.0,-43.93],[169.58,-43.53],[170.51,-43.03],[171.02,-42.53],[171.48,-41.93],[171.95,-41.48],[171.93,-40.94],[173.05,-40.55],[173.07,-41.08]],[[175.52,-37.04],[175.42,-36.59],[176.06,-36.93],[176.02,-37.46],[177.01,-37.92],[177.56,-38.09],[178.06,-37.58],[178.54,-37.56],[178.57,-38.49],[177.96,-39.01],[176.92,-39.07],[177.03,-39.47],[177.02,-40.02],[176.59,-40.41],[176.03,-41.47],[175.03,-41.52],[174.43,-41.46],[175.0,-40.53],[175.0,-39.93],[174.08,-39.53],[174.01,-39.03],[174.52,-39.03],[174.48,-37.93],[174.45,-37.48],[174.43,-36.44],[174.05,-36.05],[173.07,-35.08],[172.47,-34.56],[172.99,-34.45],[173.45,-35.08],[174.48,-35.55],[174.43,-35.99]],[[166.52,-22.54],[165.92,-22.09],[165.56,-21.43],[165.02,-20.96],[164.01,-20.42],[164.06,-20.09],[164.56,-20.08],[165.04,-20.56],[165.57,-20.99],[165.96,-21.01],[166.42,-21.57],[167.03,-21.97]],[[144.02,-14.54],[144.42,-14.09],[145.06,-14.43],[145.52,-14.96],[145.51,-15.42],[145.56,-16.59],[145.56,-17.08],[146.04,-17.06],[146.07,-17.99],[145.96,-18.51],[146.42,-19.07],[147.53,-19.47],[148.02,-20.02],[149.09,-20.41],[148.53,-20.47],[149.53,-21.52],[149.43,-22.46],[150.0,-22.03],[150.5,-22.43],[151.08,-23.53],[151.51,-24.03],[152.02,-24.53],[152.98,-25.43],[152.95,-25.98],[152.93,-26.44],[153.05,-27.55],[153.57,-28.08],[153.47,-29.06],[153.49,-29.45],[152.95,-30.58],[152.98,-31.05],[152.93,-31.49],[152.46,-32.47],[151.45,-32.92],[151.48,-34.07],[151.02,-34.42],[150.49,-34.92],[150.5,-35.51],[150.02,-36.41],[150.08,-37.01],[150.05,-37.5],[149.51,-37.95],[148.48,-37.96],[147.54,-37.92],[146.93,-38.46],[146.58,-38.92],[145.41,-38.43],[145.09,-38.42],[144.94,-37.91],[144.57,-37.94],[143.5,-39.05],[142.55,-38.42],[141.96,-38.49],[141.49,-38.42],[140.42,-37.96],[140.02,-37.58],[140.04,-36.59],[139.55,-36.0],[139.08,-35.58],[138.06,-35.58],[138.47,-35.01],[138.08,-34.49],[137.46,-35.05],[137.07,-35.55],[137.43,-34.54],[137.52,-33.99],[138.06,-33.49],[137.96,-33.02],[137.06,-33.98],[136.58,-34.02],[136.01,-34.98],[135.06,-34.56],[134.98,-33.93],[134.42,-32.94],[133.98,-32.94],[134.41,-32.52],[132.92,-31.97],[132.46,-31.96],[131.58,-31.57],[129.57,-31.58],[127.98,-32.01],[127.0,-32.41],[126.05,-32.03],[124.96,-32.43],[124.07,-33.0],[123.97,-33.41],[123.47,-34.06],[123.07,-33.94],[122.03,-33.92],[121.58,-33.96],[120.56,-34.05],[119.94,-33.97],[119.54,-34.56],[118.98,-34.43],[118.51,-34.49],[117.94,-35.0],[117.5,-35.07],[116.59,-34.99],[115.41,-34.45],[115.09,-33.98],[114.97,-33.56],[115.53,-33.55],[115.51,-32.98],[116.08,-32.08],[115.5,-31.46],[114.94,-30.52],[114.92,-29.96],[114.93,-29.52],[114.57,-29.0],[114.57,-28.45],[114.07,-28.07],[113.92,-27.58],[113.57,-26.48],[113.5,-26.06],[114.03,-26.53],[113.54,-25.51],[114.0,-25.95],[113.93,-26.49],[113.95,-25.94],[113.5,-24.91],[113.44,-24.42],[113.55,-24.0],[113.56,-23.48],[114.03,-22.93],[113.42,-22.44],[113.98,-22.03],[114.09,-22.45],[114.5,-22.01],[115.57,-21.57],[116.04,-20.95],[116.55,-20.53],[117.05,-20.55],[117.48,-20.51],[118.01,-20.57],[118.98,-20.59],[119.04,-19.94],[119.44,-19.96],[120.06,-19.91],[121.06,-19.51],[121.59,-18.91],[121.5,-18.45],[122.07,-18.0],[122.57,-17.96],[122.46,-17.45],[123.01,-16.57],[123.48,-17.58],[124.0,-17.01],[123.49,-16.48],[123.93,-15.92],[124.53,-16.44],[124.57,-15.49],[124.92,-14.96],[125.01,-14.44],[125.51,-14.44],[125.59,-14.03],[125.94,-14.52],[126.05,-14.01],[126.52,-14.07],[127.04,-14.04],[127.94,-14.43],[128.51,-15.0],[129.07,-15.07],[129.54,-15.03],[129.44,-14.47],[129.98,-13.53],[130.58,-13.55],[130.0,-13.09],[130.44,-12.43],[131.05,-11.99],[131.45,-12.49],[132.41,-11.96],[132.54,-11.47],[132.02,-11.58],[132.45,-10.99],[132.98,-11.41],[133.58,-12.06],[134.52,-11.96],[135.43,-12.03],[136.04,-11.93],[136.47,-12.05],[137.06,-12.48],[136.5,-13.04],[136.42,-13.59],[136.01,-13.56],[136.09,-14.07],[135.49,-14.52],[135.45,-14.96],[136.53,-15.46],[136.92,-16.03],[137.5,-16.01],[138.42,-17.06],[139.08,-17.06],[139.56,-17.44],[139.98,-17.51],[141.06,-17.47],[141.06,-16.95],[141.53,-16.43],[141.56,-16.06],[141.54,-15.07],[141.49,-14.52],[141.45,-13.42],[141.43,-13.09],[141.97,-12.41],[141.46,-12.44],[141.94,-11.98],[142.08,-11.46],[142.09,-10.99],[142.59,-10.44],[143.05,-10.93],[143.02,-12.03],[143.01,-12.55],[143.55,-13.06],[143.51,-13.49],[143.53,-13.95]],[[123.5,-10.42],[123.44,-9.92],[123.97,-9.51],[125.06,-9.02],[125.01,-8.59],[126.05,-8.49],[126.47,-8.45],[126.96,-8.51],[127.43,-8.52],[126.95,-8.54],[126.05,-9.04],[125.0,-9.41],[124.58,-9.96]],[[110.52,-7.04],[110.92,-6.59],[112.56,-6.93],[113.02,-7.46],[114.51,-7.92],[115.56,-8.59],[114.56,-9.08],[113.54,-8.56],[112.57,-8.49],[111.46,-8.51],[110.42,-8.07],[109.53,-7.47],[108.52,-7.52],[108.59,-7.91],[106.53,-7.47],[106.53,-7.02],[105.43,-6.96],[106.0,-6.03],[107.5,-5.93],[108.08,-6.53],[108.51,-6.53],[108.52,-7.03]],[[151.5,-5.42],[151.44,-5.92],[150.97,-6.01],[150.06,-6.52],[149.51,-6.59],[149.05,-5.99],[148.47,-5.45],[149.46,-5.51],[149.93,-5.52],[149.95,-5.04],[150.05,-5.54],[151.0,-5.41],[151.08,-4.96],[151.51,-5.04],[151.44,-3.92],[152.0,-4.07],[152.52,-4.45],[152.52,-4.92],[151.92,-5.49]],[[134.52,-3.04],[135.42,-3.59],[136.56,-2.43],[137.52,-1.46],[138.51,-1.42],[139.06,-2.09],[140.06,-2.58],[141.04,-2.56],[142.57,-3.49],[144.46,-4.01],[145.42,-4.57],[146.03,-4.97],[146.02,-5.52],[147.59,-5.91],[148.03,-6.47],[147.03,-6.52],[146.93,-7.46],[148.0,-8.03],[148.5,-8.93],[149.58,-9.03],[149.51,-9.53],[150.02,-9.53],[149.48,-9.93],[150.95,-10.48],[150.43,-10.44],[150.05,-10.55],[149.07,-10.58],[147.97,-10.06],[146.99,-9.45],[146.45,-9.08],[145.98,-8.05],[144.43,-7.49],[143.96,-7.97],[143.45,-7.92],[143.48,-9.07],[142.52,-9.42],[141.99,-8.92],[141.0,-9.01],[140.02,-8.41],[139.08,-8.01],[139.05,-8.5],[137.51,-8.45],[137.98,-7.46],[138.54,-7.42],[138.43,-5.96],[138.08,-5.42],[135.91,-4.43],[135.09,-4.42],[133.44,-3.41],[133.57,-3.94],[133.0,-4.05],[133.05,-3.42],[131.96,-2.99],[132.99,-2.42],[133.92,-2.46],[133.52,-2.08],[132.04,-2.09],[132.05,-1.5],[131.08,-1.58],[130.56,-1.08],[131.97,-0.51],[132.58,-0.49],[133.96,-1.05]],[[124.52,0.46],[123.42,-0.09],[122.56,0.57],[121.02,0.54],[120.01,0.08],[120.06,-0.59],[121.06,-1.58],[121.54,-1.06],[123.57,-0.49],[123.46,-1.01],[122.92,-1.07],[122.53,-1.47],[121.52,-2.02],[122.59,-2.91],[122.53,-3.47],[123.03,-4.52],[122.93,-5.46],[122.5,-5.53],[122.0,-5.43],[122.58,-4.53],[121.51,-5.03],[121.52,-4.53],[121.48,-3.93],[120.95,-3.48],[120.93,-2.44],[120.55,-3.05],[120.57,-4.08],[120.47,-5.56],[119.99,-5.45],[119.45,-5.58],[119.48,-4.55],[119.43,-3.49],[118.96,-3.47],[118.95,-2.92],[118.98,-2.07],[119.52,-1.42],[119.99,0.08],[120.0,0.49],[121.02,1.59],[121.58,0.99],[123.05,1.0],[124.01,1.05],[124.98,1.54]],[[128.52,0.46],[127.92,0.41],[128.06,-0.43],[128.52,-0.96],[128.01,-0.92],[127.56,-0.59],[127.56,0.92],[127.54,1.94],[128.07,2.01],[127.96,1.49],[128.42,1.43],[128.53,1.03]],[[104.52,-6.04],[103.92,-5.09],[102.56,-3.93],[102.02,-3.46],[101.51,-2.92],[101.06,-2.09],[100.06,-0.58],[99.54,-0.06],[99.07,1.01],[98.46,1.99],[97.42,2.43],[97.03,3.53],[96.52,3.98],[95.59,5.09],[95.53,5.53],[96.03,5.48],[97.43,5.04],[98.5,4.47],[99.0,3.57],[99.58,2.97],[100.51,1.97],[101.52,1.97],[102.48,1.57],[102.95,0.52],[103.93,0.06],[103.55,-0.55],[104.07,-1.08],[104.47,-1.06],[104.49,-1.95],[104.95,-2.58],[105.48,-2.55],[105.93,-2.99],[105.96,-4.47],[105.95,-5.92]],[[119.02,0.96],[117.92,0.91],[117.56,0.07],[117.52,-0.96],[116.51,-1.42],[116.56,-2.59],[116.06,-4.08],[116.04,-3.56],[115.07,-3.99],[114.46,-3.51],[113.92,-3.57],[113.53,-2.97],[112.02,-3.52],[111.59,-2.91],[111.03,-2.97],[110.03,-3.02],[109.93,-1.46],[109.5,-1.53],[109.0,-0.43],[109.08,0.47],[109.01,1.47],[109.52,1.97],[110.48,1.57],[110.95,2.02],[111.43,2.56],[112.05,2.95],[113.07,2.92],[113.47,3.94],[113.99,4.55],[114.45,4.92],[115.48,5.45],[115.93,6.01],[116.46,7.03],[116.95,7.08],[117.48,6.43],[117.52,6.08],[118.49,5.58],[119.0,5.49],[119.02,5.09],[118.58,4.99],[118.55,4.5],[118.01,4.05],[117.48,3.04],[118.04,2.58],[117.93,2.04]],[[126.52,7.96],[126.42,6.91],[126.06,6.57],[126.02,7.54],[125.51,7.08],[125.56,5.91],[125.56,5.42],[124.04,5.94],[124.07,7.01],[123.96,7.49],[123.42,7.93],[123.53,7.53],[123.02,7.48],[122.09,7.09],[122.53,8.03],[123.03,8.48],[123.43,8.54],[124.0,7.97],[124.5,8.57],[125.08,8.97],[125.51,8.97],[125.52,9.97],[125.98,9.57],[126.45,9.02],[126.43,8.56]],[[122.02,17.96],[121.92,18.41],[122.56,18.07],[122.02,18.04],[122.51,17.08],[122.56,16.41],[121.56,15.92],[121.54,14.94],[121.57,14.51],[122.46,13.99],[122.42,14.43],[124.03,14.03],[124.02,12.98],[124.09,12.59],[123.53,13.03],[123.03,13.48],[122.43,13.04],[122.0,13.97],[121.0,13.57],[120.58,13.97],[120.51,14.47],[121.02,14.47],[120.48,15.07],[120.45,14.52],[119.93,15.06],[120.05,15.45],[120.07,16.42],[120.47,15.94],[120.49,17.55],[120.45,18.42],[121.48,18.45]],[[109.52,17.96],[108.42,18.41],[108.56,19.57],[109.02,20.04],[110.01,20.08],[111.06,19.91],[111.06,19.42],[110.54,19.44],[110.57,18.51]],[[120.52,21.96],[119.92,22.91],[120.06,23.57],[120.52,24.54],[121.51,25.58],[122.06,24.91],[122.06,24.42],[121.04,22.94]],[[135.02,33.96],[133.92,32.91],[134.06,33.57],[133.52,33.54],[133.01,32.58],[132.56,32.91],[132.56,33.42],[133.04,33.94],[133.57,34.01],[133.96,34.49],[134.42,33.93]],[[140.52,36.46],[140.92,35.91],[140.56,35.07],[139.02,34.54],[137.01,34.58],[136.06,33.41],[135.06,33.92],[135.04,34.44],[133.57,34.51],[131.96,33.99],[130.92,33.93],[132.03,33.03],[131.52,31.48],[130.59,31.09],[130.03,31.53],[130.53,32.48],[129.93,32.54],[129.5,33.47],[130.5,33.57],[131.08,33.97],[132.01,34.47],[132.52,35.47],[134.48,35.57],[135.45,35.52],[136.43,37.56],[137.55,36.95],[139.07,37.92],[139.47,37.94],[139.99,39.55],[139.95,40.42],[140.48,40.95],[141.43,41.51],[141.96,40.03],[141.95,39.08],[140.98,37.93],[141.02,37.08]],[[144.52,43.96],[145.42,44.41],[145.56,43.57],[144.02,43.04],[143.01,42.08],[141.56,42.41],[141.06,41.42],[140.04,41.44],[140.07,42.51],[140.46,43.49],[141.42,43.43],[141.53,45.03],[142.02,45.48],[143.09,44.59],[144.03,44.03]],[[236.02,48.46],[234.42,48.91],[234.06,49.07],[233.02,49.54],[233.01,50.08],[232.06,49.91],[231.56,50.42],[231.54,50.94],[232.57,50.51],[233.46,50.49],[233.92,50.43],[234.53,50.03],[235.02,49.48],[236.09,49.09],[236.53,48.53]],[[144.52,48.96],[142.92,49.41],[142.56,48.07],[143.52,47.04],[143.51,46.08],[142.56,46.41],[142.06,45.92],[142.04,46.94],[142.07,48.01],[141.96,48.99],[141.92,49.43],[142.03,51.03],[141.52,51.98],[141.59,53.59],[142.53,54.03],[142.03,53.98],[142.43,54.54],[143.0,53.47],[143.5,52.57],[143.08,51.97],[143.51,50.47]],[[206.02,56.46],[205.42,56.91],[205.56,57.57],[206.02,58.04],[207.01,58.08],[207.56,57.91],[208.06,57.42],[207.04,56.94]],[[275.02,64.96],[274.92,63.11],[274.56,63.07],[274.02,63.54],[273.01,63.58],[273.56,63.91],[274.06,64.92],[274.04,65.44],[275.07,65.51]],[[185.5,66.58],[185.44,67.08],[187.97,66.99],[190.06,65.98],[189.01,65.41],[187.55,65.51],[187.47,64.55],[186.96,64.49],[185.93,64.48],[185.45,64.46],[184.05,64.96],[184.0,65.59],[183.08,65.54],[181.51,65.46],[180.94,65.58],[181.5,65.93],[180.02,66.05],[180.52,65.58],[179.92,65.01],[179.99,68.92],[182.53,68.06],[185.02,66.96],[185.06,66.5]],[[263.52,68.96],[262.42,68.91],[261.56,69.07],[260.02,69.54],[261.01,69.58],[262.06,69.91],[263.06,69.92],[263.54,69.44],[264.57,69.01]],[[269.52,68.46],[270.92,69.41],[272.06,68.57],[271.52,68.04],[272.51,67.08],[273.56,67.91],[274.56,68.92],[274.54,69.94],[275.07,70.01],[274.96,66.49],[273.92,66.43],[274.03,66.03],[273.02,64.98],[272.59,65.09],[271.53,64.03],[270.03,63.98],[269.43,63.54],[269.0,62.97],[268.0,63.07],[267.08,61.97],[266.01,60.97],[265.52,59.97],[265.48,59.07],[266.95,59.02],[266.93,58.06],[267.55,56.95],[269.07,57.42],[270.97,56.94],[271.99,56.55],[272.45,55.92],[273.98,55.45],[274.93,55.51],[274.96,29.53],[274.45,29.58],[273.98,29.93],[273.52,30.58],[272.49,30.58],[271.5,30.49],[271.02,30.59],[270.58,29.99],[270.55,29.5],[271.01,29.55],[270.48,29.04],[270.04,29.58],[269.93,29.04],[269.08,29.08],[268.41,29.57],[267.59,29.58],[266.94,30.09],[266.07,29.56],[265.5,29.45],[264.55,28.58],[263.46,28.51],[262.99,28.08],[262.42,27.54],[262.52,26.42],[262.54,25.91],[263.05,26.0],[262.58,24.92],[262.56,24.42],[261.97,22.99],[262.08,22.51],[262.46,21.95],[262.57,21.45],[262.93,20.46],[263.52,20.01],[263.56,19.51],[263.96,18.98],[265.06,18.52],[265.58,17.98],[266.51,18.52],[267.06,18.44],[267.98,18.57],[268.42,19.06],[268.98,19.56],[269.41,19.98],[269.42,20.53],[269.46,21.04],[270.58,21.43],[271.57,21.42],[272.48,21.49],[273.0,21.59],[273.05,20.97],[272.46,20.57],[272.57,19.5],[272.47,19.09],[271.97,18.44],[271.57,18.56],[272.03,18.58],[272.08,18.04],[271.56,17.45],[271.94,17.53],[271.54,16.94],[271.98,17.07],[271.51,16.51],[271.44,16.0],[271.0,15.93],[271.59,15.51],[271.41,16.05],[272.09,15.52],[271.97,15.94],[272.53,15.95],[273.01,16.02],[273.58,15.92],[274.0,16.04],[274.44,15.98],[274.92,16.04],[274.93,9.98],[275.07,9.5],[274.57,10.05],[274.07,9.93],[273.92,10.42],[274.57,11.02],[274.0,10.94],[274.53,10.97],[274.04,11.49],[273.5,12.05],[272.93,12.51],[272.45,13.06],[272.5,13.59],[271.94,13.58],[272.05,13.0],[271.56,13.02],[271.03,13.57],[270.42,13.56],[269.98,13.47],[269.59,14.05],[269.0,13.99],[268.57,13.93],[268.04,14.55],[266.55,15.47],[266.05,15.95],[265.48,15.99],[264.51,15.93],[263.98,15.91],[263.54,15.56],[262.44,16.04],[262.06,16.09],[261.06,16.49],[260.59,16.59],[259.0,17.05],[258.57,17.5],[258.07,18.04],[257.46,18.05],[256.51,18.43],[255.98,18.42],[255.0,19.49],[254.49,20.02],[254.43,20.58],[254.53,21.06],[254.57,21.51],[254.42,22.04],[254.51,22.56],[254.01,23.06],[253.09,23.97],[251.94,24.48],[251.55,24.99],[250.52,25.43],[250.54,25.96],[250.44,26.57],[250.01,26.5],[249.57,26.93],[249.54,27.97],[248.94,28.03],[247.98,28.47],[248.08,28.95],[247.5,29.41],[246.94,30.07],[247.05,31.01],[245.95,31.51],[244.91,32.04],[245.04,31.53],[245.02,30.92],[245.45,30.01],[246.48,29.09],[247.08,28.44],[247.02,28.04],[247.43,27.47],[248.04,27.07],[248.47,26.45],[248.56,25.52],[249.0,25.46],[249.42,24.91],[249.51,24.44],[250.09,24.43],[249.99,23.98],[250.45,23.54],[250.53,23.04],[249.92,22.97],[249.5,23.49],[248.92,23.94],[248.58,24.44],[248.06,24.56],[247.98,25.49],[247.56,26.03],[247.06,26.55],[246.53,27.07],[246.56,26.44],[246.04,26.93],[245.49,26.98],[244.95,27.58],[244.93,27.91],[245.47,27.59],[245.96,28.06],[245.94,28.52],[245.08,29.54],[244.59,29.51],[244.09,30.06],[243.55,31.07],[243.52,31.47],[243.01,32.45],[242.55,32.94],[242.01,33.51],[241.53,33.55],[241.43,34.02],[240.98,34.02],[240.53,34.52],[239.54,34.5],[239.49,34.96],[238.45,36.04],[237.54,37.45],[237.58,38.03],[237.01,38.06],[236.5,39.0],[235.96,39.94],[235.54,40.56],[236.03,40.98],[236.01,42.01],[235.58,42.98],[235.94,43.57],[236.07,45.42],[235.95,47.02],[235.55,47.52],[235.44,47.93],[235.5,48.56],[236.95,47.92],[237.51,46.94],[237.42,47.55],[237.56,47.98],[236.96,48.96],[234.97,50.01],[234.51,50.47],[232.52,51.03],[232.01,51.48],[232.02,52.52],[230.97,52.96],[230.51,53.52],[229.52,54.48],[229.51,55.09],[228.99,55.06],[227.92,55.57],[228.08,56.46],[226.41,57.0],[225.94,58.08],[225.07,58.08],[223.52,58.0],[222.06,58.53],[219.95,59.58],[218.99,59.55],[217.5,59.94],[215.96,60.01],[213.94,60.41],[212.99,61.05],[212.02,60.47],[212.04,60.0],[211.59,60.05],[210.56,59.46],[209.44,59.45],[208.49,59.0],[207.95,59.55],[208.57,60.47],[209.5,61.02],[209.54,61.44],[207.96,60.54],[207.51,60.07],[205.99,59.48],[206.47,58.95],[206.03,57.96],[204.57,57.46],[203.53,57.51],[203.52,57.07],[201.94,56.44],[201.43,55.92],[200.51,55.44],[199.56,55.41],[198.98,55.5],[197.95,54.97],[196.95,54.46],[195.08,54.49],[195.98,55.02],[197.03,55.53],[197.93,56.01],[199.54,56.05],[200.02,56.43],[201.43,56.97],[202.58,57.5],[202.57,58.49],[203.05,59.0],[202.04,58.47],[201.57,58.96],[200.91,58.54],[200.53,59.03],[200.03,58.52],[199.43,59.03],[198.41,58.44],[197.99,58.48],[197.93,59.49],[197.52,59.98],[196.04,59.95],[195.44,60.54],[194.53,60.49],[194.43,61.03],[194.04,61.44],[194.53,61.97],[195.07,62.55],[195.46,63.08],[195.91,62.94],[196.95,63.04],[197.5,63.49],[198.45,63.55],[198.93,63.95],[198.56,64.49],[199.07,65.02],[198.55,64.94],[197.47,64.48],[197.0,64.5],[196.56,64.44],[195.06,64.57],[193.42,64.41],[192.96,64.98],[192.08,65.42],[193.55,66.0],[195.43,66.48],[196.48,66.45],[195.96,65.99],[198.58,65.99],[197.58,66.42],[196.42,66.92],[195.53,67.45],[194.51,68.05],[192.97,68.45],[194.04,69.0],[195.44,68.93],[197.04,69.56],[197.07,70.0],[197.94,70.45],[198.99,70.56],[201.03,70.96],[202.05,70.99],[203.59,71.49],[205.06,70.91],[205.54,70.48],[206.0,70.95],[208.08,70.95],[207.51,70.52],[209.56,70.49],[210.56,70.5],[212.58,70.04],[214.57,70.08],[215.05,69.93],[216.43,70.02],[217.96,69.98],[218.94,69.55],[221.06,69.43],[222.5,68.98],[223.55,68.99],[224.54,69.51],[225.59,69.49],[227.09,69.48],[228.44,70.05],[229.96,70.01],[231.03,69.95],[231.42,70.09],[232.06,70.43],[232.56,70.46],[233.95,69.55],[235.55,70.06],[235.43,69.54],[236.99,69.47],[237.54,70.06],[238.47,69.94],[240.09,69.58],[242.46,69.06],[243.93,69.07],[245.05,68.95],[245.96,68.52],[244.47,68.04],[246.52,67.45],[249.02,67.91],[249.93,67.94],[250.97,67.41],[252.08,67.95],[250.96,68.48],[252.08,68.47],[252.99,68.46],[254.09,68.98],[254.43,68.53],[255.54,67.98],[256.95,67.98],[258.49,67.59],[260.06,68.02],[261.44,68.03],[261.55,68.42],[262.48,68.47],[264.01,68.03],[263.94,67.49],[264.59,67.91],[265.48,67.97],[265.98,69.07],[264.49,69.57],[263.51,69.99],[263.46,71.06],[265.03,71.95],[265.93,71.93],[267.07,71.48],[268.56,70.07],[267.45,69.42],[269.44,69.55]],[[245.52,72.46],[247.42,72.91],[249.06,72.57],[250.02,73.04],[251.01,72.58],[252.06,71.41],[252.56,71.92],[251.54,72.94],[252.57,73.01],[253.46,72.99],[254.42,72.43],[255.03,71.53],[255.52,70.98],[257.09,70.59],[259.03,70.03],[259.03,69.48],[257.43,69.54],[258.0,68.97],[257.5,69.07],[256.08,68.97],[254.01,68.97],[253.02,68.97],[250.98,69.07],[247.95,68.52],[246.43,68.56],[246.05,68.95],[245.07,69.42],[243.97,68.94],[242.49,70.05],[243.45,69.92],[244.98,69.95],[246.43,70.01],[247.46,70.53],[245.45,70.58],[243.48,70.43],[242.02,70.58],[241.49,71.08],[244.0,71.49],[242.52,71.59],[240.58,71.49],[241.55,72.5],[242.01,72.55],[244.98,73.54],[246.04,73.08]],[[274.02,72.46],[274.92,73.41],[275.06,70.07],[273.02,70.54],[271.51,70.58],[270.56,70.91],[271.56,70.92],[270.04,70.94],[270.07,72.01],[270.46,72.99],[271.42,73.43],[274.03,74.03],[273.52,72.98]],[[261.02,73.46],[262.42,73.91],[263.06,73.57],[262.02,73.04],[263.51,72.58],[263.56,71.41],[261.56,71.42],[260.54,71.44],[260.07,71.51],[257.46,72.49],[257.42,72.93],[259.53,72.53],[258.52,73.48],[259.59,74.09]],[[142.02,72.96],[139.92,73.41],[141.06,74.07],[142.02,74.04],[143.51,73.58],[143.56,72.91]],[[265.52,71.96],[264.42,71.91],[264.06,73.07],[264.02,73.54],[264.51,74.08],[265.56,73.91],[267.56,73.92],[269.54,73.94],[268.07,73.01],[266.96,72.99]],[[237.02,70.96],[236.42,71.41],[234.06,72.07],[234.52,72.04],[235.01,73.08],[236.06,73.41],[235.06,74.42],[238.54,74.44],[240.07,74.01],[242.46,73.99],[243.42,73.93],[244.53,73.53],[243.02,72.98],[241.09,72.59],[239.53,72.03],[239.53,71.48]],[[149.52,74.46],[147.92,74.91],[146.06,75.07],[146.52,75.54],[148.01,75.58],[150.56,74.91]],[[266.02,74.46],[264.42,74.41],[263.06,75.07],[263.52,75.54],[265.01,75.58],[266.06,75.41],[266.56,74.92]],[[144.52,74.96],[140.42,74.91],[139.06,74.57],[137.02,75.54],[137.51,76.08],[139.06,75.91],[141.56,75.92],[145.04,75.44]],[[262.52,76.46],[262.42,75.41],[262.06,75.07],[260.02,75.04],[259.01,75.08],[259.06,75.41],[257.56,75.42],[257.54,76.44],[258.57,76.51],[259.96,76.49],[261.42,76.43]],[[253.02,75.96],[253.92,75.91],[254.56,75.57],[253.52,75.04],[250.51,75.08],[248.06,74.41],[246.56,74.42],[246.04,74.44],[248.07,75.01],[243.46,74.99],[242.42,74.93],[243.53,76.03],[244.52,76.48],[247.59,76.09],[249.03,75.53],[251.03,75.48],[249.43,76.54],[250.5,76.97],[251.5,76.57],[252.08,75.97]],[[266.52,76.96],[268.42,76.91],[269.56,76.57],[269.02,76.04],[270.01,76.08],[271.06,75.41],[272.06,75.42],[273.54,75.44],[275.07,75.51],[274.96,74.49],[273.92,74.43],[272.03,74.53],[270.02,74.48],[267.59,75.09],[267.03,75.53],[267.03,75.98],[265.93,76.54],[264.0,76.47],[263.0,77.07],[263.58,76.97],[265.51,76.97]],[[243.52,76.96],[242.92,76.41],[242.06,76.57],[240.02,76.04],[238.51,76.08],[237.06,75.91],[239.06,76.92],[241.04,77.44],[242.57,77.51],[243.96,77.49]],[[107.02,76.46],[107.92,76.41],[111.06,76.57],[113.52,76.04],[114.01,76.08],[114.06,75.41],[113.06,74.92],[110.04,74.44],[109.57,74.01],[110.46,73.99],[111.92,73.93],[113.03,74.03],[113.52,73.48],[114.09,73.59],[115.53,74.03],[119.03,73.48],[118.93,73.04],[123.0,72.97],[123.5,73.57],[125.58,73.47],[127.01,73.47],[128.52,72.97],[128.98,72.57],[128.45,72.02],[129.43,71.06],[131.55,70.95],[132.57,71.92],[133.97,71.44],[135.49,71.55],[137.45,71.42],[137.98,71.45],[139.93,71.51],[138.96,72.53],[140.45,73.08],[149.48,71.93],[150.52,71.58],[152.99,71.08],[157.0,70.99],[159.02,71.09],[160.08,70.49],[159.55,69.5],[161.01,69.55],[162.48,69.54],[164.04,69.58],[165.93,69.54],[168.08,69.58],[169.41,68.57],[171.09,69.08],[169.94,69.59],[170.57,70.06],[173.5,69.95],[175.55,70.08],[178.46,69.51],[179.99,69.08],[179.92,65.04],[178.52,64.42],[177.54,64.41],[178.55,64.0],[179.08,63.42],[179.56,62.92],[179.47,62.49],[179.08,62.51],[177.46,62.45],[174.57,61.95],[173.43,61.46],[172.02,61.01],[170.56,60.51],[170.46,59.98],[169.06,60.52],[166.58,59.98],[166.01,60.02],[165.06,59.44],[163.48,60.07],[162.92,59.06],[161.98,58.06],[162.91,57.48],[162.92,56.03],[161.96,56.04],[161.58,55.43],[162.07,54.92],[160.48,54.49],[160.0,53.09],[158.55,52.97],[157.96,52.07],[157.07,51.0],[156.47,51.59],[155.97,52.94],[155.57,55.56],[156.03,57.08],[157.08,57.54],[157.06,57.95],[158.44,58.03],[160.04,59.44],[161.98,60.57],[163.51,61.01],[164.44,62.5],[163.5,62.43],[162.59,61.51],[159.91,60.55],[159.59,62.02],[156.47,61.44],[154.03,59.95],[155.01,59.02],[153.08,58.92],[151.5,59.04],[151.44,59.48],[149.92,59.54],[148.43,58.98],[145.57,59.5],[142.07,59.05],[139.07,56.93],[134.92,54.42],[136.57,54.52],[137.0,53.94],[138.03,53.97],[139.04,54.49],[140.0,54.05],[141.43,53.01],[141.45,52.06],[140.5,51.09],[140.44,50.08],[140.05,48.5],[138.56,47.02],[138.03,46.57],[136.92,45.06],[135.48,43.97],[135.09,43.55],[133.5,42.99],[133.07,42.93],[132.54,43.55],[131.05,42.47],[131.05,41.95],[130.48,42.49],[130.01,41.93],[129.48,41.41],[129.54,41.06],[128.94,40.54],[128.56,40.09],[128.06,39.99],[127.59,40.09],[127.5,39.55],[127.57,39.0],[128.07,39.04],[128.46,38.55],[129.01,37.43],[129.48,36.92],[129.5,35.49],[128.99,35.02],[127.93,35.08],[127.53,34.56],[126.57,34.51],[126.42,35.04],[126.51,35.56],[126.01,36.56],[127.09,36.97],[125.94,37.48],[125.55,37.99],[125.52,37.43],[125.04,37.96],[124.44,38.07],[125.01,38.5],[125.07,38.93],[125.54,39.47],[124.44,39.53],[124.48,39.97],[123.08,39.45],[122.0,38.91],[120.94,39.07],[121.55,39.51],[121.45,40.01],[121.91,40.54],[121.54,41.03],[121.02,40.42],[119.45,40.01],[118.98,39.59],[118.08,38.94],[117.52,38.54],[117.93,37.97],[119.04,38.07],[118.97,37.45],[119.56,37.02],[121.0,37.96],[121.42,37.41],[122.51,37.44],[122.59,36.93],[120.99,36.48],[120.45,36.04],[119.53,35.54],[118.92,34.97],[120.0,34.49],[120.42,33.44],[121.08,32.44],[122.06,31.56],[121.98,30.99],[121.56,30.53],[121.56,30.05],[122.03,30.07],[122.06,28.94],[121.54,27.93],[120.99,27.98],[120.45,27.08],[119.43,25.41],[118.47,24.59],[117.46,23.56],[115.94,23.02],[115.08,22.54],[114.09,22.01],[114.09,22.56],[113.05,22.07],[112.02,21.47],[111.01,21.45],[110.55,20.44],[110.01,20.51],[109.53,21.05],[109.93,21.52],[108.48,21.52],[108.03,21.52],[106.54,20.5],[105.99,19.96],[105.45,19.04],[106.54,17.95],[107.58,16.53],[108.51,16.06],[109.0,15.5],[109.46,13.44],[109.04,11.56],[108.53,10.98],[107.01,10.51],[106.58,9.48],[104.94,8.57],[105.07,8.92],[104.95,10.02],[104.55,10.52],[103.44,10.43],[103.0,11.06],[102.45,11.92],[101.51,12.44],[100.92,12.55],[101.06,13.48],[99.96,13.46],[99.97,12.51],[99.51,10.97],[99.02,10.03],[99.01,8.98],[100.02,9.02],[100.47,8.46],[100.51,7.52],[101.02,6.98],[101.51,6.59],[101.99,6.06],[102.42,6.07],[103.08,5.46],[103.41,5.0],[103.44,4.08],[103.57,3.58],[103.52,3.0],[104.06,2.53],[103.95,1.58],[103.49,1.05],[102.5,1.94],[101.46,3.01],[101.44,3.41],[100.49,4.05],[100.52,4.97],[100.04,5.5],[100.59,6.05],[100.06,6.46],[99.44,6.95],[99.49,7.5],[98.95,8.05],[98.57,8.47],[98.5,8.02],[98.04,8.44],[98.46,9.04],[98.51,10.07],[98.49,10.48],[98.97,11.45],[98.53,11.96],[98.57,12.96],[98.03,13.51],[98.02,15.07],[97.44,15.94],[96.93,16.92],[96.51,16.44],[95.56,15.41],[94.98,16.0],[94.95,75.97],[95.95,75.96],[96.58,75.99],[98.98,76.52],[101.03,76.53],[100.93,77.01],[102.04,77.55],[104.52,77.43],[105.93,77.47],[104.58,77.0],[107.07,76.99]],[[262.52,77.96],[261.92,77.91],[261.56,78.57],[261.52,79.04],[262.51,79.08],[263.06,78.91],[264.56,78.42],[264.04,77.94]],[[260.52,77.96],[258.42,77.91],[257.06,78.57],[255.02,78.54],[256.01,78.58],[254.56,78.91],[254.56,79.42],[256.54,78.94],[259.07,79.01],[259.96,78.49]],[[99.52,77.96],[101.42,78.91],[102.06,79.57],[103.02,79.54],[105.51,78.58],[105.06,78.41]],[[98.02,78.96],[94.92,78.91],[95.06,81.37],[96.02,81.54],[98.01,80.58],[100.06,79.91],[100.06,78.92]],[[274.02,79.46],[272.92,78.91],[271.06,78.57],[269.02,78.04],[267.01,78.58],[266.06,78.91],[267.06,79.42],[265.04,79.44],[264.07,79.51],[263.46,79.99],[263.92,80.43],[264.53,81.03],[265.52,80.98],[267.59,81.59],[269.03,80.53],[270.53,80.48],[271.93,80.54],[273.0,79.47]],[[275.05,76.56],[274.0,76.46],[272.42,76.48],[270.48,76.42],[270.42,77.09],[272.03,76.95],[271.49,78.09],[272.57,78.06],[274.98,77.5],[273.53,77.92],[272.01,78.46],[273.07,78.92],[274.53,79.07],[274.95,79.57],[273.57,79.41],[273.04,80.41],[275.0,80.19],[274.95,80.47],[272.56,80.47],[270.44,81.04],[269.99,81.55],[268.45,81.47],[268.55,82.0],[270.0,81.95],[270.91,82.08],[272.93,82.56],[274.48,82.58],[274.98,82.58]]]
+O7T=math.radians(38); O7K=.0675; O7KY=.098; O7Z=.75
+def o7p(lon,lat,h=0):                                      # 경도·위도·높이 → 비스듬히 세운 지도 위의 자리
+    v=(lat-30)*O7KY; return ((lon-185)*O7K,v*math.sin(O7T)-h*math.cos(O7T),O7Z+v*math.cos(O7T)+h*math.sin(O7T))
+def o7_map(t,k=1.0):
+    from mathutils import Matrix
+    nolink((.10,.16,.24)); mt=Matrix(((1,0,0,0),(0,math.sin(O7T),-math.cos(O7T),0),(0,math.cos(O7T),math.sin(O7T),O7Z),(0,0,0,1)))
+    m,n,b,A,L=nodes('o7s'); g=A('ShaderNodeTexCoord'); no=A('ShaderNodeTexNoise'); no.noise_dimensions='4D'; no.inputs['Scale'].default_value=5.5; no.inputs['Detail'].default_value=6; no.inputs['W'].default_value=t*.5; L(g.outputs['Object'],no.inputs['Vector']); bp=A('ShaderNodeBump'); bp.inputs['Strength'].default_value=.45; bp.inputs['Distance'].default_value=.10; L(no.outputs[0],bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal'])
+    n2=A('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=.55; n2.inputs['Detail'].default_value=5; L(g.outputs['Object'],n2.inputs['Vector']); r=ramp(A,L,n2.outputs[0],((.35,(.004,.075,.20)),(.65,(.010,.175,.33)))); L(r.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.18
+    me=bpy.data.meshes.new('os'); me.from_pydata([(-40,-26,0),(40,-26,0),(40,45,0),(-40,45,0)],[],[(0,1,2,3)]); ob('os',me,m=m).matrix_world=mt
+    if 'o7m' not in _s:
+        from mathutils.geometry import tessellate_polygon
+        def land(d,h0,h1):
+            V=[];F=[]
+            for P in O7L:
+                Q=[P[i] for i in range(len(P)) if P[i]!=P[i-1]]
+                if len(Q)<3: continue
+                q=np.array([((x-185)*O7K,(y-30)*O7KY) for x,y in Q]); a=((q[:,0]*np.roll(q[:,1],-1)-np.roll(q[:,0],-1)*q[:,1]).sum())
+                if a<0: q=q[::-1]
+                if d: e=np.roll(q,-1,0)-np.roll(q,1,0); e/=np.linalg.norm(e,axis=1)[:,None]+1e-9; q=q+np.c_[e[:,1],-e[:,0]]*d
+                b=len(V); n=len(q); V+=[(x,y,h1) for x,y in q]+[(x,y,h0) for x,y in q]; F+=[tuple(b+k for k in f) for f in tessellate_polygon([[Vector((x,y,0)) for x,y in q]])]; F+=[(b+k,b+n+k,b+n+(k+1)%n,b+(k+1)%n) for k in range(n)]
+            me=bpy.data.meshes.new('ld'); me.from_pydata(V,[],F); me.update(); me.use_fake_user=True; return me
+        _s['o7m']=(land(0,-.02,.15),land(.055,-.02,.016))
+    for me,mm in zip(_s['o7m'],(T_('o7l','#5d7a35','#b59a5c',.9,.8,.95,0,.9,9,fine=5),M((.10,.62,.66),.4,0,.25))): o=ob('ld',me); o.data.materials.clear(); o.data.materials.append(mm); o.matrix_world=mt
+    area((-6,-10,9),5,1150*k,(1,.96,.88),(0,0,.5)); area((6,-8,3),5,420*k,(.70,.86,1),(0,0,.5)); area((0,6,11),4,380*k,(1,.92,.8),(0,1,1)); S.collection.objects[-1].visible_glossy=False
+O7C=[[(244,15),(228,13.5),(210,13),(190,13),(170,13),(152,13.5),(136,14),(127,15.5)],[(127,15.5),(123.5,19.5),(122.6,23.5),(124.5,26.5),(128.5,29.2),(132.5,31.6),(136.5,33.0),(139.8,34.0),(143,35.8)],[(143,35.8),(152,38.3),(165,40.3),(180,41.6),(196,42.4),(212,42.8),(226,43.2),(232,43.8)],[(232,43.8),(233.6,40),(236,36),(239.4,32),(243.5,27),(247,22.5),(246.6,18.5),(244,15)]]
+_o7={}
+def o7_way(P,n=600):                                       # 길이를 고르게 나눈 길
+    k=(len(P),P[0],P[-1])
+    if k not in _o7:
+        Q=np.array(P,float); D=np.r_[0,np.cumsum(np.hypot(*(np.diff(Q,axis=0)*[1,1.3]).T))]; u=np.linspace(0,D[-1],n); W_=np.c_[np.interp(u,D,Q[:,0]),np.interp(u,D,Q[:,1])]
+        for _ in range(14): W_[1:-1]=(W_[:-2]+2*W_[1:-1]+W_[2:])/4
+        _o7[k]=W_
+    return _o7[k]
+def o7_at(W_,u): x=max(0,min(1,u))*(len(W_)-1); i=min(len(W_)-2,int(x)); return tuple(W_[i]+(W_[i+1]-W_[i])*(x-i))
+def o7_loop(): return o7_way([q for c in O7C for q in c[:-1]]+[O7C[0][0]],900)
+def o7_ball(p,r,spin=0): jball(p,r,spin,0)
+def o7_wind(P,t,m,r=.05,n=5,hd=.0):                        # 바람 : 흘러가는 화살표 줄
+    W_=o7_way(P)
+    for i in range(n):
+        ph=(t*.32+i/n)%1; a,b=max(0,ph-.10),min(1,ph+.06)
+        if b-a>.05: q=[o7p(*o7_at(W_,u),.42) for u in np.linspace(a,b,7)]; f=min(1,ph/.12,(1-ph)/.12); curve(q[:-1],r*max(.1,f),m); cyl(q[-2],q[-1],r*2.8*max(.1,f),m,.001)
+def o7_flow(t,u0=0,u1=1,al=1.0,n=46,v=.055,r=.050):        # 해류 : 시계 방향으로 이어지는 흐름
+    W_=o7_loop(); m=M((.55,.95,1),.4,0,2.2)
+    for i in range(n):
+        ph=(i/n+t*v)%1
+        if u0<=ph<=u1: b=min(1,ph+.013); curve([o7p(*o7_at(W_,q),.07) for q in np.linspace(ph,b,4)],r,m)
+    for i in range(8):
+        ph=(i/8+t*v)%1
+        if u0<=ph<=u1-.02: cyl(o7p(*o7_at(W_,ph),.09),o7p(*o7_at(W_,min(1,ph+.018)),.09),.19,M((1,.80,.10),.4,0,.9),.001)
+def o7_pet(p,s,rot,c=(.55,.85,1)):                         # 페트병
+    o=ob('pt',lathe([(.001,0),(.24,.01),(.25,.08),(.23,.30),(.25,.45),(.25,.72),(.11,.95),(.10,1.02),(.10,1.08)],clear((.86,.94,.97),.5,.12,c),24),p); o.scale=(s,)*3; o.rotation_euler=rot; q=ob('cp',lathe([(.001,0),(.125,0),(.125,.13),(.001,.13)],M(c,.4),20),(0,0,1.06),parent=o)
+def o7_day(k=1.0): w8_sky(.15,k); w8_puffs('e',[((-9,46,6.0),(5,2,1.6)),((8,50,7.5),(6,2,2.0)),((1,56,5.2),(5,2,1.2))],420,w8_cm(),.35,1.1)
+def ocean7(t):
+    if t<s0(2)-.2:                                       # 태평양 지도 : 일본 앞바다에 띄운 공
+        T1=.80; R_=.46; o7_map(t); J=(146,33.5); p0=o7p(*J,R_*.72); q=opening(t,(-2.35,-6,2.05),.0128,p0,T1,R_)
+        if q: jball(q[0],q[1],q[2],0)
+        else: h=abs(math.sin((t-T1)*6))*.30*math.exp(-3*(t-T1)); jball((p0[0],p0[1],p0[2]+h+.03*math.sin(t*3)),R_,0,0)
+        for i in range(3):
+            u=(t-T1-.16*i)/1.0
+            if 0<u<1: curve([tuple(np.array(o7p(*J,.03))+np.array(((.4+1.1*u)*math.cos(a),(.4+1.1*u)*math.sin(a)*math.sin(O7T),(.4+1.1*u)*math.sin(a)*math.cos(O7T)))) for a in np.linspace(0,6.2832,44)[:-1]],.03*(1-u)+.003,M((.7,.97,1),.4,0,1.6),True)
+        k_=pop(t,1.0)
+        if k_: tag('일본',(-3.35,-2.4,2.30),84,'#ffffff',min(1,k_),max(.05,k_))
+        W_=o7_way(O7C[2]); g=ease(t,1.75,3.0)
+        for i in range(22):
+            u=.10+.90*i/21
+            if u<=.10+.92*g: x=o7p(*o7_at(W_,u),.12); ball((x[0],x[1],x[2]-.35+.75*math.sin(u*3.14)),.075,M((1,.80,.08),.4,0,1.6))
+        k_=pop(t,2.75)
+        if k_: tag('북아메리카',(3.15,-2.4,2.45),84,'#ffffff',min(1,k_),max(.05,k_))
+        k_=pop(t,s0(1)+1.15)
+        if k_: tag('누가 옮겼지?',(0,-2.4,-.55),124,'#ffd60a',min(1,k_),max(.05,k_))
+        u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.6),(0,0,.1),52,1.2)
+    elif t<s0(3)-.3:                                     # 바람이 수면을 민다
+        a=s0(2); w=t-a+.2; o7_day(); zs,zb=.35,-3.9; wv=sea(zs,zb,t,amp=1.5); v=ease(t,a+.9,a+2.6); x=-3.0+.95*max(0,w-1.0)*v; x=min(x,2.9); z=float(wv(np.array(x),np.array(-.9)))+.28; jball((x,-.9,z),.66,.10*math.sin(t*2.2)+x*.25,0); m=M('#ffffff',.5,0,1.5); g=ease(t,a+.05,a+.6); rg=random.Random(6)
+        for i in range(15):                                # 바람 줄기
+            y,zz=rg.uniform(-1,2.5),rg.uniform(1.0,4.3); ph=(t*(.42+.12*rg.random())+rg.random())%1; X=-8+16*ph; Q=[(X+1.9*s_,y,zz+.13*math.sin((X+1.9*s_)*1.3+i)) for s_ in np.linspace(0,1,12)]; curve(Q,.026*g+.001,m)
+        g2=ease(t,a+3.7,a+4.5)
+        if g2>.03:
+            for i in range(3):
+                for j in range(4): X=((-6+3.2*j+1.5*(i%2)+t*(1.7-.45*i)+7)%13)-6.8; L_=(1.35-.35*i)*g2; arrow((X,-2.0,-.30-.72*i),(X+L_,-2.0,-.30-.72*i),M((.35,.90,1),.4,0,round(1.6-.4*i,1)),.085)
+        k_=pop(t,a+.35)
+        if k_: tag('바람',(0,-2.4,3.75),124,'#ffffff',min(1,k_),max(.05,k_))
+        k_=pop(t,a+4.55)
+        if k_: tag('해류',(0,-3.2,-2.50),130,'#8fe0ff',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/6),-17.2,.75),(0,0,.15),52,.9)
+    elif t<s0(4)-.3:                                     # 무역풍과 편서풍
+        a=s0(3); w=t-a+.3; o7_map(t); WH=M('#ffffff',.4,0,1.6); YL=M((1,.80,.10),.4,0,1.3); W0=o7_way([(104,0),(268,0)],60)
+        for i in range(30): ball(o7p(106+5.6*i,0,.10),.035,M('#ff8a5c',.4,0,1.5))
+        tag('적도',o7p(253,-4.2,.3),58,'#ffb08a',1)
+        if t>a+.05: [o7_wind([(238,y),(190,y-1),(136,y+1)],t+.17*i,YL,.075) for i,y in enumerate((9,16,23))]
+        if t>a+2.25: [o7_wind([(146,y),(190,y+2),(228,y+1)],t+.21*i,WH,.075) for i,y in enumerate((36,42,48))]
+        k_=pop(t,a+1.0)
+        if k_: tag('무역풍',o7p(185,-9,.3),104,'#ffd60a',min(1,k_),max(.05,k_))
+        k_=pop(t,a+2.75)
+        if k_: tag('편서풍',(0,-2.4,3.45),104,'#ffffff',min(1,k_),max(.05,k_))
+        o7_ball(o7p(149,30.5,.33),.40); cam((-.3+.6*sm(w/5),-17.2,.6),(0,0,.1),52,1.2)
+    elif t<s0(5)-.3:                                     # 육지에 막혀 방향이 바뀌고, 시계 방향으로 돈다
+        a=s0(4); w=t-a+.3; o7_map(t); g=ease(t,a-.1,a+3.6); o7_flow(t,0,g)
+        for (lo,la),T0 in(((124.5,20),a+1.1),((235.5,41),a+2.3)):
+            u=(t-T0)/.8
+            if 0<u<1: c=np.array(o7p(lo,la,.12)); curve([tuple(c+np.array(((.3+.8*u)*math.cos(b),0,(.3+.8*u)*math.sin(b)))) for b in np.linspace(0,6.2832,40)[:-1]],.05*(1-u)+.004,M((1,.35,.15),.4,0,3),True)
+        k_=pop(t,a+1.15); al=1-ease(t,a+2.75,a+2.9)
+        if k_ and al>0: tag('육지를 만나면 꺾여!',(0,-2.4,.72),88,'#ffb08a',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+4.35)
+        if k_:
+            tag('시계 방향',(.45,-2.4,.62),108,'#ffd60a',min(1,k_),max(.05,k_))
+        o7_ball(o7p(149,30.5,.33),.40); cam((-.3+.6*sm(w/6.5),-17.2,.6),(0,0,.1),52,1.2)
+    elif t<s0(6)-.3:                                     # 해류를 타고 태평양을 건넌다
+        a=s0(5); w=t-a+.3; o7_map(t); o7_flow(t); W_=o7_way(O7C[2]); u=sm((t-a-.05)/2.0)*.97; q=o7p(*o7_at(W_,u),.33); f=lambda s:o7p(*o7_at(W_,s),.12); u_=max(.012,u)
+        if u>.03: curve([f(s) for s in np.linspace(0,u,30)],.10,M((1,.20,.02),.4,0,.9))
+        jball((q[0],q[1]-.05,q[2]+.03*math.sin(t*5)),.46,u*9,0); k_=pop(t,a+1.95)
+        if k_: tag('건넜다!',(1.2,-2.4,3.55),124,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.3+.6*sm(w/3),-17.2,.6),(0,0,.1),52,1.2)
+    else:                                                # 예고 : 한곳에 모이는 바다 쓰레기
+        u=t-s0(6)+.3; o7_day(.9); zs,zb=.35,-3.9; wv=sea(zs,zb,t,amp=1.5); g=ease(u,.0,2.2); rg=random.Random(3); CC_=((.55,.85,1),(1,.45,.35),(.45,.85,.45),(1,.82,.30))
+        for i in range(17):
+            x1=rg.uniform(-2.5,2.5); y=rg.uniform(-1.9,2.4); x=x1+(1-g)*(7 if i%2 else -7)*rg.uniform(.7,1.3); z=float(wv(np.array(x),np.array(y)))
+            if i%4==3: ob('bg',lathe([(.001,-.25),(.28,-.16),(.34,.10),(.20,.30),(.10,.36),(.24,.55)],clear((.96,.97,1),.55,.30,(.95,.97,1)),26),(x,y,z)).rotation_euler=(.4*math.sin(t+i),.5,i)
+            else: o7_pet((x,y,z+.05),1.55,(1.45+.12*math.sin(t*1.7+i),.10*math.cos(t*1.3+i),i*1.7),CC_[i%4])
+        x=0; jball((-3.3+1.2*g,-1.9,float(wv(np.array(-2.1),np.array(-1.9)))+.30),.62,.1*math.sin(t*2),0); k_=pop(u,1.75)
+        if k_: tag('왜 모일까?',(0,-2.4,3.35),128,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(u/3),-16.4,5.2),(0,0,.10),52,.9)
+SC['ocean7']=dict(f=ocean7)
+# ================= 유전 9 분리의 법칙 : 완두가 자라는 아침 온실 =================
+PY,PG=(.88,.60,.016),(.085,.40,.022)
+def g9_house(t,zf=-3.1,k=1.0):                             # 유리온실, 완두 덩굴, 나무 탁자
+    nolink((.10,.13,.085))
+    def f(A,L):
+        r=ramp(A,L,zfac(A,L,-8,14),((0,(.10*k,.20*k,.07*k)),(.42,(.42*k,.55*k,.24*k)),(.75,(.80*k,.80*k,.50*k)),(1,(.55*k,.72*k,.78*k)))); e=A('ShaderNodeEmission'); e.inputs[1].default_value=.36; L(r.outputs[0],e.inputs[0]); return e.outputs[0]
+    quad([(-60,34,-30),(60,34,-30),(60,34,50),(-60,34,50)],emi(('g9s',k),f)); F=M('#e8e6da',.5)
+    for x in np.linspace(-13.5,13.5,10): cyl((x,17,-6),(x,17,10.5),.16,F,n=10); cyl((x,17,10.5),(x*.4,17,16),.16,F,n=10)
+    for z in(1.5,6.0,10.5): cyl((-20,17,z),(20,17,z),.13,F,n=10)
+    if 'g9v' not in _s:
+        rg=np.random.default_rng(3); P=[];D=[];S__=[];C=[]
+        for i in range(15):
+            x=-10.5+1.5*i+rg.uniform(-.3,.3); y=rg.uniform(7,11); h=rg.uniform(7,11.5); q=[(x+.45*math.sin(z*1.1+i),y+.3*math.cos(z*.9+i),zf-1+z) for z in np.linspace(0,h,26)]; C.append(q)
+            for p in q:
+                for _ in range(9): P.append(np.array(p)+rg.normal(size=3)*.42); D.append(rg.normal(size=3)+[0,-.4,.1]); S__.append(rg.uniform(.55,1.15))
+        _s['g9v']=(P,D,S__,C)
+    P,D,S__,C=_s['g9v']; leaves(P,D,S__,T_('g9l','#2f7a22','#7fbf45',2,.45,.7,0,.2)); [curve(q,.05,M('#5a9a35',.6)) for q in C]; rg=random.Random(5)
+    for i in range(26): q=C[i%15][5+(i*7)%19]; [ball((q[0]+.4*math.cos(b)+rg.uniform(-.2,.2),q[1]-.7,q[2]+.13*math.sin(b)),.20,M('#f3e8ff',.6,0,.15),(1,.5,1)) for b in(0,2.1,4.2)]
+    box((26,5.4,.6),(0,1.0,zf-.3),T_('g9t','#8a5e34','#c89a62',1.5,.4,.65,0,.25,8,None,(.35,3,3)),.07)
+    for i in range(7): box((3.6,.35,9),(-11+3.7*i,-1.75,zf-5.1),T_('g9t2','#6a4424','#a87a48',1.5,.5,.75,0,.25,8,None,(3,3,.35)),.06)
+    area((-6,-9,8),5,560*k,(1,.96,.86),(0,0,-.5)); area((6,-7,4),4,230*k,(.86,1,.80),(0,0,-.5)); area((3,6,10),4,420*k,(1,.90,.62),(0,0,-2)); S.collection.objects[-1].visible_glossy=False
+def g9_mat(g): 
+    g=round(g*20)/20; c=tuple(round(lerp(a,b,g),3) for a,b in zip(PY,PG)); m=mat('pea%.2f'%g,c,.34,0,c,.10); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Coat Weight'].default_value=.35; return m
+def g9_pea(p,r,g=0,wr=0,rot=0):                            # 완두씨 (g 0 노랑 1 초록, wr 주름)
+    if wr:
+        me=sph(1,g9_mat(g)); V=np.array([v.co for v in me.vertices]); rg=np.random.default_rng(2); d=np.zeros(len(V))
+        for _ in range(16): n=rg.normal(size=3); n/=np.linalg.norm(n); d-=.17*np.exp(-((V@n-rg.uniform(.35,.9))/.10)**2)
+        me.vertices.foreach_set('co',(V*(1.02+d)[:,None]*r).astype(np.float32).ravel()); me.update(); o=ob('wp',me,p)
+    else: o=ob('pe',sph(r,g9_mat(g)),p)
+    ball((p[0]+.30*r,p[1]-.80*r,p[2]-.52*r),r*.11,M('#4a3a18',.7),(1.5,.6,.8)); return o
+def g9_film(c,o_,k):                                       # 번쩍임 없이 속이 잘 보이는 막
+    def f(A,L):
+        e=A('ShaderNodeEmission'); e.inputs[0].default_value=(*c,1); e.inputs[1].default_value=.8; lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.40; mx=A('ShaderNodeMixShader'); L(_mapr(A,L,lw.outputs['Facing'],.10,.95,o_,k),mx.inputs[0]); L(A('ShaderNodeBsdfTransparent').outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); return mx.outputs[0]
+    return emi(('g9f',c,round(o_,2),round(k,2)),f)
+def g9_glass(p,r,c=PY,k=1.0,o_=.10):                       # 속이 보이는 완두 · 세포
+    o=ob('gp',sph(r,g9_film(c,o_,.85*k)),p); o.visible_shadow=False; return o
+def g9_gene(p,r,g,t=0,j=0,al=1):                           # 유전자 : 노랑 Y, 초록 y. j : PARKTICLE 이 맡은 y
+    c=PG if g else PY
+    if not j: ball(p,r,mat('gY',c,.22,0,c,.55)); text('Y',r*1.35,(p[0],p[1]-r*.98,p[2]),M('#ffffff',.5,0,1.3),r*.05); return
+    u=round(j*20)/20; q_=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.06,.52,.05))); e=bpy.data.objects.new('jg',None); S.collection.objects.link(e); e.location=p; ob('jb',sph(r,mat('gj%.2f'%u,q_,.22,0,q_,.38)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.034,M((1,.62,.25),.4,0,4.6),True,q); engrave(e,r*1.05,onball(r))
+def g9_chr(x,z,h,g,t,s=1.0,y=0,j=1):                       # 염색체 한 가닥과 그 위의 유전자
+    c=M((.20,.07,.62) if g else (.50,.09,.55),.35,0,.12); w=.05*math.sin(t*2+x); P=[(x+w*math.sin(u*3),y,z-h/2+h*u) for u in np.linspace(0,1,14)]; curve(P,.20*s,c); ball(P[0],.20*s,c); ball(P[-1],.20*s,c); g9_gene((x,y-.12*s,z+h*.16),.44*s,g,t,j if g else 0)
+def g9_pod(x,z,t,G,op=1.0,r=.50):                          # 벌어진 꼬투리와 씨
+    n=len(G); L_=n*r*.98+.55; m=T_('g9p','#3f8a2a','#8fcf55',2.4,.4,.6,0,.25)
+    for sd in(1,-1):
+        V=[];F=[]; K=26;Q=9
+        for i in range(K):
+            u=i/(K-1)*2-1; w=(1-abs(u)**2.6)**.6 if abs(u)<1 else 0
+            for j_ in range(Q): a=j_/(Q-1)*1.75; V.append((x+u*L_,.10+.70*w*math.cos(a)*.75,z+sd*(.86*w*math.sin(a)*(.55+.45*op))-.02))
+        F=[(i*Q+j_,i*Q+j_+1,(i+1)*Q+j_+1,(i+1)*Q+j_) for i in range(K-1) for j_ in range(Q-1)]; me=bpy.data.meshes.new('pd'); me.from_pydata(V,[],F); me.shade_smooth(); ob('pd',me,m=m)
+    curve([(x-L_,.1,z),(x-L_-.35,.1,z+.12),(x-L_-.60,.1,z+.42)],.09,m); [g9_pea((x+(i-(n-1)/2)*r*1.93,-.10,z),r*op,g) for i,g in enumerate(G)]
+def gene9(t):
+    zf=-3.1
+    if t<s0(2)-.2:                                       # 노란 부모, 초록 자손
+        T1=.80; R_=.52; g9_house(t,zf); a1=s0(1)-.05; hd=ease(t,a1+.6,a1+1.2); PL,PR=(-1.55,0,1.15),(1.55,0,1.15); b=.05*math.sin(t*2.2)
+        for i,p in enumerate((PL,PR)):
+            p=(p[0],p[1],p[2]+b*(1 if i else -1))
+            if i==0 and hd>.02: g9_glass(p,1.08,PY,1,lerp(.75,.16,hd))
+            else: g9_pea(p,1.08,0)
+        text('×',1.0,(0,-.4,1.15),M('#ffffff',.5,0,1.0),.06); op=pop(t,1.30)
+        if op>.05: g9_pod(.35,-1.75,t,(0,0,1,0),min(1,op),.60)
+        p0=(-3.55,-1.0,zf+R_); q=opening(t,(-2.35,-6,2.05),.0128,p0,T1,R_)
+        if q: jball(q[0],q[1],q[2],0)
+        else:
+            h=abs(math.sin((t-T1)*6))*.30*math.exp(-3*(t-T1)); u=ease(t,a1,a1+.4); v=ease(t,a1+.1,a1+.95); g9_gene((lerp(p0[0],PL[0],v),lerp(p0[1],-.35,v),lerp(p0[2]+h,PL[2]-b,v)+1.0*math.sin(v*math.pi)),lerp(R_,.50,v),1,t,max(.001,u))
+        k_=pop(t,.95)
+        if k_: tag('부모',(0,-2.4,2.75),84,'#ffffff',min(1,k_),max(.05,k_))
+        k_=pop(t,1.55)
+        if k_: tag('자손',(3.35,-2.4,-1.70),84,'#ffffff',min(1,k_),max(.05,k_))
+        k_=pop(t,a1+1.05)
+        if k_: tag('여기 숨었나?',(0,-2.4,-.42),104,'#ffd60a',min(1,k_),max(.05,k_))
+        u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.45),(0,0,-.15),52,.7)
+    elif t<s0(4)-.3:                                     # 유전자 한 쌍, 우성과 숨은 유전자
+        a=s0(2); b=s0(3); w=t-a+.2; g9_house(t,zf,.92); c=(0,.4,.95); o=ease(t,b+1.35,b+1.75)*(1-ease(t,b+3.35,b+3.8)); r=2.35*(1+.0*w)
+        if o>.97: g9_pea(c,r,0)
+        else: g9_glass(c,r,PY,1,lerp(.10,.92,o)); g9_chr(-.85,.95,3.0,0,t,1.12,-.3); g9_chr(.85,.95,3.0,1,t,1.12,-.3)
+        if t<b-.1:
+            k_=pop(t,a+.9); al=1-ease(t,a+1.95,a+2.1)
+            if k_ and al>0: tag('유전자 한 쌍',(0,-2.8,4.0),104,'#ffd60a',min(1,k_)*al,max(.05,k_))
+            k_=pop(t,a+2.2)
+            if k_: tag('Y 노란색',(-2.45,-2.8,-1.72),88,'#ffd60a',min(1,k_),max(.05,k_))
+            k_=pop(t,a+3.45)
+            if k_: tag('y 초록색',(2.45,-2.8,-1.72),88,'#8ff06a',min(1,k_),max(.05,k_))
+        k_=pop(t,b+1.55); al=1-ease(t,b+3.2,b+3.35)
+        if k_ and al>0: tag('우성 : 노란색',(0,-2.8,4.0),112,'#ffd60a',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,b+3.7)
+        if k_: tag('숨은 유전자',(0,-2.8,4.0),112,'#8ff06a',min(1,k_),max(.05,k_)); LEAD.append(((.95,-2.4,3.55),(1.0,-1.0,1.95),'#8ff06a',min(1,k_)))
+        cam((-.4+.8*sm(w/10),-17.2,.5),(0,0,.0),52,.28)
+    elif t<s0(5)-.3:                                     # 생식세포로 하나씩 나뉜다
+        a=s0(4); w=t-a+.3; g9_house(t,zf,.80); u=ease(t,a+1.0,a+2.4); d=lerp(.80,2.30,u); r=lerp(2.25,1.62,u); z=1.05; V=[]
+        CB=(.16,.60,.95)
+        if u<.02: g9_glass((0,.4,z),r,CB,1,.10)
+        elif u<.98:                                       # 하나였던 세포가 잘록해지며 둘로
+            for i in range(40):
+                q=i/39*2-1; X=q*(d*u*1.0+r); e_=lambda x0:max(0,1-((X-x0)/r)**2)**.5*r; h=max(e_(-d*u),e_(d*u)); V+=[(X,.4+h*math.cos(b),z+h*math.sin(b)) for b in np.linspace(0,6.2832,33)[:-1]]
+            me=bpy.data.meshes.new('sp'); me.from_pydata(V,[],[(i*32+j,i*32+(j+1)%32,(i+1)*32+(j+1)%32,(i+1)*32+j) for i in range(39) for j in range(32)]); me.shade_smooth(); ob('sp',me,m=g9_film(CB,.10,.85)).visible_shadow=False
+        else: [g9_glass((s_*d,.4,z),r,CB,1,.10) for s_ in(-1,1)]
+        g9_chr(-d,z,2.1,0,t,.95,-.3); g9_chr(d,z,2.1,1,t,.95,-.3)
+        k_=pop(t,a+2.2)
+        if k_: [tag('생식세포',(s_*2.30,-2.4,-1.15),84,'#9fe6ff',min(1,k_),max(.05,k_)) for s_ in(-1,1)]
+        k_=pop(t,a+3.0)
+        if k_: tag('분리의 법칙',(0,-2.8,3.95),124,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(w/5),-17.2,.5),(0,0,.0),52,.28)
+    elif t<s0(6)-.3:                                     # y 끼리 만나면 초록, 많이 세면 약 3 : 1
+        a=s0(5); w=t-a+.3; g9_house(t,zf,.88); b=a+3.05
+        if t<b:
+            v=ease(t,a+.35,a+1.3); d=lerp(2.45,.62,v); z=1.05; g=ease(t,a+1.45,a+1.95)
+            if g<.05: [g9_glass((s_*lerp(2.45,.45,v),.4,z),lerp(1.50,1.85,v),(.16,.60,.95),1,.10) for s_ in(-1,1)]
+            else: g9_glass((0,.4,z),2.15,PG,1,lerp(.12,.62,g))
+            for s_ in(-1,1): g9_chr(s_*d,z,2.0,1,t,.92,-.3 if g<.6 else -.3,1) if s_>0 else (curve([(-d,-.3,z-1+2*i/9) for i in range(10)],.185,M((.20,.07,.62),.35,0,.12)),ball((-d,-.42,z+.32),.40,mat('gy2',(.06,.52,.05),.22,0,(.06,.52,.05),.38)),text('y',.55,(-d,-.83,z+.36),M('#ffffff',.5,0,1.3),.02))
+            k_=pop(t,a+1.85)
+            if k_: tag('초록 완두!',(0,-2.8,3.95),124,'#8ff06a',min(1,k_),max(.05,k_))
+        else:
+            n=0; rg=random.Random(11); GR=[1]*9+[0]*27; rg.shuffle(GR); box((8.0,.5,5.5),(0,1.35,.80),T_('g9t','#8a5e34','#c89a62',1.5,.4,.65,0,.25),.12)
+            [box(s_,p,T_('g9t2','#6a4424','#a87a48',1.5,.5,.75,0,.25),.08) for s_,p in(((8.3,1.3,.24),(0,.75,3.62)),((8.3,1.3,.24),(0,.75,-2.02)),((.24,1.3,5.8),(-4.1,.75,.8)),((.24,1.3,5.8),(4.1,.75,.8)))]; J=GR.index(1)
+            for i,g in enumerate(GR):
+                k_=pop(t,b+.05+.028*i)
+                if k_>.05: x,z=-3.30+(i%8)*.943 if i<32 else -1.41+(i-32)*.943,2.98-(i//8)*1.08; g9_pea((x,.55,z),.43*min(1.1,k_),g)
+            lit=ease(t,b+1.0,b+1.3)
+            k_=pop(t,b+2.45)
+            if k_: tag('노란색 : 초록색',(0,-2.8,4.60),76,'#ffffff',min(1,k_),max(.05,k_))
+            k_=pop(t,b+2.65)
+            if k_: tag('약 3 : 1',(0,-2.8,-2.45),124,'#ffd60a',min(1,k_),max(.05,k_))
+            R_=.42; X=roll(-6,-3.45,t,b+.3,b+1.5,R_); jball((X[0],-1.2,zf+R_),R_,X[1],0)
+        cam((-.35+.7*sm(w/7.2),-17.2,.5),(0,0,.0),52,.28 if t<b else .7)
+    else:                                                # 예고 : 색과 모양이 함께
+        u=t-s0(6)+.3; g9_house(t,zf); b=.05*math.sin(t*2)
+        g9_pea((-1.95,0,.95+b),1.35,0); g9_pea((1.95,0,.95-b),1.35,1,1); X=roll(-6.4,-.0,u,.05,1.5,.55); jball((X[0],-1.9,zf+.55),.55,X[1],0)
+        for s_,x,T0 in(('둥글다',-1.95,1.0),('주름지다',1.95,1.25)):
+            k_=pop(u,T0)
+            if k_: tag(s_,(x,-2.4,-.95),88,'#ffffff',min(1,k_),max(.05,k_))
+        k_=pop(u,2.35)
+        if k_: tag('함께 유전되면?',(0,-2.4,3.75),108,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(u/3.6),-17.2,.45),(0,0,.0),52,.7)
+SC['gene9']=dict(f=gene9)
+# ================= 자극 8 무조건반사 : 저녁 부엌 → 몸속 신경의 길 =================
+def n8_hand(x,z,y=-.5,cur=0,s=1.0,mir=1):                  # 옆에서 본 손 (손가락이 -x 쪽을 향한다). cur : 오므림
+    K=M('#e8b48e',.55); e=bpy.data.objects.new('hd',None); S.collection.objects.link(e); e.location=(x,y,z); e.scale=(s*mir,s,s); B=lambda p,r,sc=(1,1,1):setattr(ball(p,r,K,sc),'parent',e); C_=lambda P,r:setattr(curve(P,r,K) or S.collection.objects[-1],'parent',e)
+    meta_=[(1.55,0,.0,.62,.34,.52),(1.10,0,.02,.40,.32,.50)]
+    B((1.35,0,0),.62,(1.15,.55,.86))
+    for i,(dy,L) in enumerate(((-.24,1.15),(-.08,1.32),(.09,1.24),(.25,.98))):
+        q=.10*i; P=[(.95,dy,.10-q*.3),(.45,dy,.14-q*.3+.10*cur),(.45-L*.42*(1-.4*cur),dy,.10-q*.3-.10*cur),(.45-L*.80*(1-.55*cur),dy,-.02-q*.3-.55*cur)]; P=[(a,b,c+.0) for a,b,c in P]; o=curve(P,.135-.008*i,K); o=S.collection.objects[-1]; o.parent=e
+    curve([(1.45,-.28,-.30),(1.00,-.36,-.55),(.62,-.34,-.62+.2*cur)],.15,K); S.collection.objects[-1].parent=e
+    cy=cyl((1.7,0,.0),(2.7,0,.05),.40,K,.42); cy.parent=e; cy=cyl((2.45,0,.04),(9,0,.35),.62,T_('n8sl','#23508a','#3d74b8',6,.75,.95,0,.35),.95); cy.parent=e; return e
+def n8_kitchen(t,zf=-3.0,k=1.0):
+    nolink((.03,.02,.015)); box((30,.4,30),(0,6.5,6),M('#c9b89c',.8),.02); rg=random.Random(4)
+    for j in range(9):
+        for i in range(17): box((1.62,.14,1.12),(-13.9+i*1.72+(j%2)*.86,6.25,zf+.9+j*1.20),T_('n8b%d'%rg.randrange(3),*(('#2d6a72','#3f8a90'),('#357a80','#4b9a9c'),('#2a5f6a','#3a7f88'))[rg.randrange(3)],2,.10,.25,0,.05),.05)
+    box((28,5.6,.55),(0,2.4,zf-.27),T_('n8c','#3a3d42','#6a6e74',3.0,.12,.30,.1,.05),.06); [box((4.0,.35,8.5),(-12.4+4.14*i,-.1,zf-4.8),T_('n8w','#5a3218','#8a5630',1.4,.4,.65,0,.2,8,None,(3,3,.4)),.08) for i in range(7)]; [cyl((-12.4+4.14*i-1.0,-.42,zf-1.5),(-12.4+4.14*i+1.0,-.42,zf-1.5),.07,BRASS) for i in range(7)]
+    curve([(-9,5.9,5.0),(9,5.9,5.0)],.07,STEEL)
+    for i,(x,r) in enumerate(((-4.2,.8),(-1.9,.62),(3.0,.75),(5.0,.6))): cyl((x,5.7,5.0),(x,5.7,3.9),.05,STEEL); ball((x,5.6,3.9-r*.8),r,M('#c8743a',.25,1) if i%2 else STEEL,(1,.35,1))
+    area((-6,-9,8),5,700*k,(1,.90,.76),(0,0,-.5)); area((6,-7,5),4,380*k,(.78,.88,1),(0,0,-.5)); area((0,3,9),4,420*k,(1,.76,.48),(0,3,-2))
+def n8_pot(x,z,t,s=1.0,hot=1.0):                           # 뜨거운 냄비
+    m=T_('n8p','#8f1d16','#c23a26',2,.15,.28,.2,.03); ob('po',lathe([(.001,.02),(1.35*s,.02),(1.55*s,.16*s),(1.60*s,1.75*s),(1.68*s,1.82*s)],m,60),(x,.4,z)); ob('ld',lathe([(1.66*s,1.82*s),(1.60*s,1.98*s),(.9*s,2.28*s),(.001,2.38*s)],m,60),(x,.4,z)); ball((x,.4,z+2.56*s),.22*s,M('#20242a',.4)); curve([(x+1.62*s*math.cos(a),.4+1.62*s*math.sin(a),z+.10*s) for a in np.linspace(0,6.2832,60)[:-1]],.05*s,M((1,.22,.04),.4,0,3*hot),True)
+    for i in range(16): a=i*.3927; [ball((x+1.35*s*math.cos(a),.4+1.35*s*math.sin(a),z-.10*s),.10*s,M((.08,.35,1),.4,0,4),(.7,.7,1.8))]
+    def st_(A,L):
+        uv=A('ShaderNodeUVMap'); mp=A('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.6,1.1,1); mp.inputs['Location'].default_value=(0,-t*.55,t*.12); L(uv.outputs[0],mp.inputs[0]); n=_nz(A,L,mp.outputs[0],2.0,5,.6); s_=A('ShaderNodeSeparateXYZ'); L(uv.outputs[0],s_.inputs[0]); r1=ramp(A,L,n,((.46,(0,0,0)),(.72,(1,1,1)))); r2=ramp(A,L,s_.outputs[0],((0,(0,0,0)),(.5,(1,1,1)),(1,(0,0,0)))); r3=ramp(A,L,s_.outputs[1],((0,(1,1,1)),(1,(0,0,0)))); q=A('ShaderNodeMath'); q.operation='MULTIPLY'; L(r1.outputs[0],q.inputs[0]); L(r2.outputs[0],q.inputs[1]); p=A('ShaderNodeMath'); p.operation='MULTIPLY'; L(q.outputs[0],p.inputs[0]); L(r3.outputs[0],p.inputs[1]); g=A('ShaderNodeMath'); g.operation='MULTIPLY'; g.inputs[1].default_value=.42; L(p.outputs[0],g.inputs[0]); e=A('ShaderNodeEmission'); mx=A('ShaderNodeMixShader'); L(g.outputs[0],mx.inputs[0]); L(A('ShaderNodeBsdfTransparent').outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); return mx.outputs[0]
+    quad([(x-1.7*s,.2,z+2.2*s),(x+1.7*s,.2,z+2.2*s),(x+2.1*s,.2,z+5.6*s),(x-2.1*s,.2,z+5.6*s)],emi('n8st',st_))
+def n8_sig(p,r,t,u=1):                                     # PARKTICLE 의 역할 : 신경을 달리는 신호
+    for i in range(3): halo((p[0],p[1]+.05,p[2]),r*(1.7+.5*i),(1,.42,.06),.20*u,'n8h%d'%i) if i==1 else None
+    jball(p,r,0,0)
+N8B=[(1.35,0,3.15,.98,.85,1.12),(1.42,0,1.95,.45,.45,.7),(1.45,0,.75,1.55,.8,.85),(1.45,0,-.6,1.38,.8,1.2),(1.45,0,-2.1,1.30,.8,1.3),(1.45,0,-3.6,1.38,.8,1.3),(1.45,0,-5.2,1.42,.8,1.5),(1.45,0,-7,1.4,.8,1.5)]+[(.35-.52*i,0,.72-.12*i,.52,.50,.48-.012*i) for i in range(8)]+[(2.75+.10*i,0,.45-.72*i,.46,.5,.62) for i in range(7)]+[(-3.75,0,-.22,.42,.34,.34)]+[(-4.10-.18*(j%3),0,-.08-.13*j,.36,.2,.105) for j in range(4)]+[(-3.70,-.1,-.62,.13,.15,.34)]
+N8C=(1.45,.55)                                             # 척수에서 팔 신경이 만나는 곳
+N8S=[(-4.35,-.28),(-3.2,-.42),(-1.8,-.10),(-.4,.12),(.6,.32),(1.45,.55)]; N8U=[(1.45,.55),(1.44,1.4),(1.40,2.3),(1.30,3.05)]; N8D=[(1.30,3.05),(1.62,2.3),(1.66,1.4),(1.62,.72)]; N8M=[(1.45,.80),(.6,.84),(-.4,.66),(-1.5,.42),(-2.3,.22)]
+def n8_at(P,u,o=(0,0),s=1.0,y=-1.05):
+    k=('n8',P[0],P[-1])
+    if k not in _s:
+        Q=np.array(P,float); D=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))]; v=np.linspace(0,D[-1],80); W_=np.c_[np.interp(v,D,Q[:,0]),np.interp(v,D,Q[:,1])]
+        for _ in range(60): W_[1:-1]=(W_[:-2]+2*W_[1:-1]+W_[2:])/4
+        _s[k]=W_
+    W_=_s[k]; x=max(0,min(1,u))*79; i=min(78,int(x)); q=W_[i]+(W_[i+1]-W_[i])*(x-i); return (o[0]+s*q[0],y,o[1]+s*q[1])
+def n8_len(P): return sum(math.hypot(a[0]-b[0],a[1]-b[1]) for a,b in zip(P,P[1:]))
+def n8_dark(t):
+    nolink((.004,.006,.016)); atombg(t*.6,k=.75)
+def n8_body(t,o=(0,0),s=1.0,brain=.25,cord=.25,hs=.12,hm=.12,key='n8'):      # 비치는 몸, 뇌, 척수, 팔의 두 신경
+    meta(key,N8B,rimm((.25,.55,1.0),.55),.16,(o[0],0,o[1]),s); pk=round(brain*10)/10; c=(.95,.40,.46); m=T_('n8br%.1f'%pk,'#b04a5c','#f09aa4',7,.35,.5,0,.9,3); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(1,.32,.36,1); b.inputs['Emission Strength'].default_value=.12+1.1*pk; P_=lambda x,y,z:(o[0]+s*x,y*s,o[1]+s*z)
+    ob('br',sph(.80*s,m,(1.04,.80,.80)),P_(1.32,-.25,3.30)); ob('ce',sph(.34*s,m,(1.1,.9,.75)),P_(1.95,-.22,2.72)); cg=round(cord*10)/10; CM=mat('n8c%.1f'%cg,(.95,.70,.25),.35,0,(1,.62,.12),.25+1.6*cg)
+    curve([P_(1.50+.06*math.sin(u*3),-.35,2.85-u*6.4) for u in np.linspace(0,1,24)],.17*s,CM)
+    for i in range(10): z=2.0-.56*i; [curve([P_(1.50,-.35,z),P_(1.50+q*.45,-.35,z-.16),P_(1.50+q*.85,-.30,z-.42)],.035*s,CM) for q in(-1,1)]
+    for P,c,h in((N8S,(.05,.50,1),hs),(N8M,(1,.20,.05),hm)): curve([n8_at(P,u,o,s,-.75) for u in np.linspace(0,1,40)],.055*s,M(c,.4,0,round(.5+2.2*h,1)))
+def n8_run(t,T0,seq,v,o=(0,0),s=1.0,r=.36,show=True):       # 이어진 길을 같은 빠르기로 달린다 → (구간, 진행)
+    d=(t-T0)*v; k=0
+    for i,P in enumerate(seq):
+        L=n8_len(P)
+        if d<L or i==len(seq)-1: u=max(0,min(1,d/L)); break
+        d-=L
+    if show and t>T0-.4:
+        p=n8_at(P,u,o,s)
+        for j in range(1,7):
+            q=d-j*.13
+            if q>0: a=n8_at(P,q/L,o,s,-1.0); ball(a,r*(1-j/7.5)*.62,M((1,.42,.05),.4,0,2.4))
+        n8_sig(p,r,t)
+    return i,u
+def n8_cup(x,z,s=1.0): ob('cu',lathe([(.001,0),(.42*s,0),(.50*s,.10*s),(.55*s,1.05*s),(.50*s,1.05*s),(.46*s,.12*s),(.001,.10*s)],M('#e8eef6',.25),40),(x,-.1,z)); curve([(x-.52*s,-.1,z+.85*s),(x-.95*s,-.1,z+.75*s),(x-.95*s,-.1,z+.35*s),(x-.50*s,-.1,z+.25*s)],.075*s,M('#e8eef6',.25))
+def n8_hot(x,z,s=1.0,t=0):                                 # 손끝에 닿은 뜨거운 냄비
+    ob('hp',lathe([(.001,0),(.80*s,0),(.95*s,.14*s),(.98*s,1.15*s),(.90*s,1.15*s),(.001,1.1*s)],M((.95,.07,.02),.3,.1,round(.7+.25*math.sin(t*5),1)),44),(x,-.1,z)); halo((x,.6,z+.6*s),1.9*s,(1,.25,.05),.40,'n8hot')
+def reflex8(t):
+    if t<s0(2)-.2:                                       # 뜨거운 냄비에 손이 닿는 순간
+        zf=-3.0; T1=.80; R_=.55; n8_kitchen(t,zf); X=-1.05; n8_pot(X,zf+.28,t,1.05); th=1.45; go=ease(t,.55,th); bk=ease(t,1.82,2.05); hx_=lerp(4.6,X+1.72,go)+3.0*bk; hz=-1.55+1.35*bk+.06*math.sin(t*3); n8_hand(hx_,hz,-.35,bk*.55,1.05)
+        p0=(3.4,-2.2,zf+R_); pL=(-3.85,-1.6,zf+R_); q=opening(t,(-2.35,-6,2.05),.0128,pL,T1,R_); tip=(hx_-.75,-1.35,hz+.10)
+        if q: jball(q[0],q[1],q[2],0)
+        elif t<th+.02: h=abs(math.sin((t-T1)*6))*.30*math.exp(-3*(t-T1)); v=ease(t,T1+.12,th); jball((lerp(pL[0],tip[0],v),lerp(pL[1],tip[1],v),lerp(pL[2]+h,tip[2],v)+1.9*math.sin(v*math.pi)),lerp(R_,.36,v),v*5,0)
+        else: u=ease(t,th+.02,1.95); g=ease(t,s0(1)+.1,s0(1)+1.0); p=(hx_-.75+1.9*u+.9*g,-1.35,hz+.10+.02*u); n8_sig(p,.38,t)
+        v=(t-th)/.55
+        if 0<v<1: [cyl((X+1.75+.2*math.cos(b)+1.0*v*math.cos(b),-1.2,-1.45+(.2+1.0*v)*math.sin(b)),(X+1.75+(.55+1.3*v)*math.cos(b),-1.2,-1.45+(.55+1.3*v)*math.sin(b)),.05*(1-v)+.004,M((1,.75,.12),.4,0,4),n=8) for b in np.linspace(0,6.2832,11)[:-1]]
+        k_=pop(t,th+.04); al=1-ease(t,2.5,2.65)
+        if k_ and al>0: tag('앗!',(1.35,-2.4,.55),130,'#ff8a5c',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,2.72)
+        if k_: tag('손이 먼저!',(.3,-2.4,1.95),108,'#ffffff',min(1,k_)*(1-ease(t,s0(1)-.1,s0(1)+.05)),max(.05,k_))
+        k_=pop(t,s0(1)+.35)
+        if k_: tag('누가 명령?',(.3,-2.4,1.95),124,'#ffd60a',min(1,k_),max(.05,k_))
+        u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.45),(0,0,-.2),52,.7)
+    elif t<s0(3)-.3:                                     # 의식적 반응 : 대뇌까지 갔다가 내려온다
+        a=s0(2); w=t-a+.2; n8_dark(t); i,u=n8_run(t,a+.55,[N8S,N8U,N8D,N8M],3.9); br=max(0,1-abs((t-a-2.75)/.8)); up=ease(t,a+4.45,a+4.95); n8_body(t,brain=br,cord=.8*(i in(1,2)),hs=.8*(i==0),hm=.8*(i==3)); n8_cup(-4.05,-1.75+.9*up,.95)
+        for s_,p,T0,z in(('척수',(3.35,-2.0,-1.05),a+1.75,88),('대뇌',(3.55,-2.0,3.25),a+2.55,100)):
+            k_=pop(t,T0)
+            if k_: tag(s_,p,z,'#ffd60a' if s_=='대뇌' else '#ffffff',min(1,k_),max(.05,k_))
+        k_=pop(t,a+4.55)
+        if k_: tag('의식적 반응',(-1.0,-2.4,-2.75),116,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.3+.6*sm(w/6),-17.2,.6),(0,0,.05),52,.7)
+    elif t<s0(4)-.3:                                     # 무조건반사 : 척수가 바로 명령
+        a=s0(3); w=t-a+.3; n8_dark(t); i,u=n8_run(t,a+.75,[N8S,N8M],3.9); hit=ease(t,a+2.15,a+2.3)*(1-ease(t,a+3.3,a+3.7)); n8_hot(-4.35,-1.85,.95,t); n8_body(t,brain=0,cord=max(.1,hit),hs=.8*(i==0),hm=.8*(i==1))
+        k_=pop(t,a+2.15)
+        if k_: tag('척수',(3.35,-2.0,-1.05),100,'#ffd60a',min(1,k_),max(.05,k_))
+        k_=pop(t,a+2.35); al=1-ease(t,a+4.9,a+5.05)
+        if k_ and al>0: tag('바로 명령!',(-1.0,-2.4,-2.75),108,'#ffffff',min(1,k_)*al,max(.05,k_))
+        k_=pop(t,a+5.05)
+        if k_: tag('무조건반사',(-1.0,-2.4,-2.75),124,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.3+.6*sm(w/6),-17.2,.6),(0,0,.05),52,.7)
+    elif t<s0(5)-.3:                                     # 같은 빠르기로 달려도 길이 짧으면 먼저
+        a=s0(4); w=t-a+.3; n8_dark(t); s_=.58; T0=a+.25; O1,O2=(-1.95,.55),(2.52,.55); A1=n8_run(t,T0,[N8S,N8U,N8D,N8M],5.4,O1,s_,.27); A2=n8_run(t,T0,[N8S,N8M],5.4,O2,s_,.27)
+        n8_body(t,O1,s_,.6*(A1[0] in(1,2)),.4,.5,.5); 
+        n8_body(t,O2,s_,0,.4,.5,.5); n=T0+(n8_len(N8S)+n8_len(N8M))/5.4; tag('의식적 반응',(-2.15,-2.4,3.60),72,'#ffffff',ease(w,.1,.35)); tag('무조건반사',(2.55,-2.4,3.60),72,'#ffffff',ease(w,.1,.35)); k_=pop(t,n)
+        if k_: tag('먼저!',(1.75,-2.8,-2.35),112,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.3+.6*sm(w/4.4),-17.2,.6),(0,0,.05),52,.9)
+    elif t<s0(6)-.3:                                     # 대뇌에도 전달된다
+        a=s0(5); w=t-a+.3; n8_dark(t); i,u=n8_run(t,a-.1,[N8U],1.75,r=.40); g=ease(t,a+1.15,a+1.45)*(.75+.25*math.sin(t*9)); n8_hot(-4.35,-1.85,.95,t); n8_body(t,brain=g,cord=.6*(1-ease(t,a+1.1,a+1.4)),hs=.5)
+        k_=pop(t,a+.45)
+        if k_: tag('대뇌에도 전달',(-1.35,-2.4,3.35),92,'#ffffff',min(1,k_)*(1-ease(t,a+1.6,a+1.75)),max(.05,k_))
+        k_=pop(t,a+1.80)
+        if k_: tag('앗, 뜨거워!',(-1.85,-2.4,3.35),108,'#ff8a5c',min(1,k_),max(.05,k_))
+        cam((-.3+.6*sm(w/3.4),-17.2,.6),(0,0,.05),52,.7)
+    else:                                                # 예고 : 키가 자라는 몸
+        u=t-s0(6)+.3; n8_dark(t); zf=-2.85; box((40,8,.3),(0,2,zf-.15),T_('n8f','#10162a','#1c2742',2,.25,.45,.2,.05),.02); g=ease(u,.35,3.1); s_=lerp(.225,.365,g); FB=[(0,0,3.3,1.0,.8,1.25),(0,0,1.9,.55,.5,.8),(0,0,.6,1.95,.85,.9),(0,0,-1.0,1.70,.85,1.5),(0,0,-3.0,1.55,.85,1.5),(0,0,-4.4,1.65,.85,1.2)]+[(q*.95,0,-5.6-1.35*i,.78-.03*i,.7,1.1) for q in(-1,1) for i in range(6)]+[(q*(2.15+.22*i),0,.3-1.15*i,.55,.6,.95) for q in(-1,1) for i in range(6)]+[(q*1.05,-.4,-13.0,.75,1.0,.42) for q in(-1,1)]
+        meta('n8g',FB,rimm((.25,.60,1.0),.80),.22,(.35,0,zf+13.4*s_),s_); x=3.35; box((.34,.16,6.9),(x,.2,zf+3.45),M('#e8b04a',.5),.03)
+        for i in range(24): box((.20 if i%4 else .34,.04,.035),(x-.02,.09,zf+.28*i+.14),M('#2a1c08',.6),.005)
+        zt=zf+(13.4+4.45)*s_; cyl((-.9,-.2,zt),(x,-.2,zt),.04,M((1,.80,.08),.4,0,2)); R_=.52; X=roll(-6.2,-2.75,u,.05,1.4,R_); jball((X[0],-1.3,zf+R_),R_,X[1],0); arrow((-1.75,-.3,-1.1),(-1.75,-.3,-1.1+2.5*max(.05,g)),M((.45,1,.35),.4,0,.9),.13)
+        k_=pop(u,3.05)
+        if k_: tag('무엇이 조절할까?',(0,-2.4,-2.10) if 0 else (0,-2.4,4.55),104,'#ffd60a',min(1,k_),max(.05,k_))
+        cam((-.35+.7*sm(u/4.6),-17.2,.6),(0,0,.05),52,.8)
+SC['reflex8']=dict(f=reflex8)
 def e6s(t):                                        # 전기 6 첫 장면 : 공이 화살표에서 나와 장식 줄 전구를 톡 쳐서 뺀다
     pull=t-.85
     # pull<0 전부 켜짐 / 0~ 전구 빠짐 → 줄만 꺼짐
@@ -2216,6 +2965,7 @@ def _cuts():
     if EP=='star4': return [s0(2)-.2,s0(3)-.25,s0(4)-.3,s0(5)-.3,s0(6)-.3]
     if EP=='crust6': return [s0(2)-.2,s0(3)-.25,s0(4)-.25,s0(5)-.25,s0(6)-.25,s0(7)-.25,s0(8)-.3]
     if EP=='elem4': return [s0(2)-.2,s0(3)-.3,s0(4)-.25,s0(6)-.3,s0(7)-.3]
+    if EP in('motion3','react6','cloud8','ocean7','gene9','reflex8'): return [s0(2)-.2,s0(3)-.3,s0(4)-.3,s0(5)-.3,s0(6)-.3]
     if EP=='light5': return [s0(2)-.2,s0(5)-.35,s0(6)-.3,s0(7)-.35]
     assert EP=='state5',EP
     return [s0(2)-.35,s0(4)-.35,s0(5)-.35,s0(6)-.2,s0(7)-.4]
@@ -2393,7 +3143,7 @@ def ending(t):                                     # 세워 둔 p⃗ 화살표�
     pvec(loc,s,dp=8); jball(P,r,sp,0); PVB.append((P,r*1.03)); L=bpy.data.lights.new('jl','POINT'); L.energy=70; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(P[0],P[1]-1.0,P[2]+.9))
     puff((c[0],c[1],.7),.55,(t-HIT)/.35); area((-4,-5,9),4,420,(.6,.72,1),(0,1,1)); area((3,6,9),3,260,(1,.6,.35),(0,1,2))
     k=sm((t-1.9)/1.5); el=math.radians(27+17*k); D=13.6+1.7*k-.35*sm(t/1.6)*(1-k); sh=.10*math.exp(-9*(t-HIT))*math.sin(60*(t-HIT)) if t>HIT else 0; g=(0,1.3-.5*k,2.35-1.15*k); cam((g[0],g[1]-D*math.cos(el),g[2]+D*math.sin(el)+sh),(g[0],g[1],g[2]+sh),50)
-OPEN=EP in('force6','gas3','heat3','life2','elec6','solar7','state5','light5','prop3','anim6','plant1','star4','crust6','elem4')
+OPEN=EP in('force6','gas3','heat3','life2','elec6','solar7','state5','light5','prop3','anim6','plant1','star4','crust6','elem4','motion3','react6','cloud8','ocean7','gene9','reflex8')
 def fit2(a,w,h):                                    # 부드러운 확대
     H,W_=a.shape[:2]; yi=np.clip((np.arange(h)+.5)*H/h-.5,0,H-1); xi=np.clip((np.arange(w)+.5)*W_/w-.5,0,W_-1); y0=yi.astype(int); x0=xi.astype(int); y1=np.minimum(y0+1,H-1); x1=np.minimum(x0+1,W_-1); fy=(yi-y0)[:,None,None]; fx=(xi-x0)[None,:,None]
     return ((a[y0][:,x0]*(1-fx)+a[y0][:,x1]*fx)*(1-fy)+(a[y1][:,x0]*(1-fx)+a[y1][:,x1]*fx)*fy).astype(np.float32)
