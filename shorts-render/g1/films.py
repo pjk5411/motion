@@ -861,6 +861,7 @@ def finish(raw,t,out):
         d=abs(t-c)
         if d<.12: a=a*(1-.55*(1-d/.12))
     a=np.clip(a,0,1)
+    if PVM: a=paint(a,math.exp(-max(0,t-TEND-1.24)*6) if t>TEND+1.24 else 0)
     if t>=TEND: a=endtext(a,t-TEND)
     for n,t0,t1 in CAP:
         if n=='logo1' and OPEN: t0=max(t0,1.12)
@@ -910,8 +911,25 @@ def pvec(loc,s,m1=None,m2=None,flat=False,parent=None,dp=5,gl=1.0):  # 로고 p�
         sp=c.splines.new('POLY'); sp.points.add(len(pts)-1); sp.use_cyclic_u=True
         for o_,q in zip(sp.points,pts): o_.co=(q[0]-25,q[1]-30,0,1)
     c.materials.append(m1 or M('#f1f5f9',.4,0,.85*gl)); o=bpy.data.objects.new('p',c); S.collection.objects.link(o); o.parent=e
-    b=m2 or M((.04,.50,.94),.3,0,1.5*gl); o=ob('sh',boxmesh(52,6,2*dp,.8),(15.5-25,76.8-30,0),b,e)
+    def f_(A,L): z=A('ShaderNodeEmission'); z.inputs[0].default_value=(0,.17,.85,1); z.inputs[1].default_value=.75; return z.outputs[0]
+    b=emi('arrow',f_); bpy.context.view_layer.update(); PVM.append((loc,s,flat,dp)); o=ob('sh',boxmesh(52,6,2*dp,.8),(15.5-25,76.8-30,0),b,e)
     vs=[(x-25,y-30,z) for z in(-dp,dp) for x,y in((60.6,76.8),(35.6,86.4),(35.6,67.2))]; me=bpy.data.meshes.new('hd'); me.from_pydata(vs,[],[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)]); ob('hd',me,m=b,parent=e); return e
+PVM=[]; PVB=[]; BLUE_=np.array([56,189,248],np.float32)/255          # 정해진 로고 파랑 #38BDF8
+def paint(a,fl=0):                                 # 3D 색 보정이 바꾸지 못하게, 다 그린 뒤 화살표 앞면에 정확한 색을 입힌다 (a: 아래가 먼저)
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    h,w=a.shape[:2]; bpy.context.view_layer.update(); P2=lambda p:(lambda v:np.array([v.x*w,v.y*h]))(wc(S,S.camera,Vector(p)))
+    for loc,s,flat,dp in PVM:
+        if s<.002: continue
+        q=lambda x,y:P2((loc[0]+(x-25)*s,loc[1]+(y-30)*s,loc[2]+dp*s) if flat else (loc[0]+(x-25)*s,loc[1]-dp*s,loc[2]+(y-30)*s)); m=np.zeros((h,w),np.float32); Y,X=np.mgrid[0:h,0:w].astype(np.float32)+.5
+        for poly in([(-10.2,73.8),(37,73.8),(37,79.8),(-10.2,79.8)],[(35.6,67.2),(60.6,76.8),(35.6,86.4)]):
+            V=[q(*p) for p in poly]; c=np.full((h,w),9.,np.float32)
+            for i in range(len(V)):
+                A_,B_=V[i],V[(i+1)%len(V)]; d=B_-A_; c=np.minimum(c,((X-A_[0])*-d[1]+(Y-A_[1])*d[0])/max(1e-6,np.hypot(*d)))
+            m=np.maximum(m,np.clip(c+.5,0,1))
+        for p,r in PVB:
+            C=P2(p); E_=P2(Vector(p)+S.camera.matrix_world.to_quaternion()@Vector((r,0,0))); rr=np.hypot(*(E_-C)); m*=np.clip(np.hypot(X-C[0],Y-C[1])-rr+.5,0,1)
+        a=a*(1-m[...,None])+(BLUE_+(1-BLUE_)*.22*fl)*m[...,None]
+    return a
 PV=lambda loc,s,x,r,flat=False: (loc[0]+(x-25)*s,loc[1]+(46.8*s if flat else 0),loc[2]+((5*s+r) if flat else (46.8+3)*s+r))     # 화살표 위의 점
 def sq_(P,n,cyl_=False):                              # 공 → 네모 / 원통 으로 이어지는 모양
     P=P/np.linalg.norm(P,axis=1,keepdims=True); A_=np.abs(P)+1e-9
@@ -950,10 +968,10 @@ def ending(t):                                     # 다시 공 → p⃗ 화살�
         x=(i-3.5)*1.02; box((.95,.95,.5),(x,y1,.25),DARK,.09); text(ch,.78,(x,y1+.02,.51),WHITE,.02,(0,0,0))
     for i,ch in enumerate('과학'):
         x=(i-.5)*1.22; box((1.15,1.15,.5),(x,y2,.25),mat('or',(.35+.65*on,.08+.15*on,.01+.02*on),.4,0,(1,.2,.02),.03+.36*on*fl),.1); text(ch,.85,(x,y2+.02,.51),WHITE,.02,(0,0,0))
-    pvec(loc,s,m2=M((.04,.50,.94),.3,0,1.1+2.4*on*(fl-1)),flat=True); r=.34; xa,xb=PV(loc,s,-10,r,True),PV(loc,s,58,r,True)
+    pvec(loc,s,flat=True); r=.34; xa,xb=PV(loc,s,-10,r,True),PV(loc,s,58,r,True)
     if t<T1+.10:
         q=t/T1; X=-6.2+(xb[0]+6.2)*min(1,q)**.85; up=sm((X-xa[0]+.55)/.5); k=1-sm((t-T1+.10)/.20); z=.07+r+(xa[2]-.07-r)*up+.10*math.sin(math.pi*up)
-        jball((X,xa[1],z-r*(1-k)),max(.001,r*k),(X+6.2)/r,0); L=bpy.data.lights.new('jl','POINT'); L.energy=70*k; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(X,xa[1]-.7,1.7))
+        jball((X,xa[1],z-r*(1-k)),max(.001,r*k),(X+6.2)/r,0); PVB.append(((X,xa[1],z-r*(1-k)),r*k*1.03)); L=bpy.data.lights.new('jl','POINT'); L.energy=70*k; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(X,xa[1]-.7,1.7))
     puff((xb[0],xb[1],xb[2]-.1),.55,(t-T1)/.5); area((-4,-5,8),5,330,(.6,.72,1),(0,0,0)); k=1.06-.06*sm(t/1.9); cam((0,-3.9*k,13.2*k),(0,1.0,0),50)
 OPEN=EP in('force6',)
 def fit2(a,w,h):                                    # 부드러운 확대
@@ -996,7 +1014,7 @@ def main():
         t0=time.time(); t=i/FPS
         SH=0 if t<CUTS[0] or t>=TEND else -.105
         for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
-        fil.clear(); _m.clear(); _s.clear(); [setattr(x,'use_fake_user',False) for x in list(bpy.data.materials)+list(bpy.data.meshes) if x.name not in KEEP]
+        fil.clear(); _m.clear(); _s.clear(); PVM.clear(); PVB.clear(); [setattr(x,'use_fake_user',False) for x in list(bpy.data.materials)+list(bpy.data.meshes) if x.name not in KEEP]
         bpy.data.orphans_purge(do_local_ids=True,do_linked_ids=True,do_recursive=True)
         bg=wd.node_tree.nodes['Background']; bg.inputs[0].default_value=(.004,.006,.013,1); bg.inputs[1].default_value=1
         if t>=TEND:
