@@ -78,7 +78,8 @@ def river(t,a):
     wz=-1.25; quad([(-.55,-2.15,wz-2.2),(9,-2.15,wz-2.2),(9,-2.15,wz),(-.55,-2.15,wz)],emi('wtf',lambda A,L:flatmix(A,L,(.03,.22,.34),.26)))
     m,n_,b,A,L=nodes('wts'); b.inputs['Base Color'].default_value=(.05,.24,.34,1); b.inputs['Roughness'].default_value=.10; b.inputs['Alpha'].default_value=.80; no=A('ShaderNodeTexNoise'); no.noise_dimensions='4D'; no.inputs['W'].default_value=t*.9; no.inputs['Scale'].default_value=1.6; g=A('ShaderNodeNewGeometry'); mp=A('ShaderNodeMapping'); mp.inputs['Location'].default_value=(-t*1.8,0,0); L(g.outputs['Position'],mp.inputs[0]); L(mp.outputs[0],no.inputs['Vector']); bp=A('ShaderNodeBump'); bp.inputs['Strength'].default_value=.6; bp.inputs['Distance'].default_value=.2; L(no.outputs[0],bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal'])
     quad([(-1.2,-2.15,wz),(9,-2.15,wz),(9,9,wz),(-1.2,9,wz)],m)
-    for i in range(70): v=(t*1.9+i*.618)%1; x=(i*2.399)%13-6.5; z=7.5-12*v
+    for i in range(70):
+        v=(t*1.9+i*.618)%1; x=(i*2.399)%13-6.5; z=7.5-12*v
         if z>max(float(slope(x+.25*v)),wz)+.05: cyl((x+.25*v,-3.4+(i%5)*1.6,z),(x+.27*v,-3.4+(i%5)*1.6,z+.42),.011,M((.70,.84,1),.5,0,.55),n=6)
     area((-6,-10,9),6,1500,(.80,.90,1),(0,0,-1)); area((6,-9,5),5,520,(1,.86,.70),(0,0,-2)); area((3,8,8),5,900,(.70,.85,1),(0,0,-1))
     tb=a+1.45; R=1.22; p=(-3.05,-.6,float(slope(-3.05))+R*.86)
@@ -143,14 +144,14 @@ def crust6(t):
             rr=random.Random(i); t0=a-.35+.75*rr.random(); v=(t-t0)/.42
             if 0<v<1: x=rr.uniform(-3,3); z=lerp(zt+4.6,zt+.3,v*v); s_=.05+.11*((i*.71)%1)**3; ball((x,-.2+1.2*((i*.29)%1),z),s_,M(('#d9b27c','#b98d5c','#efe2cc','#8c8a88')[i%4],.8))
         A_=ease(t,a+.35,a+.55)*(1-ease(t,a+1.25,a+1.38))
-        if A_>.02: [arrow((x,-.9,zt+1.05+1.55),(x,-.9,zt+1.05+1.55-1.45*A_),fred(),.17) for x in(-1.9,0,1.9)]
+        if A_>.35: [arrow((x,-.9,zt+1.05+1.55),(x,-.9,zt+1.05+1.55-1.45*A_),fred(),.17) for x in(-1.9,0,1.9)]
         k_=pop(t,a+1.35)
         if k_: tag('퇴적암',(0,-2.2,zt+2.25),120,'#ffd60a',min(1,k_),max(.05,k_))
         area((-6,-10,8),5,1100,(.86,.92,1),(0,0,-1)); area((6,-9,4),4,620,(1,.82,.62),(0,0,-1)); area((0,6,9),5,500,(.6,.75,1),(0,0,0)); cam((-.4+.8*sm(u/2.6),-17.2+.5*sm(u/2.6),.75),(0,0,.0),52,.5)
     elif t<s0(6)-.25:                                 # 깊은 땅속 : 녹지 않고 열과 압력 → 변성암
         a=s0(5); u=t-a+.25; ht=ease(t,a+.3,a+1.6); w=ease(t,a+1.55,a+3.35); deepbg(.2+.8*ht); h=lerp(3.75,3.15,w); zb=-2.10; block(zb,h,w); rock((0,-.42,zb+h*.5),.88,'gran',0,0,0,(lerp(1,1.42,w),1,lerp(1,.66,w))); plight((-2.2,-3.2,-4.4),900*ht,(1,.20,.03),1); plight((2.2,-3.2,-4.4),900*ht,(1,.20,.03),1)
         A_=ease(t,a+1.55,a+1.9)
-        if A_>.02:
+        if A_>.35:
             for x in(-2.0,0,2.0): arrow((x,-.9,zb+h+1.75),(x,-.9,zb+h+1.75-1.55*A_),fred(),.18); arrow((x,-.9,zb-1.55),(x,-.9,zb-1.55+1.40*A_),fred(),.18)
         for i in range(int(40*ht)): v=(t*random.Random(i).uniform(.25,.5)+i*.37)%1; ball((-4.6+9.2*((i*.618)%1),-1+2*((i*.41)%1),-6.5+4.6*v),.04*(1-v)+.008,M((1,.30,.04),.5,0,4))
         k_=pop(t,a+.75); al=1-ease(t,a+1.6,a+1.75)
