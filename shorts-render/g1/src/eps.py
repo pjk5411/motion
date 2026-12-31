@@ -445,5 +445,10 @@ def _cuts():
     if EP=='heat3': return [s0(2)-.2,s0(6)-.35,s0(7)-.35]
     if EP=='life2': return [s0(2)-.2,s0(4)-.3,s0(5)-.1,s0(6)-.3,s0(7)-.35]
     if EP=='solar7': return [s0(2)-.2,s0(3)-.25,s0(4)-.25,s0(6)-.3,s0(7)-.35]
+    if EP in('prop3','anim6'): return [s0(2)-.2,s0(4)-.3,s0(5)-.3,s0(6)-.3,s0(7)-.3]
+    if EP=='plant1': return [s0(2)-.2,s0(3)-.2,s0(6)-.3,s0(7)-.3]
+    if EP=='star4': return [s0(2)-.2,s0(3)-.25,s0(4)-.3,s0(5)-.3,s0(6)-.3]
+    if EP=='light5': return [s0(2)-.2,s0(5)-.35,s0(6)-.3,s0(7)-.35]
+    assert EP=='state5',EP
     return [s0(2)-.35,s0(4)-.35,s0(5)-.35,s0(6)-.2,s0(7)-.4]
 SC[EP]['cuts']=_cuts()
