@@ -4,5 +4,7 @@ s=open('eps.py').read(); a=s.index('def f6(t):'); b=s.index("SC['force6']=dict")
 new=s[:a]+open('f6n.py').read()+s[b:]
 a=new.index('def g3(t):'); b=new.index("SC['gas3']=dict"); new=new[:a]+open('g3n.py').read()+new[b:]
 a=new.index('def heatcol(u):'); b=new.index("SC['heat3']=dict"); new=new[:a]+open('h3n.py').read()+new[b:]
-k=open('kit.txt').read().replace("0 if EP in('heat3','solar7') else .55","0 if EP in('heat3','solar7','force6','gas3') else .55").replace("BL=1 if EP in('heat3','solar7') else .16","BL=1 if EP in('heat3','solar7','force6','gas3') else .16")
+a=new.index('def org(x,z,a,m,sy'); b=new.index("SC['life2']=dict"); new=new[:a]+open('l2n.py').read()+new[b:]
+i=new.index('def _cuts():'); new=new[:i]+open('e6n.py').read()+new[i:].replace('def _cuts():',"def _cuts():\n    if EP=='elec6': return [6.7,15.2,22.1,26.55,31.4]",1)
+k=open('kit.txt').read().replace("0 if EP in('heat3','solar7') else .55","0 if EP in('heat3','solar7','force6','gas3','elec6') else .55").replace("BL=1 if EP in('heat3','solar7') else .16","BL=1 if EP in('heat3','solar7','force6','gas3','elec6') else .16")
 open('pkg/films.py','w').write(k.replace('# @@EPISODES@@',new))
