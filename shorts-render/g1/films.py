@@ -470,7 +470,7 @@ def f6(t):
         area((-4,-6,3),3,260,(.55,.90,1),(0,0,cz)); random.seed(4); bubbles([((random.uniform(-1,1)+.06*math.sin(t*5+i),-1.5,cz+.9+((t*1.3+i*.37)%4.2)),.03+.06*random.random()**2) for i in range(12) if cz+.9+((t*1.3+i*.37)%4.2)<zs-.1])
         if a: garrow((-.72,y,cz),(-.72,y,cz+1.05*a)); lab('부력',(-1.75,y,cz+.95),.80,M('#ffffff',.5,0,1.6))
         if b: garrow((.72,y,cz),(.72,y,cz-2.35*b)); lab('중력',(1.75,y,cz-.9),.80,M('#ffffff',.5,0,1.6))
-        view(u,s0(6)-s0(5),-.1,15.5,.5,.8,h=.7)
+        view(u,s0(6)-s0(5),-1.0,15.5,.5,.8,h=.7)
     elif t<s0(8)-.35:                                     # 배 : 잠긴 부피가 커서 부력 = 중력
         u=t-s0(6)+.25; zs,zb=.35,-4.0; dusk(); harbour(zs); duskkey(); sea(zs,zb,t); bob=.05*math.sin(t*2.4)*max(0,1-u/6); sc=1.72; z0=zs+.30*sc/1.12*.95+bob; zw=(zs-z0)/sc
         mu=ease(u,.10,.45); e=ship(-.15,z0,-.29,t,sc); e.scale=(sc*(.25+.75*mu)*(1+.06*math.sin(math.pi*mu)),sc*(.45+.55*mu),sc*(.45+.55*mu)) if mu>.35 else (1e-4,)*3
