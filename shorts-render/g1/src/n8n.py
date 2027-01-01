@@ -1,12 +1,14 @@
 # ================= 자극 8 무조건반사 : 저녁 부엌 → 몸속 신경의 길 =================
-def n8_hand(x,z,y=-.5,cur=0,s=1.0,mir=1):                  # 옆에서 본 손 (손가락이 -x 쪽을 향한다). cur : 오므림
-    K=M('#e8b48e',.55); e=bpy.data.objects.new('hd',None); S.collection.objects.link(e); e.location=(x,y,z); e.scale=(s*mir,s,s); B=lambda p,r,sc=(1,1,1):setattr(ball(p,r,K,sc),'parent',e); C_=lambda P,r:setattr(curve(P,r,K) or S.collection.objects[-1],'parent',e)
-    meta_=[(1.55,0,.0,.62,.34,.52),(1.10,0,.02,.40,.32,.50)]
-    B((1.35,0,0),.62,(1.15,.55,.86))
-    for i,(dy,L) in enumerate(((-.24,1.15),(-.08,1.32),(.09,1.24),(.25,.98))):
-        q=.10*i; P=[(.95,dy,.10-q*.3),(.45,dy,.14-q*.3+.10*cur),(.45-L*.42*(1-.4*cur),dy,.10-q*.3-.10*cur),(.45-L*.80*(1-.55*cur),dy,-.02-q*.3-.55*cur)]; P=[(a,b,c+.0) for a,b,c in P]; o=curve(P,.135-.008*i,K); o=S.collection.objects[-1]; o.parent=e
-    curve([(1.45,-.28,-.30),(1.00,-.36,-.55),(.62,-.34,-.62+.2*cur)],.15,K); S.collection.objects[-1].parent=e
-    cy=cyl((1.7,0,.0),(2.7,0,.05),.40,K,.42); cy.parent=e; cy=cyl((2.45,0,.04),(9,0,.35),.62,T_('n8sl','#23508a','#3d74b8',6,.75,.95,0,.35),.95); cy.parent=e; return e
+def n8_hand(x,z,y=-.5,cur=0,s=1.0):                        # 옆에서 본 오른손 (손끝이 -x 쪽). cur 0 짚음 → 1 움찔 오므림. (x,y,z) 는 집게손가락 끝
+    K=24.0*s; X,J=hu_pose({'upperarm01.R':(-.3,0,-1),'lowerarm01.R':(-1,-.02,-.05-.10*cur)},{'R':((-1,-.10,-.10+.30*cur),(-.10,-.42,1))},{'R':((.10+.55*cur,.16+.60*cur,.24+.62*cur,.34+.62*cur),.10+.30*cur)}); q=J('finger2-3.R',1)*K; o=np.array([x,y,z])-q; hu_mesh(X,hu_skin(),o,K,hu_part(),1)
+    w=J('wrist.R')*K+o; e=J('lowerarm01.R')*K+o; d=_unit(e-w); a=w+d*.62; n1=_unit(np.cross(d,(0,1,0))); n2=np.cross(d,n1); rg=np.random.default_rng(6); ph=rg.uniform(0,6,(3,4)); V=[]; Q=56; L_=np.r_[np.linspace(0,.5,9),np.linspace(.6,9,70)]
+    for l in L_:                                           # 소매 : 접힌 단과 비스듬한 주름
+        r=.64+.045*l+(.045 if l<.42 else 0)+(.02 if .36<l<.44 else 0)
+        for b in np.linspace(0,6.2832,Q+1)[:-1]:
+            f=0 if l<.45 else min(1,(l-.45)/.5)*(.040*math.sin(2.6*l+2*math.cos(b+ph[0,0])+ph[0,1])+.026*math.sin(4.3*l-3*b+ph[1,1])+.016*math.sin(7*l+2*b+ph[2,2])); g=r*(1+f); V.append(a+d*l+n1*g*math.cos(b)*1.0+n2*g*math.sin(b)*.92)
+    F=[(i*Q+j,i*Q+(j+1)%Q,(i+1)*Q+(j+1)%Q,(i+1)*Q+j) for i in range(len(L_)-1) for j in range(Q)]; n=len(V)
+    for b in np.linspace(0,6.2832,Q+1)[:-1]: V.append(a+d*.5+n1*.52*math.cos(b)+n2*.48*math.sin(b))
+    F+=[(j,n+j,n+(j+1)%Q,(j+1)%Q) for j in range(Q)]; me=bpy.data.meshes.new('sl'); me.from_pydata([tuple(v) for v in V],[],F); me.shade_smooth(); ob('sl',me,m=T_('n8sl','#1f4b85','#386fae',9,.78,.95,0,.30,6))
 def n8_kitchen(t,zf=-3.0,k=1.0):
     nolink((.03,.02,.015)); box((30,.4,30),(0,6.5,6),M('#c9b89c',.8),.02); rg=random.Random(4)
     for j in range(9):
@@ -33,95 +35,110 @@ def n8_sig(p,r,t,u=1):                                     # PARKTICLE 의 역�
         for q in range(5): v=q/4; d=r*.80+(l-r*.80)*v; o=(rg.uniform(-.20,.20)*r if 0<q<4 else 0); P.append((d*math.cos(a)-o*math.sin(a),-.05,d*math.sin(a)+o*math.cos(a)))
         if l>r*.95:
             for b,c in zip(P,P[1:]): cyl(b,c,r*.055,m,n=8).parent=e
-N8B=[(1.35,0,3.15,.98,.85,1.12),(1.42,0,1.95,.45,.45,.7),(1.45,0,.75,1.55,.8,.85),(1.45,0,-.6,1.38,.8,1.2),(1.45,0,-2.1,1.30,.8,1.3),(1.45,0,-3.6,1.38,.8,1.3),(1.45,0,-5.1,1.42,.8,1.25)]+[(1.45+q*(.80-.03*i),0,-6.7-1.35*i,.76-.04*i,.7,1.08) for q in(-1,1) for i in range(7)]+[(1.45+q*.68,-.4,-15.7,.62,.95,.42) for q in(-1,1)]+[(.35-.52*i,0,.72-.12*i,.52,.50,.48-.012*i) for i in range(8)]+[(2.75+.10*i,0,.45-.72*i,.46,.5,.62) for i in range(7)]+[(-3.75,0,-.22,.42,.34,.34)]+[(-4.10-.18*(j%3),0,-.08-.13*j,.36,.2,.105) for j in range(4)]+[(-3.70,-.1,-.62,.13,.15,.34)]
-N8TH=[0]                                                   # 팔을 든 각도 (어깨를 축으로 팔, 손, 신경이 함께 돈다)
-def n8_ps(x,z):
-    w=sm(max(0,min(1,(1.0-x)/1.3))) if z>-1.5 else 0; a=N8TH[0]*w; dx,dz=x-.95,z-.50; return .95+dx*math.cos(a)+dz*math.sin(a),.50+dz*math.cos(a)-dx*math.sin(a)
-N8C=(1.45,.55)                                             # 척수에서 팔 신경이 만나는 곳
-N8S=[(-4.35,-.28),(-3.2,-.42),(-1.8,-.10),(-.4,.12),(.6,.32),(1.45,.55)]; N8U=[(1.45,.55),(1.44,1.4),(1.40,2.3),(1.30,3.05)]; N8D=[(1.30,3.05),(1.62,2.3),(1.66,1.4),(1.62,.72)]; N8M=[(1.45,.80),(.6,.84),(-.4,.66),(-1.5,.42),(-2.3,.22)]
-def n8_at(P,u,o=(0,0),s=1.0,y=-1.05):
-    k=('n8',P[0],P[-1])
+N8K=15.2; N8X=2.20; N8Z=4.35-15.2                          # 키, 몸 가운데 x, 발바닥 높이
+N8ARM=[0,0]                                                # 냄비에서 떼는 정도, 컵을 들어 올리는 정도
+N8OL=(6.113,2.506,2.342,3.861)                             # 처음 대본에 맞춘 길이 (빠르기 환산용)
+def n8_arm(o=(0,0),s=1.0,grip=0):                          # 오른팔 자세와 신경이 지나는 점들
+    a,c=(round(v*40)/40 for v in N8ARM); k=('n8a',a,c,grip)
     if k not in _s:
-        Q=np.array(P,float); D=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))]; v=np.linspace(0,D[-1],80); W_=np.c_[np.interp(v,D,Q[:,0]),np.interp(v,D,Q[:,1])]
-        for _ in range(60): W_[1:-1]=(W_[:-2]+2*W_[1:-1]+W_[2:])/4
-        _s[k]=W_
-    W_=_s[k]; x=max(0,min(1,u))*79; i=min(78,int(x)); q=W_[i]+(W_[i+1]-W_[i])*(x-i); q=n8_ps(float(q[0]),float(q[1])); return (o[0]+s*q[0],y,o[1]+s*q[1])
-def n8_len(P): return sum(math.hypot(a[0]-b[0],a[1]-b[1]) for a,b in zip(P,P[1:]))
+        up=_unit((lerp(lerp(-.62,-.62,a),-.66,c),-.12,lerp(lerp(-.80,-.80,a),-.72,c))); fo=_unit((lerp(lerp(-1,-.72,a),-.98,c),lerp(-.20,-.30,a),lerp(lerp(-.10,.72,a),.16,c))); hd=(lerp(-1,-.86,a),-.14,lerp(-.34,.42,a)) if not grip else (-1,-.16,-.02)
+        X,J=hu_pose({'upperarm01.R':up,'lowerarm01.R':fo,'upperarm01.L':(.20,0,-1),'lowerarm01.L':(.06,-.16,-1),'upperleg01.R':(-.07,0,-1),'upperleg01.L':(.07,0,-1)},{'R':(hd,(lerp(-.25,.30,a),-.35,1) if not grip else (-.1,-1,.15)),'L':((0,-.12,-1),(1,-.35,0))},{'R':((.95,1.0,1.05,1.05),.75) if grip else ((.18+.25*a,.22+.28*a,.28+.3*a,.34+.3*a),.15+.2*a),'L':((.30,.34,.38,.42),.25)})
+        Y=lambda p,d=0:np.array([p[0]*N8K+N8X,p[1]*N8K-d,p[2]*N8K+N8Z]); ft=Y(J('finger2-3.R',.6),.10); w=Y(J('wrist.R'),.28); e=Y(J('lowerarm01.R'),.45); sh=Y(J('upperarm01.R'),.55); cz=Y((0,0,.795))[2]; cx=N8X; kn=Y(J('finger2-1.R'),.2)
+        n_=lambda p,q:np.array([-(q-p)[2],0,(q-p)[0]])/max(1e-6,math.hypot(*(q-p)[[0,2]]))*-.17
+        C=lambda z,x=0:np.array([cx+x,-.95,z]); u1=n_(sh,e); u2=n_(e,w); SN=[ft,kn,w-u2*.6,e-u2*.6,sh-u1*.6,C(cz-.28)]; MO=[C(cz+.14),sh+u1*1.1,e+u1*.9,e+(w-e)*.45+u2*1.2]
+        T_0=Y((0,0,.945))[2]; _s[k]=(X,SN,[C(cz-.28),C(cz+.9),C(T_0-.55),C(T_0+.10)],[C(T_0+.10),C(T_0-.55),C(cz+.9),C(cz+.14)],MO,Y(J('finger2-1.R')),ft)
+    return _s[k]
+def n8_path(P):                                            # 부드러운 길 80점
+    Q=np.array(P,float); D=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]; v=np.linspace(0,D[-1],80); W_=np.stack([np.interp(v,D,Q[:,i]) for i in range(3)],1)
+    for _ in range(40): W_[1:-1]=(W_[:-2]+2*W_[1:-1]+W_[2:])/4
+    return W_
+def n8_at(W_,u,o=(0,0),s=1.0,dy=0):
+    x=max(0,min(1,u))*79; i=min(78,int(x)); q=W_[i]+(W_[i+1]-W_[i])*(x-i); return (o[0]+s*q[0],s*q[1]-dy,o[1]+s*q[2])
+def n8_len(W_): return float(np.linalg.norm(np.diff(W_,axis=0),axis=1).sum())
+def n8_ways(grip=0): X,SN,UP,DN,MO,kn,ft=n8_arm(grip=grip); return [n8_path(P) for P in(SN,UP,DN,MO)]
 def n8_dark(t):
     nolink((.004,.006,.016)); atombg(t*.6,k=.75)
-def n8_body(t,o=(0,0),s=1.0,brain=.25,cord=.25,hs=.12,hm=.12,key='n8'):      # 비치는 몸, 뇌, 척수, 팔의 두 신경
-    th_=round(N8TH[0]*50)/50; B_=[((*((lambda c:(c[0],b[1],c[1]))(n8_ps(b[0],b[2]))),*b[3:]) if b[0]<1.0 and b[2]>-1.5 else b) for b in N8B]; meta(key+'%.2f'%th_,B_,rimm((.25,.55,1.0),.55),.16,(o[0],0,o[1]),s); pk=round(brain*10)/10; c=(.95,.40,.46); m=T_('n8br%.1f'%pk,'#b04a5c','#f09aa4',7,.35,.5,0,.9,3); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(1,.32,.36,1); b.inputs['Emission Strength'].default_value=.12+1.1*pk; P_=lambda x,y,z:(o[0]+s*x,y*s,o[1]+s*z)
-    ob('br',sph(.80*s,m,(1.04,.80,.80)),P_(1.32,-.25,3.30)); ob('ce',sph(.34*s,m,(1.1,.9,.75)),P_(1.95,-.22,2.72)); cg=round(cord*10)/10; CM=mat('n8c%.1f'%cg,(.95,.70,.25),.35,0,(1,.62,.12),.25+1.6*cg)
-    curve([P_(1.50+.06*math.sin(u*3),-.35,2.85-u*6.4) for u in np.linspace(0,1,24)],.17*s,CM)
-    for i in range(10): z=2.0-.56*i; [curve([P_(1.50,-.35,z),P_(1.50+q*.45,-.35,z-.16),P_(1.50+q*.85,-.30,z-.42)],.035*s,CM) for q in(-1,1)]
-    for P,c,h in((N8S,(.05,.50,1),hs),(N8M,(1,.20,.05),hm)): curve([n8_at(P,u,o,s,-.75) for u in np.linspace(0,1,40)],.055*s,M(c,.4,0,round(.5+2.2*h,1)))
-def n8_run(t,T0,seq,v,o=(0,0),s=1.0,r=.36,show=True):       # 이어진 길을 같은 빠르기로 달린다 → (구간, 진행)
-    d=(t-T0)*v; k=0
+def n8_body(t,o=(0,0),s=1.0,brain=.25,cord=.25,hs=.12,hm=.12,grip=0):        # 비치는 몸, 뇌, 척수, 팔의 두 신경
+    X,SN,UP,DN,MO,kn,ft=n8_arm(grip=grip); P_=lambda x,y,z:(o[0]+s*x,y*s,o[1]+s*z); hu_mesh(X,rimm((.25,.55,1.0),.62),(o[0]+s*N8X,0,o[1]+s*N8Z),N8K*s)
+    pk=round(brain*10)/10; m=T_('n8br%.1f'%pk,'#b04a5c','#f09aa4',9,.35,.5,0,.9,3); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(1,.32,.36,1); b.inputs['Emission Strength'].default_value=.12+1.1*pk
+    zb=N8Z+.957*N8K; ob('br',sph(.60*s,m,(1.0,.95,.76)),P_(N8X,-.10,zb)); ob('ce',sph(.27*s,m,(1.25,.9,.72)),P_(N8X+.02,.05,zb-.52)); cg=round(cord*10)/10; CM=mat('n8c%.1f'%cg,(.95,.70,.25),.35,0,(1,.62,.12),.25+1.6*cg)
+    z1,z0=zb-.48,N8Z+.560*N8K; curve([P_(N8X,-.30-.10*math.sin(u*5),z1+(z0-z1)*u) for u in np.linspace(0,1,30)],.125*s,CM)
+    for i in range(12): z=z1-.55-(z1-z0-.6)*i/12; w_=.34 if i<2 else .62; [curve([P_(N8X,-.35,z),P_(N8X+q*w_*.5,-.35,z-.10),P_(N8X+q*w_,-.30,z-.30)],.027*s,CM) for q in(-1,1)]
+    W_=n8_ways(grip); [curve([n8_at(w,u,o,s) for u in np.linspace(0,1,48)],.050*s,M(c,.4,0,round(.5+2.2*h,1))) for w,c,h in((W_[0],(.05,.50,1),hs),(W_[3],(1,.20,.05),hm))]
+def n8_v(v,seq='SM',grip=0):                                 # 대본의 시간에 맞는 빠르기
+    L=[n8_len(w) for w in n8_ways(grip)]; k=[0,3] if seq=='SM' else [1]; return v*sum(L[i] for i in k)/sum(N8OL[i] for i in k)
+def n8_run(t,T0,seq,v,o=(0,0),s=1.0,r=.36,show=True,grip=0): # 이어진 길(0 감각 1 척수→대뇌 2 대뇌→척수 3 운동)을 같은 빠르기로 달린다
+    d=(t-T0)*v; A_=n8_ways(grip); seq=[A_[i] for i in seq]
     for i,P in enumerate(seq):
         L=n8_len(P)
         if d<L or i==len(seq)-1: u=max(0,min(1,d/L)); break
         d-=L
     if show and t>T0-.4:
-        p=n8_at(P,u,o,s)
+        p=n8_at(P,u,o,s,.3)
         for j in range(1,7):
             q=d-j*.13
-            if q>0: a=n8_at(P,q/L,o,s,-1.0); ball(a,r*(1-j/7.5)*.62,M((1,.42,.05),.4,0,2.4))
+            if q>0: a=n8_at(P,q/L,o,s,.2); ball(a,r*(1-j/7.5)*.62,M((1,.42,.05),.4,0,2.4))
         n8_sig(p,r,t)
     return i,u
-def n8_cup(x,z,s=1.0,m=1): ob('cu',lathe([(.001,0),(.42*s,0),(.50*s,.10*s),(.55*s,1.05*s),(.50*s,1.05*s),(.46*s,.12*s),(.001,.10*s)],M('#e8eef6',.25),40),(x,-.1,z)); curve([(x-m*.52*s,-.1,z+.85*s),(x-m*.95*s,-.1,z+.75*s),(x-m*.95*s,-.1,z+.35*s),(x-m*.50*s,-.1,z+.25*s)],.075*s,M('#e8eef6',.25))
-def n8_hot(x,z,s=1.0,t=0):                                 # 손끝에 닿은 뜨거운 냄비
-    ob('hp',lathe([(.001,0),(.80*s,0),(.95*s,.14*s),(.98*s,1.15*s),(.90*s,1.15*s),(.001,1.1*s)],M((.95,.07,.02),.3,.1,round(.7+.25*math.sin(t*5),1)),44),(x,-.1,z)); halo((x,.6,z+.6*s),1.9*s,(1,.25,.05),.40,'n8hot')
+def n8_cup(x,z,s=1.0,m=1,y=-.1): ob('cu',lathe([(.001,0),(.42*s,0),(.50*s,.10*s),(.55*s,1.05*s),(.50*s,1.05*s),(.46*s,.12*s),(.001,.10*s)],M('#e8eef6',.25),40),(x,y,z)); curve([(x-m*.52*s,y,z+.85*s),(x-m*.95*s,y,z+.75*s),(x-m*.95*s,y,z+.35*s),(x-m*.50*s,y,z+.25*s)],.075*s,M('#e8eef6',.25))
+def n8_hot(ft,t,k=.43):                                    # 손끝이 닿은 냄비 (부엌의 그 냄비)
+    x,z=ft[0]-.36,ft[2]-2.10*k-.06; y=ft[1]-.4; n=len(S.collection.objects); n8_pot(x,z,t,k,1.0)
+    for o in list(S.collection.objects)[n:]: o.location.y+=y
+    halo((x,y+1.1,z+.6),2.0,(1,.25,.05),.36,'n8hot')
 def reflex8(t):
     if t<s0(2)-.2:                                       # 뜨거운 냄비에 손이 닿는 순간
-        zf=-3.0; T1=.80; R_=.55; n8_kitchen(t,zf); X=-1.05; n8_pot(X,zf+.28,t,1.05); th=1.45; go=ease(t,.55,th); bk=ease(t,1.82,2.05); hx_=lerp(4.6,X+1.72,go)+3.0*bk; hz=-1.55+1.35*bk+.06*math.sin(t*3); n8_hand(hx_,hz,-.35,bk*.55,1.05)
-        p0=(3.4,-2.2,zf+R_); pL=(-3.85,-1.6,zf+R_); q=opening(t,(-2.35,-6,2.05),.0128,pL,T1,R_); tip=(hx_-.75,-1.35,hz+.10)
+        zf=-3.0; T1=.80; R_=.55; n8_kitchen(t,zf); X=-1.05; n8_pot(X,zf+.28,t,1.05); th=1.45; go=ease(t,.55,th); bk=ease(t,1.82,2.05); hx_=lerp(5.0,X+1.56,go)+2.05*bk; hz=-1.55+1.35*bk+.05*math.sin(t*3); n8_hand(hx_,hz,-.40,bk*.75,1.0)
+        p0=(3.4,-2.2,zf+R_); pL=(-3.85,-1.6,zf+R_); q=opening(t,(-2.35,-6,2.05),.0128,pL,T1,R_); tip=(hx_,-1.0,hz+.05)
         if q: jball(q[0],q[1],q[2],0)
         elif t<th+.02: h=abs(math.sin((t-T1)*6))*.30*math.exp(-3*(t-T1)); v=ease(t,T1+.12,th); jball((lerp(pL[0],tip[0],v),lerp(pL[1],tip[1],v),lerp(pL[2]+h,tip[2],v)+1.9*math.sin(v*math.pi)),lerp(R_,.36,v),v*5,0)
-        else: u=ease(t,th+.02,1.95); g=ease(t,s0(1)+.1,s0(1)+1.0); p=(hx_-.75+1.9*u+.9*g,-1.35,hz+.10+.02*u); n8_sig(p,.38,t,ease(t,th+.02,th+.25))
+        else: u=ease(t,th+.02,1.95); g=ease(t,s0(1)+.1,s0(1)+1.0); p=(hx_+1.5*u+1.1*g,-1.35,hz+.10+.30*u+.05*g); n8_sig(p,.38,t,ease(t,th+.02,th+.25))
         v=(t-th)/.55
         if 0<v<1: [cyl((X+1.75+.2*math.cos(b)+1.0*v*math.cos(b),-1.2,-1.45+(.2+1.0*v)*math.sin(b)),(X+1.75+(.55+1.3*v)*math.cos(b),-1.2,-1.45+(.55+1.3*v)*math.sin(b)),.05*(1-v)+.004,M((1,.75,.12),.4,0,4),n=8) for b in np.linspace(0,6.2832,11)[:-1]]
         k_=pop(t,th+.04); al=1-ease(t,2.5,2.65)
-        if k_ and al>0: tag('앗!',(1.35,-2.4,.55),130,'#ff8a5c',min(1,k_)*al,max(.05,k_))
+        if k_ and al>0: tag('앗!',(.55,-2.4,.95),130,'#ff8a5c',min(1,k_)*al,max(.05,k_))
         k_=pop(t,2.72)
         if k_: tag('손이 먼저!',(.3,-2.4,1.95),108,'#ffffff',min(1,k_)*(1-ease(t,s0(1)-.1,s0(1)+.05)),max(.05,k_))
         k_=pop(t,s0(1)+.35)
         if k_: tag('누가 명령?',(.3,-2.4,1.95),124,'#ffd60a',min(1,k_),max(.05,k_))
         u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.45),(0,0,-.2),52,.7)
     elif t<s0(3)-.3:                                     # 의식적 반응 : 대뇌까지 갔다가 내려온다
-        a=s0(2); w=t-a+.2; n8_dark(t); up=ease(t,a+4.45,a+4.95); N8TH[0]=.24*up; i,u=n8_run(t,a+.55,[N8S,N8U,N8D,N8M],3.9); br=max(0,1-abs((t-a-2.75)/.8)); n8_body(t,brain=br,cord=.8*(i in(1,2)),hs=.8*(i==0),hm=.8*(i==3)); hc=n8_ps(-4.02,-.36); n8_cup(hc[0]-.86,hc[1]-.52,.95,-1)
-        for s_,p,T0,z in(('척수',(3.35,-2.0,-1.05),a+1.75,88),('대뇌',(3.55,-2.0,3.25),a+2.55,100)):
+        a=s0(2); w=t-a+.2; n8_dark(t); up=ease(t,a+4.45,a+4.95); N8ARM[:]=[0,0]; v_=n8_v(3.9,grip=1); N8ARM[:]=[0,up]; i,u=n8_run(t,a+.55,(0,1,2,3),v_,grip=1,r=.32); br=max(0,1-abs((t-a-2.75)/.8)); n8_body(t,brain=br,cord=.8*(i in(1,2)),hs=.8*(i==0),hm=.8*(i==3),grip=1); kn=n8_arm(grip=1)[5]; n8_cup(kn[0]-.66,kn[2]-.62,.85,-1,kn[1]-.10)
+        for s_,p,T0,z in(('척수',(-.35,-2.0,-1.45),a+1.75,88),('대뇌',(3.55,-2.0,3.25),a+2.55,100)):
             k_=pop(t,T0)
-            if k_: tag(s_,p,z,'#ffd60a' if s_=='대뇌' else '#ffffff',min(1,k_),max(.05,k_))
+            if k_:
+                tag(s_,p,z,'#ffd60a' if s_=='대뇌' else '#ffffff',min(1,k_),max(.05,k_))
+                if s_=='척수': LEAD.append(((.45,-2.0,-1.38),(2.02,-.5,-1.15),'#ffffff',min(1,k_)))
         k_=pop(t,a+4.55)
-        if k_: tag('의식적 반응',(-2.55,-2.4,-2.95),116,'#ffd60a',min(1,k_),max(.05,k_))
+        if k_: tag('의식적 반응',(-2.55,-2.4,-3.20),116,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.3+.6*sm(w/6),-17.2,.6),(0,0,.05),52,.7)
     elif t<s0(4)-.3:                                     # 무조건반사 : 척수가 바로 명령
-        a=s0(3); w=t-a+.3; n8_dark(t); tm=a+.75+(n8_len(N8S)+n8_len(N8M))/3.9; N8TH[0]=.34*ease(t,tm-.06,tm+.28); i,u=n8_run(t,a+.75,[N8S,N8M],3.9); hit=ease(t,a+2.15,a+2.3)*(1-ease(t,a+3.3,a+3.7)); n8_hot(-4.35,-1.85,.95,t); n8_body(t,brain=0,cord=max(.1,hit),hs=.8*(i==0),hm=.8*(i==1))
+        a=s0(3); w=t-a+.3; n8_dark(t); N8ARM[:]=[0,0]; v_=n8_v(3.9); tm=a+.75+sum(n8_len(n8_ways()[q]) for q in(0,3))/v_; ft=n8_arm()[6]; N8ARM[:]=[ease(t,tm-.06,tm+.26),0]; i,u=n8_run(t,a+.75,(0,3),v_,r=.32); hit=ease(t,a+2.15,a+2.3)*(1-ease(t,a+3.3,a+3.7)); n8_hot(ft,t); n8_body(t,brain=0,cord=max(.1,hit),hs=.8*(i==0),hm=.8*(i==1))
         k_=pop(t,a+2.15)
-        if k_: tag('척수',(3.35,-2.0,-1.05),100,'#ffd60a',min(1,k_),max(.05,k_))
+        if k_: tag('척수',(-.35,-2.0,-1.45),100,'#ffd60a',min(1,k_),max(.05,k_)); LEAD.append(((.55,-2.0,-1.38),(2.02,-.5,-1.15),'#ffd60a',min(1,k_)))
         k_=pop(t,a+2.35); al=1-ease(t,a+4.9,a+5.05)
-        if k_ and al>0: tag('바로 명령!',(-2.55,-2.4,-2.95),108,'#ffffff',min(1,k_)*al,max(.05,k_))
+        if k_ and al>0: tag('바로 명령!',(-2.55,-2.4,-3.20),108,'#ffffff',min(1,k_)*al,max(.05,k_))
         k_=pop(t,a+5.05)
-        if k_: tag('무조건반사',(-2.55,-2.4,-2.95),124,'#ffd60a',min(1,k_),max(.05,k_))
+        if k_: tag('무조건반사',(-2.55,-2.4,-3.20),124,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.3+.6*sm(w/6),-17.2,.6),(0,0,.05),52,.7)
     elif t<s0(5)-.3:                                     # 같은 빠르기로 달려도 길이 짧으면 먼저
-        a=s0(4); w=t-a+.3; N8TH[0]=0; n8_dark(t); s_=.58; T0=a+.25; O1,O2=(-1.95,.55),(2.52,.55); A1=n8_run(t,T0,[N8S,N8U,N8D,N8M],5.4,O1,s_,.27); A2=n8_run(t,T0,[N8S,N8M],5.4,O2,s_,.27)
+        a=s0(4); w=t-a+.3; N8ARM[:]=[0,0]; n8_dark(t); s_=.55; T0=a+.25; O1,O2=(-2.95,.35),(2.05,.35); v_=n8_v(5.4); A1=n8_run(t,T0,(0,1,2,3),v_,O1,s_,.25); A2=n8_run(t,T0,(0,3),v_,O2,s_,.25)
         n8_body(t,O1,s_,.6*(A1[0] in(1,2)),.4,.5,.5); 
-        n8_body(t,O2,s_,0,.4,.5,.5); n=T0+(n8_len(N8S)+n8_len(N8M))/5.4; tag('의식적 반응',(-2.15,-2.4,3.60),72,'#ffffff',ease(w,.1,.35)); tag('무조건반사',(2.55,-2.4,3.60),72,'#ffffff',ease(w,.1,.35)); k_=pop(t,n)
+        n8_body(t,O2,s_,0,.4,.5,.5); n=T0+sum(n8_len(n8_ways()[q]) for q in(0,3))/v_; tag('의식적 반응',(-1.95,-2.4,3.55),72,'#ffffff',ease(w,.1,.35)); tag('무조건반사',(2.95,-2.4,3.55),72,'#ffffff',ease(w,.1,.35)); k_=pop(t,n)
         if k_: tag('먼저!',(1.75,-2.8,-2.35),112,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.3+.6*sm(w/4.4),-17.2,.6),(0,0,.05),52,.9)
     elif t<s0(6)-.3:                                     # 대뇌에도 전달된다
-        a=s0(5); w=t-a+.3; N8TH[0]=.34; n8_dark(t); i,u=n8_run(t,a-.1,[N8U],1.75,r=.40); g=ease(t,a+1.15,a+1.45)*(.75+.25*math.sin(t*9)); n8_hot(-4.35,-1.85,.95,t); n8_body(t,brain=g,cord=.6*(1-ease(t,a+1.1,a+1.4)),hs=.5)
+        a=s0(5); w=t-a+.3; N8ARM[:]=[0,0]; ft=n8_arm()[6]; N8ARM[:]=[1,0]; n8_dark(t); i,u=n8_run(t,a-.1,(1,),n8_v(1.75,'U'),r=.34); g=ease(t,a+1.15,a+1.45)*(.75+.25*math.sin(t*9)); n8_hot(ft,t); n8_body(t,brain=g,cord=.6*(1-ease(t,a+1.1,a+1.4)),hs=.5)
         k_=pop(t,a+.45)
         if k_: tag('대뇌에도 전달',(-2.65,-2.4,3.45),88,'#ffffff',min(1,k_)*(1-ease(t,a+1.6,a+1.75)),max(.05,k_))
         k_=pop(t,a+1.80)
         if k_: tag('앗, 뜨거워!',(-2.65,-2.4,3.45),104,'#ff8a5c',min(1,k_),max(.05,k_))
         cam((-.3+.6*sm(w/3.4),-17.2,.6),(0,0,.05),52,.7)
     else:                                                # 예고 : 키가 자라는 몸
-        u=t-s0(6)+.3; n8_dark(t); zf=-2.85; box((40,8,.3),(0,2,zf-.15),T_('n8f','#10162a','#1c2742',2,.25,.45,.2,.05),.02); g=ease(u,.35,3.1); s_=lerp(.225,.365,g); FB=[(0,0,3.3,1.0,.8,1.25),(0,0,1.9,.55,.5,.8),(0,0,.6,1.95,.85,.9),(0,0,-1.0,1.70,.85,1.5),(0,0,-3.0,1.55,.85,1.5),(0,0,-4.4,1.65,.85,1.2)]+[(q*.95,0,-5.6-1.35*i,.78-.03*i,.7,1.1) for q in(-1,1) for i in range(6)]+[(q*(2.15+.22*i),0,.3-1.15*i,.55,.6,.95) for q in(-1,1) for i in range(6)]+[(q*1.05,-.4,-13.0,.75,1.0,.42) for q in(-1,1)]
-        meta('n8g',FB,rimm((.25,.60,1.0),.80),.22,(.35,0,zf+13.4*s_),s_); x=3.35; box((.34,.16,6.9),(x,.2,zf+3.45),M('#e8b04a',.5),.03)
+        u=t-s0(6)+.3; n8_dark(t); zf=-2.85; box((40,8,.3),(0,2,zf-.15),T_('n8f','#10162a','#1c2742',2,.25,.45,.2,.05),.02); g=ease(u,.35,3.1); H_=lerp(4.0,6.5,g); k=('n8g',)
+        if k not in _s: _s[k]=hu_pose({'upperarm01.R':(-.17,0,-1),'lowerarm01.R':(-.05,-.15,-1),'upperarm01.L':(.17,0,-1),'lowerarm01.L':(.05,-.15,-1),'upperleg01.R':(-.07,0,-1),'upperleg01.L':(.07,0,-1)},{'R':((0,-.12,-1),(-1,-.35,0)),'L':((0,-.12,-1),(1,-.35,0))},{'R':((.3,.34,.38,.42),.25),'L':((.3,.34,.38,.42),.25)})[0]
+        hu_mesh(_s[k],rimm((.25,.60,1.0),.80),(.35,0,zf),H_); x=3.35; box((.34,.16,6.9),(x,.2,zf+3.45),M('#e8b04a',.5),.03)
         for i in range(24): box((.20 if i%4 else .34,.04,.035),(x-.02,.09,zf+.28*i+.14),M('#2a1c08',.6),.005)
-        zt=zf+(13.4+4.45)*s_; cyl((-.9,-.2,zt),(x,-.2,zt),.04,M((1,.80,.08),.4,0,2)); R_=.52; X=roll(-6.2,-2.75,u,.05,1.4,R_); jball((X[0],-1.3,zf+R_),R_,X[1],0); arrow((-1.75,-.3,-1.1),(-1.75,-.3,-1.1+2.5*max(.05,g)),M((.45,1,.35),.4,0,.9),.13)
+        zt=zf+H_; cyl((-.9,-.2,zt),(x,-.2,zt),.04,M((1,.80,.08),.4,0,2)); R_=.52; X=roll(-6.2,-2.75,u,.05,1.4,R_); jball((X[0],-1.3,zf+R_),R_,X[1],0); arrow((-1.75,-.3,-1.1),(-1.75,-.3,-1.1+2.5*max(.05,g)),M((.45,1,.35),.4,0,.9),.13)
         k_=pop(u,3.05)
         if k_: tag('무엇이 조절할까?',(0,-2.4,-2.10) if 0 else (0,-2.4,4.55),104,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(u/4.6),-17.2,.6),(0,0,.05),52,.8)
