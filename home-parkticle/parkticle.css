@@ -42,3 +42,6 @@
 @media (max-width:900px){
   .hero-intro{justify-content:flex-start!important;padding-top:clamp(56px,12vh,120px)!important}
 }
+/* 단추 위에서는 비켜 주기 */
+.pk-ball{transition:opacity .2s ease}
+.pk.thru .pk-ball{pointer-events:none;opacity:.3}

@@ -85,12 +85,19 @@
   var roleEl = root.querySelector('.pk-role'), role = '', want = '', flip = 1, wantT = 0;
   var ROLES = [['cell', '세포'], ['bottle', '페트병'], ['weight', '추'], ['moon', '달'], ['elec', '전자'], ['ion', '이온'], ['balloon', '풍선'], ['heart', '심장'], ['beaker', '비커'], ['cloud', '비구름'], ['', ''], ['eye', '눈']];
   function become(k, wait) { if (k !== want) { want = k; wantT = wait || 0; } }
+  /* 그림을 다 받은 모습으로만 변신한다(아직이면 공 그대로). 말과 모습이 어긋나지 않게 */
+  var got = {}, asked = false;
+  function fetchRoles() {
+    if (asked) return; asked = true;
+    ROLES.forEach(function (q) { if (!q[0]) return; var im = new Image(); im.onload = function () { got[q[0]] = im; }; im.src = 'parkticle/' + q[0] + '.webp'; });
+  }
   function roleStep(dt) {
-    if (want !== role && flip >= 1 && (wantT -= dt) <= 0) { flip = 0; sqV += 5; }
+    var to = got[want] ? want : '';
+    if (to !== role && flip >= 1 && (wantT -= dt) <= 0) { flip = 0; sqV += 5; }
     if (flip < 1) {
       var was = flip; flip = Math.min(1, flip + dt / (still ? .01 : .36));
       if (was < .5 && flip >= .5) {
-        role = want; root.classList.toggle('role', !!role);
+        role = to; root.classList.toggle('role', !!role);
         if (role) roleEl.src = 'parkticle/' + role + '.webp';
         if (!still && roleEl.animate) { var w = document.createElement('i'); w.className = 'pk-burst'; root.appendChild(w); w.animate([{ transform: 'scale(.6)', opacity: .9 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = function () { w.remove(); }; w.style.width = w.style.height = 2 * r + 'px'; w.style.left = w.style.top = -r + 'px'; }
       }
@@ -354,7 +361,7 @@
       root.classList.remove('follow'); stage.appendChild(root); tipStop = -1;
     } else if (!root.classList.contains('follow')) {
       var s = stage.getBoundingClientRect(); x += s.left; y += s.top; hold = null;
-      root.classList.add('follow'); document.body.appendChild(root);
+      root.classList.add('follow'); document.body.appendChild(root); fetchRoles();
     }
     say(''); mode = m; zone = 'rail'; become('');
   }
@@ -392,9 +399,9 @@
       x += (pc.x - x) * kk; y += (pc.y - y) * kk; r += (pc.r - r) * kk;
       if (!role && flip >= 1) spin(0, 0, -dt * 1.2);
       if (pc.i !== cardIdx) {
-        var first = cardIdx < 0; cardIdx = pc.i; become(ROLES[pc.i][0], .22); tipStop = 4;
+        var first = cardIdx < 0; cardIdx = pc.i; say(''); become(ROLES[pc.i][0], .22); tipStop = 4;
         var nm = ROLES[pc.i][1];
-        setTimeout(function () { if (zone === 'show' && cardIdx === pc.i) say(first ? '옆으로 휙 돌려 봐!' : nm ? '변신! ' + nm : '이번엔 그냥 나!', 2200); }, first ? 700 : 420);
+        setTimeout(function () { if (zone === 'show' && cardIdx === pc.i) say(first || role !== want || flip < .5 ? '옆으로 휙 돌려 봐!' : nm ? '변신! ' + nm : '이번엔 그냥 나!', 2200); }, first ? 700 : 560);
       }
       return;
     }
@@ -416,6 +423,17 @@
     var p = cyl.parts[0], left = p.x > 185;
     nameEl.setAttribute('x', (p.x + (left ? -7 : 7)).toFixed(1)); nameEl.setAttribute('y', (p.y + 3.6).toFixed(1));
     nameEl.setAttribute('text-anchor', left ? 'end' : 'start'); nameEl.style.opacity = mode === 'inside' && !fly ? 1 : 0;
+  }
+
+  /* 공 밑에 단추나 링크가 있으면 공이 비켜 준다 : 흐려지고, 누르면 밑의 단추가 눌린다 */
+  var thruT = 0;
+  function giveWay(dt) {
+    if ((thruT -= dt) > 0) return; thruT = .1;
+    var on = false;
+    if (mode === 'follow' && !fly && zone === 'rail') [[0, 0], [-.7, 0], [.7, 0], [0, -.7], [0, .7]].forEach(function (d) {
+      on = on || document.elementsFromPoint(x + d[0] * r, y + d[1] * r).some(function (n) { return !root.contains(n) && n.closest('a,button,input'); });
+    });
+    root.classList.toggle('thru', on);
   }
 
   function paint() {
@@ -443,7 +461,7 @@
     else if (!home && (mode === 'free' || mode === 'ride')) { r = R; lastY = scrollY; setMode('follow'); }
     sqV += (-sq * 320 - sqV * 13) * dt; sq = clamp(sq + sqV * dt, -.3, .22);
     if (mode === 'free' || mode === 'ride') { lastY = scrollY; heroStep(dt); } else followStep(dt);
-    roleStep(dt); label(); paint();
+    roleStep(dt); label(); paint(); giveWay(dt);
     requestAnimationFrame(tick);
   }
   function start() {
