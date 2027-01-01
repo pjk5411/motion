@@ -12,3 +12,6 @@
 - 이미 올라간 index.html에도 `build.py`를 그대로 쓸 수 있다 (앞서 넣은 부분은 건너뜀). 바뀌는 파일 : index.html, parkticle.js, parkticle.css
 - 교과서 비교 : 머리글("같은 보일 법칙, 이렇게 다르게 배웁니다")을 넣고, 지금 보이는 쪽 이름만 밝게
 - 피스톤 : 글을 줄이고 휴대폰에서 피스톤, 압력계, 그래프를 한 화면에. 아래쪽 화살촉의 잘린 오른쪽을 고침 (H151.7 빠짐)
+
+## 다음에 고칠 때
+실제 사이트에 올라간 판은 science 8175aab (캐시 번호 20270101b). build.py를 다시 돌리지 말고, 그때의 science main `index.html`, `parkticle.js`, `parkticle.css`를 바탕으로 고친다.
