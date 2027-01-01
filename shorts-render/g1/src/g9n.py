@@ -23,9 +23,15 @@ def g9_mat(g):
     g=round(g*20)/20; c=tuple(round(lerp(a,b,g),3) for a,b in zip(PY,PG)); m=mat('pea%.2f'%g,c,.34,0,c,.10); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Coat Weight'].default_value=.35; return m
 def g9_pea(p,r,g=0,wr=0,rot=0):                            # 완두씨 (g 0 노랑 1 초록, wr 주름)
     if wr:
-        me=sph(1,g9_mat(g)); V=np.array([v.co for v in me.vertices]); rg=np.random.default_rng(2); d=np.zeros(len(V))
-        for _ in range(16): n=rg.normal(size=3); n/=np.linalg.norm(n); d-=.17*np.exp(-((V@n-rg.uniform(.35,.9))/.10)**2)
-        me.vertices.foreach_set('co',(V*(1.02+d)[:,None]*r).astype(np.float32).ravel()); me.update(); o=ob('wp',me,p)
+        import bmesh
+        if 'g9w' not in _s:
+            bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=6,radius=1); V=np.array([v.co for v in bm.verts]); F=[tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); rg=np.random.default_rng(2); q=V.copy()
+            for f_,a_ in((2.2,.22),(4.3,.10)): q=q+a_*np.sin(f_*q[:,[1,2,0]]+rg.uniform(0,6,3))
+            d=np.zeros(len(V))
+            for f_,a_ in((5.0,.055),(8.5,.028)):
+                n=rg.normal(size=(3,3)); n/=np.linalg.norm(n,axis=1)[:,None]; d-=a_*np.maximum(0,1-abs(sum(np.sin(f_*(q@n[i])+i*1.7) for i in range(3)))/.75)**1.5
+            _s['g9w']=(V*(1+d)[:,None],F)
+        V,F=_s['g9w']; me=bpy.data.meshes.new('wp'); me.from_pydata((V*r).tolist(),[],F); me.shade_smooth(); me.materials.append(g9_mat(g)); o=ob('wp',me,p)
     else: o=ob('pe',sph(r,g9_mat(g)),p)
     ball((p[0]+.30*r,p[1]-.80*r,p[2]-.52*r),r*.11,M('#4a3a18',.7),(1.5,.6,.8)); return o
 def g9_film(c,o_,k):                                       # 번쩍임 없이 속이 잘 보이는 막
@@ -36,8 +42,11 @@ def g9_glass(p,r,c=PY,k=1.0,o_=.10):                       # 속이 보이는 �
     o=ob('gp',sph(r,g9_film(c,o_,.85*k)),p); o.visible_shadow=False; return o
 def g9_gene(p,r,g,t=0,j=0,al=1):                           # 유전자 : 노랑 Y, 초록 y. j : PARKTICLE 이 맡은 y
     c=PG if g else PY
-    if not j: ball(p,r,mat('gY',c,.22,0,c,.55)); text('Y',r*1.35,(p[0],p[1]-r*.98,p[2]),M('#ffffff',.5,0,1.3),r*.05); return
-    u=round(j*20)/20; q_=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.06,.52,.05))); e=bpy.data.objects.new('jg',None); S.collection.objects.link(e); e.location=p; ob('jb',sph(r,mat('gj%.2f'%u,q_,.22,0,q_,.38)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.034,M((1,.62,.25),.4,0,4.6),True,q); engrave(e,r*1.05,onball(r))
+    if not j:
+        if g: c=(.06,.52,.05)
+        ball(p,r,mat('gy' if g else 'gY',c,.22,0,c,.38 if g else .55)); text('y' if g else 'Y',r*1.35,(p[0],p[1]-r*.98,p[2]+(.10*r if g else 0)),M('#ffffff',.5,0,1.3),r*.05); return
+    u=round(j*20)/20; q_=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.06,.52,.05))); e=bpy.data.objects.new('jg',None); S.collection.objects.link(e); e.location=p; ob('jb',sph(r,mat('gj%.2f'%u,q_,.22,0,q_,.38)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.034,M((1,.62,.25),.4,0,4.6),True,q); f0=onball(r,.16); w_=sm(max(0,min(1,(u-.3)/.7))); engrave(e,r*1.05,lambda a,b:f0(a*lerp(1,.84,w_)-.26*r*w_,b*lerp(1,.84,w_)+r*lerp(.30,.16,w_)))
+    if w_>.05: text('y',r*1.0*w_,(p[0]+.44*r,p[1]-r*.90,p[2]-.20*r),M('#ffffff',.5,0,1.5),r*.05)
 def g9_chr(x,z,h,g,t,s=1.0,y=0,j=1):                       # 염색체 한 가닥과 그 위의 유전자
     c=M((.20,.07,.62) if g else (.50,.09,.55),.35,0,.12); w=.05*math.sin(t*2+x); P=[(x+w*math.sin(u*3),y,z-h/2+h*u) for u in np.linspace(0,1,14)]; curve(P,.20*s,c); ball(P[0],.20*s,c); ball(P[-1],.20*s,c); g9_gene((x,y-.12*s,z+h*.16),.44*s,g,t,j if g else 0)
 def g9_pod(x,z,t,G,op=1.0,r=.50):                          # 벌어진 꼬투리와 씨
@@ -106,8 +115,9 @@ def gene9(t):
         if t<b:
             v=ease(t,a+.35,a+1.3); d=lerp(2.45,.62,v); z=1.05; g=ease(t,a+1.45,a+1.95)
             if g<.05: [g9_glass((s_*lerp(2.45,.45,v),.4,z),lerp(1.50,1.85,v),(.16,.60,.95),1,.10) for s_ in(-1,1)]
-            else: g9_glass((0,.4,z),2.15,PG,1,lerp(.12,.62,g))
-            for s_ in(-1,1): g9_chr(s_*d,z,2.0,1,t,.92,-.3 if g<.6 else -.3,1) if s_>0 else (curve([(-d,-.3,z-1+2*i/9) for i in range(10)],.185,M((.20,.07,.62),.35,0,.12)),ball((-d,-.42,z+.32),.40,mat('gy2',(.06,.52,.05),.22,0,(.06,.52,.05),.38)),text('y',.55,(-d,-.83,z+.36),M('#ffffff',.5,0,1.3),.02))
+            elif g<.97: g9_glass((0,.4,z),2.15,PG,1,lerp(.12,.85,g))
+            else: g9_pea((0,.4,z),2.15,1)
+            if g<.97: [g9_chr(s_*d,z,2.0,1,t,.92,-.3,1 if s_>0 else 0) for s_ in(-1,1)]
             k_=pop(t,a+1.85)
             if k_: tag('초록 완두!',(0,-2.8,3.95),124,'#8ff06a',min(1,k_),max(.05,k_))
         else:
