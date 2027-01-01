@@ -22,7 +22,10 @@ def hu_pose(aim={},hand={},curl={}):                       # aim 뼈 : 향할 �
         if s in curl and k[:6]=='finger':
             d,u,l=rest(s); c=curl[s][1] if k[6]=='1' else curl[s][0]; c=c if not hasattr(c,'__len__') else c[int(k[6])-2]; ax=R[B['wrist.'+s]]@(l if s=='R' else -l)*(1 if s=='R' else 1)
             if k[6]=='1': ax=_unit(ax*.25+R[B['wrist.'+s]]@u*(.9 if s=='R' else -.9))
-            R[i]=_rot(ax,c*{'1':.9,'2':1.1,'3':.75}[k[8]]*HU.get('sg',1))@Rp
+            fit=len(curl[s])>2 and k[6]!='1'; Rq=Rp             # 셋째 값이 있으면 네 손가락을 가지런히 모은 뒤 굽힌다
+            if fit and k[8]=='1':
+                Rw=R[B['wrist.'+s]]; D_,U_,L_=Rw@d,Rw@u,Rw@l; f_=Rp@(H[B['%s-2.%s'%(k[:7],s)]]-H[i]); f_=_unit(f_-U_*(f_@U_)); g_=D_+L_*(-.12,-.05,0,.03)[int(k[6])-2]; g_=_unit(g_-U_*(g_@U_)); Rq=_rot(U_,math.atan2(float(np.cross(f_,g_)@U_),float(f_@g_)))@Rp
+            R[i]=_rot(ax,c*{'1':.9,'2':1.25 if fit else 1.1,'3':.75}[k[8]]*HU.get('sg',1))@Rq
     A=np.array(R); t_=O-np.einsum('nij,nj->ni',A,H); V=h['V']; X=np.einsum('vkij,vj->vki',A[h['I']],V)+t_[h['I']]; X=(X*h['W'][...,None]).sum(1); return X,(lambda b,e=0:(O[B[b]]+A[B[b]]@((T if e else H)[B[b]]-H[B[b]])))
 def hu_part(s='R'):                                        # 손과 팔뚝만
     if 'prt' not in HU:

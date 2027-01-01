@@ -129,10 +129,10 @@ def motion3(t):
     else:                                                # 예고 : 가방을 들고 가만히
         u=t-s0(6)+.3; v3_hall(t,zf,0,0,True,.8); s_=.012*math.sin(t*2.4); x=.55; C=T_('v3bg','#1c4a8c','#2d6fc0',5,.6,.85,0,.3,8); C2=M('#14305c',.7); z=-1.05+s_
         box((2.7,1.25,2.35),(x,0,z),C,.42); box((2.0,.42,1.15),(x,-.70,z-.45),C,.22); box((1.9,.04,.07),(x,-.925,z-.02),M('#e8b04a',.3,.9),.01); box((2.72,1.27,.10),(x,0,z+.45),C2,.04)
-        curve([(x+.62*math.cos(b),0,z+1.12+.62*math.sin(b)) for b in np.linspace(0,math.pi,20)],.10,C2)
+        curve([(x+.86*(1 if math.cos(b)>0 else -1)*abs(math.cos(b))**.5,0,z+1.12+.62*abs(math.sin(b))**.5) for b in np.linspace(0,math.pi,48)],.10,C2)   # 위가 납작한 손잡이
         K=19.0                                            # 손잡이를 감아쥔 오른손 (사람 모형)
-        if 'v3h' not in _s: _s['v3h']=hu_pose({'upperarm01.R':(.10,.10,-1),'lowerarm01.R':(-.06,.03,-1)},{'R':((0,.06,-1),(0,1,.06))},{'R':((1.22,1.27,1.32,1.37),-.38)})
-        Y_,J_=_s['v3h']; g_=(J_('finger3-1.R')+J_('finger4-1.R'))/2*K; o_=np.array([x+.13,.22,z+1.60])-g_; hu_mesh(Y_,hu_skin(),o_,K,hu_part(),1); hu_sleeve(J_('wrist.R')*K+o_,J_('lowerarm01.R')*K+o_,T_('v3sl','#6b2f3a','#8c4250',7,.8,.95,0,.4),.84)
+        if 'v3h' not in _s: _s['v3h']=hu_pose({'upperarm01.R':(.10,.10,-1),'lowerarm01.R':(-.06,.03,-1)},{'R':((0,0,-1),(.15,-1,.12))},{'R':((1.2,1.15,1.1,1.08),0,1)})
+        Y_,J_=_s['v3h']; g_=np.mean([J_('finger%d-%d.R'%(a,b)) for a in(3,4) for b in(1,2,3)]+[J_('finger%d-3.R'%a,1) for a in(3,4)],0)*K; o_=np.array([x+.08,0,z+1.74])-g_; hu_mesh(Y_,hu_skin(),o_,K,hu_part(),1); hu_sleeve(J_('wrist.R')*K+o_,J_('lowerarm01.R')*K+o_,T_('v3sl','#6b2f3a','#8c4250',7,.8,.95,0,.4),.72)
         X=roll(-6.2,-2.65,u,.1,1.5,.62); jball((X[0],-1.3,zf+.62),.62,X[1],0); k_=pop(u,.3+3.0)
         if k_: tag('일?',(-2.35,-2.0,.95),190,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(u/4.5),-17.2,.2),(0,0,-.05),52,.6)
