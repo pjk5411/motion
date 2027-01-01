@@ -2043,7 +2043,7 @@ SC['crust6']=dict(f=crust6)
 def pball(p,r,kind,al=1,glow=0):                       # 양성자 · 중성자 · 전자. 색과 함께 기호를 적는다
     c,sg={'p':((.86,.085,.045),'+'),'n':((.34,.38,.45),''),'e':((.030,.30,.85),'−')}[kind]; g=round(glow*10)/10
     ball(p,r,mat('pb%s%.1f'%(kind,g),c,.26,0,c,(.12 if kind!='e' else .35)+1.1*g))
-    if sg: o=text(sg,r*1.55,(p[0],p[1]-r*.93,p[2]+(r*.03 if sg=='+' else 0)),M('#ffffff',.5,0,1.5),r*.05)
+    if sg: o=text(sg,r*1.55,(p[0],p[1]-r*(1.0 if sg=='+' else .93),p[2]+(r*.03 if sg=='+' else 0)),M('#ffffff',.5,0,1.5),r*.05)
 def prot(p,r,u=1,g=0):                                 # PARKTICLE 의 역할 : 원자핵 속 양성자 (u : 0 주황 공 → 1 빨간 양성자). 색과 크기는 다른 양성자와 같다
     u=round(u*20)/20; g=round(g*10)/10; c=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.86,.085,.045))); e=bpy.data.objects.new('pr',None); S.collection.objects.link(e); e.location=p
     ob('eb',sph(r,mat('prj%.2f%.1f'%(u,g),c,.26,0,c,.12+1.1*g)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.030,M((1,.62,.25),.4,0,4.2),True,q)
