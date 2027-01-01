@@ -2617,7 +2617,7 @@ def ocean7(t):
             u=(t-T1-.16*i)/1.0
             if 0<u<1: curve([tuple(np.array(o7p(*J,.03))+np.array(((.4+1.1*u)*math.cos(a),(.4+1.1*u)*math.sin(a)*math.sin(O7T),(.4+1.1*u)*math.sin(a)*math.cos(O7T)))) for a in np.linspace(0,6.2832,44)[:-1]],.03*(1-u)+.003,M((.7,.97,1),.4,0,1.6),True)
         k_=pop(t,1.0)
-        if k_: tag('일본',(-1.15,-2.4,.95),84,'#ffffff',min(1,k_),max(.05,k_))
+        if k_: tag('일본',(-3.35,-2.4,2.30),84,'#ffffff',min(1,k_),max(.05,k_))
         W_=o7_way(O7C[2]); g=ease(t,1.75,3.0)
         for i in range(22):
             u=.10+.90*i/21
