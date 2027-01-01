@@ -2316,7 +2316,7 @@ def motion3(t):
         cam((-.35+.7*sm(u/4.5),-17.2,.2),(0,0,-.05),52,.6)
 SC['motion3']=dict(f=motion3)
 # ================= 화학 반응 6 질량 보존 : 오래된 실험실, 뚜껑을 닫은 유리 상자 =================
-def r6_lab(t,zf=-3.0,k=1.0):                               # 돌벽, 선반의 유리병, 나무 탁자
+def r6_lab(t,zf=-3.0,k=1.0,lamp=1):                               # 돌벽, 선반의 유리병, 나무 탁자
     nolink((.012,.010,.010)); WB=T_('r6w','#2a2420','#5a4c40',1.3,.8,.95,0,.5,8); WD=T_('r6t','#3a1f10','#7a4826',1.4,.28,.55,0,.22,8,None,(.35,3,3))
     box((40,.5,40),(0,9,6),WB,.02); rg=random.Random(6)
     for j in range(16):
@@ -2329,7 +2329,8 @@ def r6_lab(t,zf=-3.0,k=1.0):                               # 돌벽, 선반의 �
             r=rg.uniform(.28,.50); h=rg.uniform(.9,1.7); c=rg.choice(((.95,.42,.08),(.15,.55,.85),(.75,.12,.10),(.25,.70,.35),(.85,.70,.20)))
             ob('bt',lathe([(.001,0),(r,0),(r,h*.62),(r*.42,h*.80),(r*.38,h),(r*.46,h+.04)],clear((.85,.92,.92),.4),28),(x,7.4,z)); ob('lq',lathe([(.001,.03),(r*.9,.03),(r*.9,h*.45),(.001,h*.45)],mat('r6q%.2f%.2f'%c[:2],c,.15,0,c,.55*k),28) if False else lathe([(.001,.03),(r*.9,.03),(r*.9,h*.45),(.001,h*.45)],M(c,.2,0,.5),28),(x,7.4,z)); x+=r*2+rg.uniform(.25,.7)
     for x in(-5.9,5.9):                                   # 등불
-        cyl((x,3.2,zf),(x,3.2,zf+.18),.55,M('#c98a3a',.25,1)); cyl((x,3.2,zf+.18),(x,3.2,zf+1.0),.10,M('#c98a3a',.25,1)); ball((x,3.2,zf+1.75),.55,M((1,.42,.09),.5,0,2.2),(.85,.85,1.15)); plight((x*.93,3.6,zf+2.4),300*k,(1,.52,.20),.5)
+        if lamp: cyl((x,3.2,zf),(x,3.2,zf+.18),.55,M('#c98a3a',.25,1)); cyl((x,3.2,zf+.18),(x,3.2,zf+1.0),.10,M('#c98a3a',.25,1)); ball((x,3.2,zf+1.75),.55,M((1,.42,.09),.5,0,2.2),(.85,.85,1.15))
+        plight((x*.93,3.6,zf+2.4),300*k,(1,.52,.20),.5)
     area((-6,-9,8),5,1050*k,(1,.93,.84),(0,0,-.5)); area((6,-7,5),3.5,330*k,(.70,.84,1),(0,0,-.5)); area((0,4,9),4,340*k,(1,.70,.40),(0,2,-2))
 def r6_scale(z,val,w=5.6,y=0):                             # 전자저울 (숫자는 늘 그대로)
     box((w,3.0,.95),(0,y,z+.475),T_('r6s','#23282f','#343b45',5,.3,.45,.4,.05),.14); box((w*.94,2.8,.16),(0,y,z+1.05),M('#c4ccd6',.22,1),.05); box((2.7,.06,.66),(0,y-1.50,z+.46),M('#04140c',.3),.03); text(val,.56,(0,y-1.56,z+.45),M((.25,1,.55),.5,0,3.0),.006)
@@ -2345,10 +2346,10 @@ def r6_before(w):                                          # 메테인 1, 산소
     for (x,z,a) in((1.95,2.35,.25),(1.95,-.05,-.3)): Q+=[(x+s_*.50*math.cos(a),0,z+s_*.50*math.sin(a)) for s_ in(-1,1)]
     return Q
 def r6_after(w):                                           # 이산화 탄소 1, 물 2
-    Q=[None]*9; c=(-2.0,0,1.35); Q[0]=c; Q[5]=(c[0]-.98,-.05,c[2]); Q[7]=(c[0]+.98,-.05,c[2])
-    for o,h,(x,z) in((6,(1,3),(1.95,2.45)),(8,(2,4),(1.95,.10))): Q[o]=(x,0,z); Q[h[0]]=(x-.56,-.18,z-.46); Q[h[1]]=(x+.56,-.18,z-.46)
+    Q=[None]*9; c=(-2.0,0,1.35); Q[0]=c; Q[5]=(c[0]-.98,-.05,c[2]); Q[6]=(c[0]+.98,-.05,c[2])
+    for o,h,(x,z) in((7,(1,2),(1.95,2.45)),(8,(3,4),(1.95,.10))): Q[o]=(x,0,z); Q[h[0]]=(x-.56,-.18,z-.46); Q[h[1]]=(x+.56,-.18,z-.46)
     return Q
-def r6_free(t): return [(-2.75+2.75*(j%3)+.22*math.sin(t*2.6+i*2.1),.3*math.sin(i*1.9+t),-.55+1.80*(j//3)+.20*math.sin(t*2.2+i*1.3)) for i,j in enumerate((4,0,8,2,6,3,7,5,1))]
+def r6_free(t): return [(-2.75+2.75*(j%3)+.22*math.sin(t*2.6+i*2.1),.3*math.sin(i*1.9+t),-.55+1.80*(j//3)+.20*math.sin(t*2.2+i*1.3)) for i,j in enumerate((3,0,4,1,2,6,7,8,5))]     # 오가는 길에 서로 스치지 않게 고른 자리
 def r6_draw(Q,t,s=1.0,o=(0,0,0),jack=True,g=0,jit=.03):
     for i,(k,q) in enumerate(zip(R6A,Q)): r6_atom((o[0]+s*q[0]+jit*math.sin(t*5+i*2.1),o[1]+s*q[1],o[2]+s*q[2]+jit*math.cos(t*4.3+i*1.7)),k,s,jack and i==5,g)
 def r6_box(lid=1.0,z0=-1.75,z1=3.55,w=4.45,d=1.35):         # 유리 상자와 뚜껑
@@ -2387,7 +2388,7 @@ def react6(t):
         if k_: tag('원자',(-2.85,-2.4,2.42),112,'#ffd60a',min(1,k_),max(.05,k_))
         u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.35),(0,0,-.25),52,.7)
     elif t<s0(3)-.3:                                     # 메테인 1, 산소 2 → 뚜껑 닫기
-        a=s0(2); w=t-a+.2; r6_lab(t,zf-1.0,.8); r6_scale(zf-1.0,'80.0 g'); ld=ease(t,a+2.35,a+2.85); r6_box(ld); Q=r6_before(t); D=[]
+        a=s0(2); w=t-a+.2; r6_lab(t,zf+.05,.8,0); r6_scale(zf+.05,'80.0 g',7.0); ld=ease(t,a+2.35,a+2.85); r6_box(ld); Q=r6_before(t); D=[]
         for i,q in enumerate(Q): T0=a-.1 if i<5 else a+1.15+.25*(i>6); v=ease(t,T0,T0+.55); D.append((q[0],q[1],q[2]+6.5*(1-v)))
         sh=.10*ease(t,a+3.1,a+3.5); r6_draw(D,t*(1+2*sh*10),g=0,jit=.03+sh)
         for s_,x,z,T0,c in(('메테인',-2.15,-.35,a+.35,'#ffffff'),('산소',1.95,1.15,a+1.75,'#ff9d8f')):
@@ -2396,13 +2397,13 @@ def react6(t):
         if t>a+3.15: plight((0,-1,1.2),900*math.exp(-3*(t-a-3.15)),(1,.62,.25),1.0)
         cam((-.35+.7*sm(w/4.2),-17.2,.4),(0,0,.0),52,.7)
     elif t<s0(4)-.3:                                     # 떨어졌다가 새로 짝을 짓는다
-        a=s0(3); w=t-a+.3; r6_lab(t,zf-1.0,.8); r6_scale(zf-1.0,'80.0 g'); r6_box(1); B,F,A_=r6_before(t),r6_free(t),r6_after(t); u=ease(t,a-.05,a+.65); v=ease(t,a+1.15,a+2.15); Q=[tuple(lerp(lerp(x,y,u),z,v) for x,y,z in zip(b,f,c)) for b,f,c in zip(B,F,A_)]; r6_draw(Q,t,g=round(.5*math.sin(min(1,max(0,(w-.3)/2))*math.pi),1),jit=.04)
+        a=s0(3); w=t-a+.3; r6_lab(t,zf+.05,.8,0); r6_scale(zf+.05,'80.0 g',7.0); r6_box(1); B,F,A_=r6_before(t),r6_free(t),r6_after(t); u=ease(t,a-.05,a+.65); v=ease(t,a+1.15,a+2.15); Q=[tuple(lerp(lerp(x,y,u),z,v) for x,y,z in zip(b,f,c)) for b,f,c in zip(B,F,A_)]; r6_draw(Q,t,g=round(.5*math.sin(min(1,max(0,(w-.3)/2))*math.pi),1),jit=.04)
         for s_,x,z,T0,c in(('이산화 탄소',-2.0,.15,a+2.45,'#ffffff'),('물',3.45,1.28,a+3.35,'#8fd0ff')):
             k_=pop(t,T0)
             if k_: tag(s_,(x,-2.0,z),88,c,min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(w/5),-17.2,.4),(0,0,.0),52,.7)
     elif t<s0(5)-.3:                                     # 세어 보기
-        a=s0(4); w=t-a+.3; r6_lab(t,zf-1.0,.8); r6_scale(zf-1.0,'80.0 g'); r6_box(1); A_=r6_after(t); u=ease(t,a+.05,a+.85); G=[(-.55,-.2,2.55)]+[(-.55+1.22*i,-.2,1.20) for i in range(4)]+[(-.55+1.22*i,-.2,-.25) for i in range(4)]; g=max(0,math.sin((t-a-3.3)*6))*.6 if t>a+3.3 else 0; r6_draw([tuple(lerp(x,y,u) for x,y in zip(p,q)) for p,q in zip(A_,G)],t,g=round(g,1),jit=.015)
+        a=s0(4); w=t-a+.3; r6_lab(t,zf+.05,.8,0); r6_scale(zf+.05,'80.0 g',7.0); r6_box(1); A_=r6_after(t); u=ease(t,a+.05,a+.85); G=[(-.55,-.2,2.55)]+[(-.55+1.22*i,-.2,1.20) for i in range(4)]+[(-.55+1.22*i,-.2,-.25) for i in range(4)]; g=max(0,math.sin((t-a-3.3)*6))*.6 if t>a+3.3 else 0; r6_draw([tuple(lerp(x,y,u) for x,y in zip(p,q)) for p,q in zip(A_,G)],t,g=round(g,1),jit=.015)
         for s_,z,T0,c in(('탄소 1개',2.55,a+.95,'#ffffff'),('수소 4개',1.20,a+1.75,'#ffffff'),('산소 4개',-.25,a+2.5,'#ff9d8f')):
             k_=pop(t,T0)
             if k_: tag(s_,(-2.75,-1.6,z),84,c,min(1,k_),max(.05,k_))
