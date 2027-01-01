@@ -2217,6 +2217,13 @@ def hu_skin():                                             # 살갗 : 속이 비
     m=T_(k,'#d99a78','#eebb9b',3.0,.42,.58,0,.10,7); b=m.node_tree.nodes['Principled BSDF']
     for a,v in(('Subsurface Weight',.18),('Subsurface Scale',.12)): b.inputs[a].default_value=v
     b.inputs['Subsurface Radius'].default_value=(1,.35,.2); return m
+def hu_sleeve(w,e,m,k=1.0,off=.62,seed=6):                 # 손목 w 에서 팔꿈치 e 쪽으로 이어지는 소매
+    d=_unit(np.array(e)-np.array(w)); a=np.array(w)+d*off*k; n1=_unit(np.cross(d,(0,1,.01))); n2=np.cross(d,n1); rg=np.random.default_rng(seed); ph=rg.uniform(0,6,(3,4)); V=[]; Q=56; L_=np.r_[np.linspace(0,.5,9),np.linspace(.6,9,70)]
+    for l in L_:
+        r=.64+.045*l+(.045 if l<.42 else 0)+(.02 if .36<l<.44 else 0)
+        for b in np.linspace(0,6.2832,Q+1)[:-1]: f=0 if l<.45 else min(1,(l-.45)/.5)*(.040*math.sin(2.6*l+2*math.cos(b+ph[0,0])+ph[0,1])+.026*math.sin(4.3*l-3*b+ph[1,1])+.016*math.sin(7*l+2*b+ph[2,2])); g=r*(1+f)*k; V.append(a+d*l*k+n1*g*math.cos(b)+n2*g*math.sin(b)*.92)
+    F=[(i*Q+j,i*Q+(j+1)%Q,(i+1)*Q+(j+1)%Q,(i+1)*Q+j) for i in range(len(L_)-1) for j in range(Q)]; n=len(V); V+=[a+d*.5*k+(n1*.52*math.cos(b)+n2*.48*math.sin(b))*k for b in np.linspace(0,6.2832,Q+1)[:-1]]
+    F+=[(j,n+j,n+(j+1)%Q,(j+1)%Q) for j in range(Q)]; me=bpy.data.meshes.new('sl'); me.from_pydata([tuple(v) for v in V],[],F); me.shade_smooth(); ob('sl',me,m=m)
 # ================= 운동 3 자유 낙하 : 커다란 진공 실험실 =================
 def v3_hall(t,zf=-3.2,sc=0,air=0,floor_=True,warm=1.0):    # 강철 갈비가 둘러싼 진공 실험실. sc : 떨어지는 만큼 벽이 위로 흐른다
     nolink((.010,.012,.018)); W_=T_('v3w','#2b333d','#4a5663',1.6,.35,.6,.75,.10,6); G_=M('#8a96a4',.28,.9); r=11.5
@@ -2349,9 +2356,9 @@ def motion3(t):
         u=t-s0(6)+.3; v3_hall(t,zf,0,0,True,.8); s_=.012*math.sin(t*2.4); x=.55; C=T_('v3bg','#1c4a8c','#2d6fc0',5,.6,.85,0,.3,8); C2=M('#14305c',.7); z=-1.05+s_
         box((2.7,1.25,2.35),(x,0,z),C,.42); box((2.0,.42,1.15),(x,-.70,z-.45),C,.22); box((1.9,.04,.07),(x,-.925,z-.02),M('#e8b04a',.3,.9),.01); box((2.72,1.27,.10),(x,0,z+.45),C2,.04)
         curve([(x+.62*math.cos(b),0,z+1.12+.62*math.sin(b)) for b in np.linspace(0,math.pi,20)],.10,C2)
-        K=M('#e6b08c',.6); H=(x,0,z+1.72)                 # 손과 소매
-        for i in range(4): curve([(x-.33+.22*i,-.10,H[2]+.24),(x-.33+.22*i,-.30,H[2]+.06),(x-.33+.22*i,-.24,H[2]-.14),(x-.33+.22*i,.04,H[2]-.20)],.115,K)
-        ball((x,.06,H[2]+.26),.42,K,(1.12,.62,.80)); cyl((x,.05,H[2]+.45),(x+.10,.10,H[2]+1.1),.27,K,.30); cyl((x+.06,.08,H[2]+.92),(x+.45,.25,9),.48,T_('v3sl','#6b2f3a','#8c4250',7,.8,.95,0,.4),.95)
+        K=19.0                                            # 손잡이를 감아쥔 오른손 (사람 모형)
+        if 'v3h' not in _s: _s['v3h']=hu_pose({'upperarm01.R':(.10,.10,-1),'lowerarm01.R':(-.06,.03,-1)},{'R':((0,.06,-1),(0,1,.06))},{'R':((1.22,1.27,1.32,1.37),-.38)})
+        Y_,J_=_s['v3h']; g_=(J_('finger3-1.R')+J_('finger4-1.R'))/2*K; o_=np.array([x+.13,.22,z+1.60])-g_; hu_mesh(Y_,hu_skin(),o_,K,hu_part(),1); hu_sleeve(J_('wrist.R')*K+o_,J_('lowerarm01.R')*K+o_,T_('v3sl','#6b2f3a','#8c4250',7,.8,.95,0,.4),.84)
         X=roll(-6.2,-2.65,u,.1,1.5,.62); jball((X[0],-1.3,zf+.62),.62,X[1],0); k_=pop(u,.3+3.0)
         if k_: tag('일?',(-2.35,-2.0,.95),190,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(u/4.5),-17.2,.2),(0,0,-.05),52,.6)

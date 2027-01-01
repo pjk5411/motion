@@ -39,3 +39,10 @@ def hu_skin():                                             # 살갗 : 속이 비
     m=T_(k,'#d99a78','#eebb9b',3.0,.42,.58,0,.10,7); b=m.node_tree.nodes['Principled BSDF']
     for a,v in(('Subsurface Weight',.18),('Subsurface Scale',.12)): b.inputs[a].default_value=v
     b.inputs['Subsurface Radius'].default_value=(1,.35,.2); return m
+def hu_sleeve(w,e,m,k=1.0,off=.62,seed=6):                 # 손목 w 에서 팔꿈치 e 쪽으로 이어지는 소매
+    d=_unit(np.array(e)-np.array(w)); a=np.array(w)+d*off*k; n1=_unit(np.cross(d,(0,1,.01))); n2=np.cross(d,n1); rg=np.random.default_rng(seed); ph=rg.uniform(0,6,(3,4)); V=[]; Q=56; L_=np.r_[np.linspace(0,.5,9),np.linspace(.6,9,70)]
+    for l in L_:
+        r=.64+.045*l+(.045 if l<.42 else 0)+(.02 if .36<l<.44 else 0)
+        for b in np.linspace(0,6.2832,Q+1)[:-1]: f=0 if l<.45 else min(1,(l-.45)/.5)*(.040*math.sin(2.6*l+2*math.cos(b+ph[0,0])+ph[0,1])+.026*math.sin(4.3*l-3*b+ph[1,1])+.016*math.sin(7*l+2*b+ph[2,2])); g=r*(1+f)*k; V.append(a+d*l*k+n1*g*math.cos(b)+n2*g*math.sin(b)*.92)
+    F=[(i*Q+j,i*Q+(j+1)%Q,(i+1)*Q+(j+1)%Q,(i+1)*Q+j) for i in range(len(L_)-1) for j in range(Q)]; n=len(V); V+=[a+d*.5*k+(n1*.52*math.cos(b)+n2*.48*math.sin(b))*k for b in np.linspace(0,6.2832,Q+1)[:-1]]
+    F+=[(j,n+j,n+(j+1)%Q,(j+1)%Q) for j in range(Q)]; me=bpy.data.meshes.new('sl'); me.from_pydata([tuple(v) for v in V],[],F); me.shade_smooth(); ob('sl',me,m=m)
