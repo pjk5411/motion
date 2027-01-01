@@ -76,6 +76,8 @@ elif w=='4':  # 재국 취향: 잔잔하고 발랄 (112, 다장조 C-Am-F-G 펼�
         if b%4==3 and sec>=1: put(drum,wood(),s+3.5*B,.08,-.4)
         b+=1
     e=T0+b*bar; put(mus,ub(36,1.2),e,.34); put(mus,soft(60,1.2)+soft(67,1.2),e,.12); E_=float(sys.argv[2])
+    g=max(.8,E_+3.9-e); put(mus,pad([60,64,67],g),e,.15); put(mus,pad([48,55],g),e,.08); n=4      # 끝 화음부터 맺음 종소리까지 잔잔히 이어 준다
+    while e+n*B/2<E_+2.5: put(mus,soft((72,76,79,76)[n//2%4],.9),e+n*B/2,.13,(-.25,.25)[n//2%2]); n+=2
     for i,m in enumerate((72,76,79)): put(mus,soft(m,1.1)+.6*mar(m,1.1),E_+3.40+.28*i,.27,(-.3,0,.3)[i])
     [put(mus,soft(m,.9),E_+4.24+.02*i,.15) for i,m in enumerate((60,67,76,84))]
 else:          # 수수께끼: 피치카토 현+시계 똑딱+현악 깔림, 단조에서 풀릴 때 장조

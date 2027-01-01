@@ -1774,7 +1774,7 @@ def ironball(p,r,T,t):                                # PARKTICLE 의 역할 : �
 def tscale(t,u,al,z=-3.15):                            # 온도 막대 : 색이 이어지는 띠와 손잡이
     n=48; W_=6.4
     for i in range(n): x=-W_/2+W_*(i+.5)/n; box((W_/n*1.02,.10,.26),(x,-1.2,z),M(stc(3*(i+.5)/n),.5,0,1.1),0)
-    x=-W_/2+W_*u/3; ball((x,-1.42,z),.27,M('#ffffff',.3,0,1.3)); tag('낮은 온도',(-2.45,-1.3,z-.50),58,'#ffffff',al); tag('높은 온도',(2.45,-1.3,z-.50),58,'#ffffff',al)
+    x=-W_/2+W_*u/3; ball((x,-1.42,z),.27,M('#ffffff',.3,0,1.3)); tag('낮은 온도',(-2.45,-1.3,z-.66),58,'#ffffff',al); tag('높은 온도',(2.45,-1.3,z-.66),58,'#ffffff',al)
 def s4(t):
     zf=-3.55
     if t<s0(2)-.2:                                    # 천문대 밤하늘 : 공이 하늘에 걸려 빨간 별이 된다
@@ -1794,7 +1794,7 @@ def s4(t):
         for i in range(int(46*sm((T-600)/600))): v=(t*rg.uniform(.35,.7)+rg.random())%1; ball((rg.uniform(-1.6,1.6)+.4*math.sin(t*2+i),rg.uniform(-.8,.6),top+.2+4.6*v),.030*(1-v)+.006,M((1,.45,.08),.5,0,6))
         nm,c=('700 ℃','#ff6a4a') if T<800 else ('900 ℃','#ff7a50') if T<1000 else ('1,100 ℃','#ffa24a') if T<1160 else ('1,200 ℃','#ffd23c') if T<1320 else ('1,400 ℃','#fff6c8')
         if T>=640: tag('약 '+nm,(0,-1.4,2.95),96,c,ease(T,640,720))
-        k_=pop(t,7.75); al=1-ease(t,9.35,9.5)
+        k_=pop(t,7.75); al=1-ease(T,930,995)
         if k_ and al>0: tag('붉은색',(2.65,-1.4,.75),80,'#ff7a5c',min(1,k_)*al,max(.05,k_))
         k_=pop(t,10.0); al=1-ease(t,10.75,10.9)
         if k_ and al>0: tag('노란색',(2.65,-1.4,.75),80,'#ffd23c',min(1,k_)*al,max(.05,k_))
