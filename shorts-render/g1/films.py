@@ -2044,16 +2044,17 @@ def pball(p,r,kind,al=1,glow=0):                       # 양성자 · 중성자 
     c,sg={'p':((.86,.085,.045),'+'),'n':((.34,.38,.45),''),'e':((.030,.30,.85),'−')}[kind]; g=round(glow*10)/10
     ball(p,r,mat('pb%s%.1f'%(kind,g),c,.26,0,c,(.12 if kind!='e' else .35)+1.1*g))
     if sg: o=text(sg,r*1.55,(p[0],p[1]-r*.93,p[2]+(r*.03 if sg=='+' else 0)),M('#ffffff',.5,0,1.5),r*.05)
-def elec(p,r,u=1,spin=0,back=0):                       # PARKTICLE 의 역할 : 전자 (u : 0 주황 공 → 1 파란 전자)
-    u=round(u*20)/20; c=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.030,.30,.85))); e=bpy.data.objects.new('el',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=(0,spin,0)
-    ob('eb',sph(r,mat('eb%.2f'%u,c,.22,0,c,.30+.08*u)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.030,M((1,.50,.16),.4,0,4.2),True,q)
-    if u<.55: engrave(e,r*1.05,onball(r)); return e
-    f,f0=onball(r*1.01,.16),onball(r,.16); engrave(e,r*1.08,lambda a,b:f0(a-.22*r,b+.10*r)); curve([f(.44*r+j*.050*r,-.36*r) for j in range(-4,5)],r*.072,M((1,1,1),.4,0,2.2),parent=e) ; return e          # 전자 기호 (−) 를 p 옆에
+def prot(p,r,u=1,g=0):                                 # PARKTICLE 의 역할 : 원자핵 속 양성자 (u : 0 주황 공 → 1 빨간 양성자). 색과 크기는 다른 양성자와 같다
+    u=round(u*20)/20; g=round(g*10)/10; c=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.86,.085,.045))); e=bpy.data.objects.new('pr',None); S.collection.objects.link(e); e.location=p
+    ob('eb',sph(r,mat('prj%.2f%.1f'%(u,g),c,.26,0,c,.12+1.1*g)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.030,M((1,.62,.25),.4,0,4.2),True,q)
+    f,f0=onball(r*1.01,.16),onball(r,.16); w=sm(u); engrave(e,r*lerp(1.05,1.12,w),lambda a,b:f0(a-.20*r*w,b+r*lerp(.30,.10,w)))
+    if u>.55: [curve([f(.46*r+(j*.045*r if h else 0),-.36*r+(0 if h else j*.045*r)) for j in range(-4,5)],r*.062,M((1,1,1),.4,0,2.2),parent=e) for h in(0,1)]
+    return e
 def epos(i,t,R,c=(0,0,0)):                             # 정해진 고리를 돌지 않는다 : 원자핵 둘레를 이리저리
     a=3.1*t+i*2.1+.9*math.sin(t*1.7+i*1.3); b=1.05*math.sin(t*2.3+i*2.4); r=R*(.72+.24*math.sin(t*2.9+i*2.6)); return (c[0]+r*math.cos(a)*math.cos(b),c[1]+r*.8*math.sin(a)*math.cos(b),c[2]+r*math.sin(b))
 def trail(f,t,r,n=9,dt=.016,col=(.10,.45,1)):
     for j in range(1,n): p=f(t-j*dt); ball(p,r*(1-j/n)*.80,emi(('tr',round(j/n,2),col),lambda A,L,j=j:gelmix(A,L,col,.15*(1-j/n))))
-def nuc4(p,s,np_,nn,t,glow=0,cnt=None):                 # 원자핵 : 빽빽하게 뭉친 양성자와 중성자
+def nuc4(p,s,np_,nn,t,glow=0,cnt=None,jack=0):                 # 원자핵 : 빽빽하게 뭉친 양성자와 중성자
     k=('nuc',np_,nn)
     if k not in _s:
         rg=np.random.default_rng(np_*7+nn); X=rg.normal(size=(np_+nn,3))*.8
@@ -2071,7 +2072,9 @@ def nuc4(p,s,np_,nn,t,glow=0,cnt=None):                 # 원자핵 : 빽빽하�
     X,pr=_s[k]; r=.40*s
     for i,x in enumerate(X):
         q=(p[0]+x[0]*r+.02*s*math.sin(t*9+i*2),p[1]+x[1]*r,p[2]+x[2]*r+.02*s*math.cos(t*8+i)); P_=i in pr
-        g=glow if P_ and (cnt is None or pr.index(i)<cnt) else 0; pball(q,r*(1+.10*g),'p' if P_ else 'n',1,g)
+        g=glow if P_ and (cnt is None or pr.index(i)<cnt) else 0
+        if jack and i==pr[0]: prot(q,r*(1+.10*g),1,g); continue
+        pball(q,r*(1+.10*g),'p' if P_ else 'n',1,g)
 def atombg(t,z=0,k=1.0):                               # 원자 속 : 짙은 남색 빈 공간과 옅은 전자 구름
     nolink((.004,.008,.020))
     def f(A,L):
@@ -2106,9 +2109,8 @@ def elem4(t):
             t2=s0(1)-.15; h=abs(math.sin((t-T1)*5))*.35*math.exp(-2.4*(t-T1)); u=ease(t,t2,t2+.45)
             if t<t2: jball((p0[0],p0[1],p0[2]+h),R,0,0)
             else:
-                def f(s): v=ease(s,t2+.1,t2+1.0); w=max(0,s-t2); o=(3.4*math.sin(2.2*w+3.9),3.2+3*math.sin(1.7*w),2.3+1.6*math.sin(3.1*w+.4)); return tuple(lerp(a,b,v) for a,b in zip(p0,o))
-                trail(f,t,R*.8); elec(f(t),lerp(R,.54,u),u)
-        for i in(1,2):                                                                 # 다른 전자들
+                v=ease(t,t2,t2+.75); p1=(.95,-2.75,zf+.20+.36); prot((lerp(p0[0],p1[0],v),lerp(p0[1],p1[1],v),lerp(p0[2],p1[2],v)+1.3*math.sin(math.pi*v)),lerp(R,.36,v),ease(t,t2+.2,t2+.75))      # 개미 옆, 원자핵 자리로 폴짝
+        for i in(0,1,2):                                                               # 전자들
             v=ease(t,s0(1)+.1+.15*i,s0(1)+.5+.15*i)
             if v>.02: g=lambda s,i=i:(3.6*math.cos(2.4*s+i*2.2),6+3*math.sin(1.9*s+i),3.0+1.7*math.sin(3.0*s+i*1.9)); trail(g,t,.42*v); pball(g(t),.54*v,'e')
         k_=pop(t,2.25)
@@ -2121,20 +2123,18 @@ def elem4(t):
         for i in range(60):                                                            # 빨려 들어가는 느낌
             rr=random.Random(i); v=((t-a+.2)*.8+rr.random())%1; b=rr.uniform(0,6.28); r=1.2+10*v; k=(1-ease(t,a+1.3,a+1.9))
             if k>.05: cyl((r*math.cos(b),2-16*v,.35+r*math.sin(b)),(r*1.10*math.cos(b),2-16*v-1.0,.35+r*1.10*math.sin(b)),.020*k,M((.35,.65,1),.5,0,1.6),n=6)
-        nuc4(c,s,3,4,t,ease(t,a+3.0,a+3.4)*(.6+.4*math.sin(t*7))); halo((0,2.5,.35),3.6*z+.6,(1,.30,.16),.35,'nh')
+        nuc4(c,s,3,4,t,ease(t,a+3.0,a+3.4)*(.6+.4*math.sin(t*7)),None,1); halo((0,2.5,.35),3.6*z+.6,(1,.30,.16),.35,'nh')
         for i in(0,1,2):
             R=lerp(1.2,6.8,z); f=lambda s,i=i:epos(i,s*.8,R,c)
-            if i==0: trail(f,t,.30); elec(f(t),lerp(.10,.40,z),1)
-            else: trail(f,t,.26); pball(f(t),lerp(.10,.40,z),'e')
+            trail(f,t,.26); pball(f(t),lerp(.10,.40,z),'e')
         k_=pop(t,a+2.35); al=1-ease(t,a+3.75,a+3.9)
         if k_ and al>0: tag('(+)전하',(0,-2.4,3.75),104,'#ff9d8f',min(1,k_)*al,max(.05,k_))
         k_=pop(t,a+4.10)
         if k_: tag('원자핵',(0,-2.4,3.75),124,'#ffd60a',min(1,k_),max(.05,k_))
         cam((.35*math.sin(t*.5),-17.2,.55),(0,0,.0),52,.5)
     elif t<s0(4)-.25:                                 # 둘레의 전자, 나머지는 빈 공간
-        a=s0(3); w=t-a+.3; atombg(t); z=ease(t,a-.3,a+.9); c=(0,0,.55); R=lerp(6.8,3.0,z); nuc4(c,lerp(1.95,.42,z),3,4,t); halo((0,2.5,.55),3.9,(.10,.35,1),.12*z*(1-ease(t,a+2.5,a+3.3)),'ec')
-        for i in(1,2): f=lambda s,i=i:epos(i,s,R,c); trail(f,t,.27); pball(f(t),.40,'e')
-        f=lambda s:epos(0,s,R,c); trail(f,t,.30); p=f(t); elec(p,.40,1)
+        a=s0(3); w=t-a+.3; atombg(t); z=ease(t,a-.3,a+.9); c=(0,0,.55); R=lerp(6.8,3.0,z); nuc4(c,lerp(1.95,.52,z),3,4,t,0,None,1); halo((0,2.5,.55),3.9,(.10,.35,1),.12*z*(1-ease(t,a+2.5,a+3.3)),'ec')
+        for i in(0,1,2): f=lambda s,i=i:epos(i,s,R,c); trail(f,t,.27); pball(f(t),.40,'e')
         k_=pop(t,a+1.0); al=1-ease(t,a+3.0,a+3.15)
         if k_ and al>0: tag('전자 (-)',(0,-3.4,4.15),112,'#9fd3ff',min(1,k_)*al,max(.05,k_))
         k_=pop(t,a+3.35)
@@ -2143,11 +2143,10 @@ def elem4(t):
     elif t<s0(6)-.3:                                  # 양성자 수가 원소를 정한다
         a=s0(4); w=t-a+.25; atombg(t); b=s0(5)
         for x,n,nn,nm,T0 in((-2.35,3,4,'리튬',a+.15),(2.35,4,5,'베릴륨',a+1.40)):
-            v=max(.02,pop(w,.02+.12*(x>0))); c=(x,0,1.05); cn=int(max(0,min(n,(t-T0)/.17))); g=1 if t<b else .55+.45*math.sin((t-b)*7); nuc4(c,1.02*min(1,v),n,nn,t,g,cn); halo((x,2.5,1.05),2.35,(.10,.35,1),.30,'e2')
+            v=max(.02,pop(w,.02+.12*(x>0))); c=(x,0,1.05); cn=int(max(0,min(n,(t-T0)/.17))); g=1 if t<b else .55+.45*math.sin((t-b)*7); nuc4(c,1.02*min(1,v),n,nn,t,g,cn,x<0); halo((x,2.5,1.05),2.35,(.10,.35,1),.30,'e2')
             for i in range(n):
                 f=lambda s,i=i:epos(i+(x>0)*1.7,s*.85,2.0,c); trail(f,t,.20)
-                if x<0 and i==0: elec(f(t),.31,1)
-                else: pball(f(t),.31,'e')
+                pball(f(t),.31,'e')
             if cn: tag('양성자 %d개'%cn,(x,-2.2,-1.45),78,'#ff9d8f',1)
             k_=pop(t,T0+(.85 if n==3 else .70))
             if k_: tag(nm,(x,-2.2,3.75),100,'#ffffff',min(1,k_),max(.05,k_))
@@ -2155,11 +2154,11 @@ def elem4(t):
         if k_: tag('양성자 수가 정해!',(0,-2.2,-2.55),100,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(w/5.6),-17.2,.6),(0,0,.0),52,.5)
     elif t<s0(7)-.3:                                  # 전자 하나가 떠나도 여전히 리튬
-        a=s0(6); w=t-a+.3; atombg(t); c=(0,0,.55); nuc4(c,1.40,3,4,t,.85*ease(t,a+1.3,a+1.6)); halo((0,2.5,.55),2.9,(.10,.35,1),.30,'e3')
+        a=s0(6); w=t-a+.3; atombg(t); c=(0,0,.55); nuc4(c,1.40,3,4,t,.85*ease(t,a+1.3,a+1.6),None,1); halo((0,2.5,.55),2.9,(.10,.35,1),.30,'e3')
         def ep_(i,s): q=epos(i,s,2.8,c); return (q[0],q[1],q[2] if q[2]>c[2] else c[2]-(c[2]-q[2])*.46)    # 아래 글자 자리는 비켜 돈다
         for i in(1,2): f=lambda s,i=i:ep_(i,s); trail(f,t,.27); pball(f(t),.42,'e')
         def f(s): v=ease(s,a+.35,a+1.35); q=ep_(0,s); e_=(3.5+.12*math.sin(s*3),-1.2,3.75+.12*math.cos(s*2.3)); return tuple(lerp(x,y,v) for x,y in zip(q,e_))
-        trail(f,t,.30); elec(f(t),.42,1); k_=pop(t,a+1.25)
+        trail(f,t,.30); pball(f(t),.42,'e'); k_=pop(t,a+1.25)
         if k_: tag('전자 2개',(-1.9,-2.4,3.75),88,'#9fd3ff',min(1,k_),max(.05,k_))
         else: tag('전자 3개',(-1.9,-2.4,3.75),88,'#9fd3ff',ease(w,.1,.3))
         k_=pop(t,a+1.45)
@@ -2279,7 +2278,7 @@ def motion3(t):
         if k_: tag('자유 낙하',(0,-2.4,3.75),130,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(w/4.3),-17.2,.4),(0,0,.0),52,.6)
     elif t<s0(5)-.3:                                     # 1초마다 9.8 m/s 씩
-        a=s0(4); w=t-a+.3; v3_hall(t,-9,0,0,False,.8); n=max(0,min(3,(w-.25)/.92)); X=-2.55; Z=lambda s:3.95-7.0*(s/3)**2; r=.50; BL=M((.05,.42,1),.4,0,1.5)
+        a=s0(4); w=t-a+.3; v3_hall(t,-9,0,0,False,.8); n=max(0,min(3,(w-.25)/.92)); X=-2.55; Z=lambda s:3.95-7.0*(s/3)**2; r=.38; BL=M((1,.42,.01),.45,0,.75)
         box((.12,.12,8.6),(-3.55,.4,.35),M('#c4ccd6',.3,.8),.02)
         for i in range(4):
             box((.42,.10,.05),(-3.40,.2,Z(i)),M('#ffffff',.4,0,1.0),.01)
@@ -2287,11 +2286,12 @@ def motion3(t):
                 if n>i+.12 or i==3 and n>=3:
                     ob('gh',sph(r,clear((.62,.70,.80),.5,.10,(.6,.75,1))),(X,.3,Z(i)))
                 k_=min(1,max(0,(n-i)*4)) if i<3 else pop(w,.25+.92*3)
-                if i and k_>.3: L_=.65*i; z_=Z(i)+(.55 if i==3 else .32); arrow((X+.92,-.3,z_),(X+.92,-.3,z_-L_*max(.2,min(1,k_))),BL,.10)
-                if k_>.05: tag(('0 m/s','9.8 m/s','19.6 m/s','29.4 m/s')[i],(X+(2.45 if i==0 else 2.95),-1.2,Z(i)),78,'#9fd3ff' if i else '#ffffff',min(1,k_),1); tag('%d초'%i,(-4.32,-1.2,Z(i)),66,'#ffffff',min(1,k_),1)
+                if k_>.05: tag(('0 m/s','9.8 m/s','19.6 m/s','29.4 m/s')[i],(X+(1.85 if i==0 else 2.35),-1.2,Z(i)),78,'#9fd3ff' if i else '#ffffff',min(1,k_),1); tag('%d초'%i,(-4.32,-1.2,Z(i)),66,'#ffffff',min(1,k_),1)
+        for i in range(3):                                   # 공과 공 사이 : 1초 동안 떨어진 거리. 점점 길어진다
+            if n>i+.02: cyl((X,.3,Z(i)-.02),(X,.3,Z(min(n,i+1))+.02),.085,BL); cyl((X-.20,.3,Z(i)),(X+.20,.3,Z(i)),.045,BL)
         v3_iron((X,-.2,Z(n)),r,1,0)
         k_=pop(t,a+1.55)
-        if k_: tag('1초마다 +9.8 m/s',(1.05,-2.0,-1.35),92,'#ffd60a',min(1,k_),max(.05,k_))
+        if k_: tag('1초마다 +9.8 m/s',(1.45,-2.0,-1.35),92,'#ffd60a',min(1,k_),max(.05,k_))
         cam((.25*math.sin(t*.5),-17.2,.4),(0,0,.0),52,.7)
     elif t<s0(6)-.3:                                     # 무거워도 가벼워도 동시에
         a=s0(5); w=t-a+.3; v3_hall(t,zf,0,0); r0=a+1.15; X=(-2.55,0,2.55); top=2.55; f=lambda h:max(h,top-8.2*max(0,t-r0)**2); v3_iron((X[0],-.2,f(zf+.66)),.66,1,0); T_('v3wd','#7a4a20','#c08a4a',3,.4,.7,0,.25,8,None,(1,1,5)); ball((X[1],-.2,f(zf+.66)),.66,_m[('T','v3wd')]); v3_feather((X[2],-.2,f(zf+.40)),.95,(0,.08,0))
