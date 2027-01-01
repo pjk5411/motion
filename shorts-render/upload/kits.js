@@ -8,7 +8,7 @@ const INTRO = `교과서 보고 공부했는데 왜 남지 않았을까?
 쇼츠마다 쇳덩이, 탄소 원자, 적혈구, 딸기처럼 그날 배울 것으로 변신해요.
 오늘은 무엇으로 변신했을까요? 찾으면 댓글로 알려 주세요!
 
-▶ 홈페이지: https://jaeverse.com
+▶ 홈페이지: jaeverse.com
 2022 개정 중학교 1~3학년 과학 180차시, 로그인 없이 바로 볼 수 있어요.
 
 [홈페이지에서 직접 해 보세요]
@@ -40,5 +40,5 @@ const KITS = [
   {id:'elec6', name:'전기', done:1, file:'전기6_새시작.mp4', go:'전기6', title:'간판은 멀쩡한데 장식 줄만 전멸?! 💡 직렬과 병렬', ask:'전구를 하나씩 뺐는데 왜 장식 줄만 다 꺼질까?', unit:'중2 과학 · 전기와 자기 · 저항의 직렬연결과 병렬연결', tags:'#직렬연결 #병렬연결 #중학교과학 #팍티클'},
 ];
 const HOOK = '🟠 팍티클을 찾아라! 오늘은 무엇으로 변신했을까?';
-const desc = k => [HOOK, '', k.ask, k.unit, ...(k.warn ? [k.warn] : []), '', '▶ 직접 움직여 보기: https://jaeverse.com/' + k.go, '나레이션: AI 음성', '', k.tags].join('\n');
+const desc = k => [HOOK, '', k.ask, k.unit, ...(k.warn ? [k.warn] : []), '', '▶ 직접 움직여 보기: jaeverse.com/' + k.go, '나레이션: AI 음성', '', k.tags].join('\n');
 const reply = k => [HOOK, '찾은 사람은 댓글로 알려 줘!', '', k.ask, '▶ 직접 움직여 보기: jaeverse.com/' + k.go].join('\n');
