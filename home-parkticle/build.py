@@ -1,0 +1,27 @@
+# 지금 홈페이지(index.html)에 팍티클을 얹는다.  python3 build.py <science 폴더> <나갈 폴더> [trial]
+import sys,os,shutil,re
+src,out=sys.argv[1:3]; trial=len(sys.argv)>3; here=os.path.dirname(os.path.abspath(__file__))
+s=open(src+'/index.html',encoding='utf-8').read()
+def R(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:70]); s=s.replace(a,b)
+# 첫 화면 글은 내리지 않아도 바로 보이게
+R("if (hero && track && intro) hero.classList.add('pin');","")
+# 팍티클 입자 : 벽에 닿을 때마다 주황 물결
+R("if (hx !== null && (force || Math.random() < 0.4)) this.spawnRipple(hx, hy, force);","if (hx !== null && (i === 0 || force || Math.random() < 0.4)) this.spawnRipple(hx, hy, force || i === 0, i === 0);")
+R("Cyl.prototype.spawnRipple = function (x, y, force) {","Cyl.prototype.spawnRipple = function (x, y, force, pk) {")
+R("    r.age = 0; r.x = x; r.y = y;\n","    r.age = 0; r.x = x; r.y = y; r.el.style.stroke = pk ? '#FF8A3D' : '';\n")
+R("테두리 친 입자 하나를 따라가 보세요","주황색 팍티클을 따라가 보세요")
+R("      simCyl = new Cyl(panel, { interactive: true, V: 1.0 });","      simCyl = new Cyl(panel, { interactive: true, V: 1.0 }); window.__pkCyl = function () { return simCyl; };")
+R("</head>",'<link rel="stylesheet" href="parkticle.css">\n</head>')
+i=s.rindex("</body>"); s=s[:i]+'<script src="parkticle.js"></script>\n'+s[i:]
+os.makedirs(out,exist_ok=True)
+if trial:   # 시험판에서만 : 바깥으로 나가는 주소와 영상 그림
+    s=re.sub(r'<title>.*?</title>','<title>팍티클 홈페이지 시험판</title>\n<meta name="claude:search" content="JAEVERSE 과학 홈페이지 첫 화면의 시험판. 주황색 공 팍티클을 끌어서 던지고, 아래로 내리면 공이 따라 구르다가 피스톤 속 기체 입자가 된다. 어두운 배경에 파란 화살표와 주황 공.">',s,1)
+    s=s.replace('href="lessons.html','href="https://jaeverse.com/lessons.html').replace('https://i.ytimg.com/vi/XCzujGcWMQ8/maxresdefault.jpg','film.jpg')
+    s=re.sub(r"<script>\s*\(function \(\) \{\s*var a = document\.querySelector\('#film \.film-box'\);.*?</script>",'',s,1,re.S)
+    for p in ('assets/showcase','assets/fonts'): shutil.copytree(src+'/'+p,out+'/'+p,dirs_exist_ok=True)
+    os.makedirs(out+'/insert/notes/gas-3',exist_ok=True)
+    for f in ('basic-1.jpg','basic-teacher-1.jpg'): shutil.copy(src+'/insert/notes/gas-3/'+f,out+'/insert/notes/gas-3/')
+open(out+'/index.html','w',encoding='utf-8').write(s)
+for f in ('parkticle.js','parkticle.css'): shutil.copy(here+'/'+f,out)

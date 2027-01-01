@@ -1,0 +1,29 @@
+/* 팍티클 : 첫 화면의 주인공 공 + 내리는 동안 따라오는 안내 */
+.jv-guide{display:none!important}
+.hero-intro{isolation:isolate}
+.hero-intro>:not(.pk-stage){position:relative;z-index:2;pointer-events:none}
+.hero-intro .hero-scroll{display:flex;position:absolute;z-index:2;bottom:16px;gap:6px;opacity:1}
+.pk-stage{position:absolute;z-index:3;top:0;bottom:72px;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none}
+.pk-floor{position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(41,151,255,.55) 22%,rgba(41,151,255,.55) 78%,transparent)}
+.pk-logo{position:absolute;overflow:visible}
+.pk-logo .a{fill:#38BDF8}
+.pk-logo .p{fill:#232A35;stroke:#232A35}
+.pk-wave{position:absolute;bottom:-9px;width:20px;height:18px;margin-left:-10px;border:2px solid #FF8A3D;border-radius:50%;opacity:0;pointer-events:none}
+.pk{position:absolute;left:0;top:0;z-index:4;width:0;height:0;pointer-events:none}
+.pk.follow{position:fixed;z-index:86}
+.pk-ball{position:absolute;left:-60px;top:-60px;width:120px;height:120px;padding:0;border:0;background:none;border-radius:50%;
+  pointer-events:auto;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.pk-ball:active{cursor:grabbing}
+.pk-ball:focus-visible{outline:3px solid #38BDF8;outline-offset:6px}
+.pk-ball canvas{display:block;width:100%;height:100%;pointer-events:none}
+.pk-shadow{position:absolute;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.85),transparent);pointer-events:none}
+.pk.in .pk-ball{visibility:hidden}
+.pk-say{position:absolute;margin:0;padding:10px 15px;border-radius:18px;background:#FF7A2B;color:#1B0B02;font-size:1rem;font-weight:780;line-height:1.3;letter-spacing:-.02em;white-space:nowrap;
+  opacity:0;transform:translateY(8px) scale(.92);transition:opacity .2s ease,transform .28s cubic-bezier(.3,1.5,.5,1);box-shadow:0 12px 30px -12px rgba(0,0,0,.8)}
+.pk-say.on{opacity:1;transform:none}
+/* 기체 속 팍티클 : 크기와 빠르기는 다른 입자와 같다. 색만 다르다 */
+.cyl .dot.tag,[data-demo="1"] .cyl .dot.tag{fill:#FF7A2B;stroke:#FFD9BF;stroke-width:1.1;r:3.1px;filter:drop-shadow(0 0 5px rgba(255,122,43,1))}
+.cyl .pk-name{fill:#FFB07C;font-size:13px;font-weight:800;pointer-events:none;paint-order:stroke;stroke:#0E141C;stroke-width:3px;stroke-linejoin:round}
+@media (max-width:900px){
+  .hero-intro{justify-content:flex-start!important;padding-top:clamp(56px,12vh,120px)!important}
+}
