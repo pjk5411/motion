@@ -2450,7 +2450,7 @@ def w8_puffs(key,C,n,m,r0=.55,r1=1.5):                     # 뭉게구름 : 겹�
         me=bpy.data.meshes.new('cl'); me.from_pydata(np.concatenate(V).tolist(),[],np.concatenate(F).tolist()); me.shade_smooth(); me.use_fake_user=True; _s[('w8c',key)]=me
     o=ob('cl',_s[('w8c',key)]); o.data.materials.clear(); o.data.materials.append(m); return o
 def w8_cm(d=0):
-    m=T_('w8cm%.1f'%d,*(('#eef3fa','#ffffff') if d<.5 else ('#59636f','#98a3b0')),1.4,.9,1,0,.6,8,fine=3); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(.80,.89,1,1); b.inputs['Emission Strength'].default_value=.22 if d<.5 else .05; return m
+    m=T_('w8cm%.1f'%d,*(('#eef3fa','#ffffff') if d<.5 else ('#737e8c','#a3aebc')),1.4,.9,1,0,.6,8,fine=3); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(.80,.89,1,1); b.inputs['Emission Strength'].default_value=.22 if d<.5 else .13; return m
 W8C1=[((2.1,14,5.6),(3.0,1.6,1.4)),((.4,14,4.9),(3.2,1.6,1.0)),((4.6,14,4.9),(2.2,1.5,.9)),((2.4,14,7.2),(1.9,1.4,1.5))]
 def w8_field(t,zf=-3.2,k=1.0):
     box((160,150,.4),(0,42,zf-.2),T_('w8g','#2c5a1c','#5f9a34',1.2,.8,.95,0,.4),.02); grass(-10,10,-13,24,zf,150000)
@@ -2488,8 +2488,6 @@ def cloud8(t):
         u=sm(t/s0(2)); cam((-.5+1.0*u,-17.2,.1),(0,0,.15),52,.8)
     elif t<s0(3)-.3:                                     # 공기 덩어리가 올라가며 부푼다
         a=s0(2); w=t-a+.2; u=ease(t,a+.6,a+6.4); H=lerp(0,13,u); w8_sky(u*.8); w8_field(t,-3.6-H*.9)
-        if u<1: pass
-        w8_puffs('b',[((-6.5,30,9),(3,1.6,1.1)),((7,34,3),(3.4,1.6,1.2)),((6,30,16),(3,1.6,1.1))],330,w8_cm(),.28,.80).location=(0,0,-H*.55)
         R1=lerp(1.35,2.45,ease(t,a+2.6,a+6.2)); c=(0,0,.75+.10*math.sin(t*1.5)); w8_parcel(c,R1,t); rg=random.Random(2)
         for i in range(120):                               # 둘레의 공기 : 높이 오를수록 드물다
             x,y=rg.uniform(-5.5,5.5),rg.uniform(-1,3); z0_=i/120; z=-7+26*z0_**1.7-H*1.15
@@ -2504,7 +2502,7 @@ def cloud8(t):
         if k_: tag('부피 커짐',(0,-2.4,4.05),112,'#ffd60a',min(1,k_),max(.05,k_))
         cam((.25*math.sin(t*.5),-17.2,.4),(0,0,.0),52,.8)
     elif t<s0(4)-.3:                                     # 단열 팽창 : 온도가 낮아진다
-        a=s0(3); w=t-a+.3; w8_sky(.8); w8_puffs('b',[((-6.5,30,9),(3,1.6,1.1)),((7,34,3),(3.4,1.6,1.2)),((6,30,16),(3,1.6,1.1))],330,w8_cm(),.28,.80).location=(0,0,-7.2-w*.25); u=sm(w/3.0); R1=lerp(2.25,2.75,u); c=(-.75,0,.75+.08*math.sin(t*1.5)); w8_parcel(c,R1,t,sp=lerp(1,.55,u))
+        a=s0(3); w=t-a+.3; w8_sky(.8); u=sm(w/3.0); R1=lerp(2.25,2.75,u); c=(-.75,0,.75+.08*math.sin(t*1.5)); w8_parcel(c,R1,t,sp=lerp(1,.55,u))
         z0_,z1_=-1.4,2.9; x=3.05; ob('th',lathe([(.001,0),(.30,.02),(.30,z1_-z0_),(.001,z1_-z0_+.22)],clear((.93,.97,1),.3),30),(x,0,z0_)); ball((x,0,z0_-.12),.46,M((.95,.06,.04),.3,0,.6)); T=lerp(25,20,u); h=(T-10)/20*(z1_-z0_); cyl((x,0,z0_),(x,0,z0_+h),.17,M((.95,.06,.04),.3,0,.6))
         for i in range(9): box((.22 if i%2 else .36,.03,.035),(x+.12,-.31,z0_+.25+i*.46),M('#22303c',.6),.005)
         tag('%d ℃'%round(T),(x-.15,-2.0,3.62),96,'#ff9a6b' if T>22.5 else '#8fe0ff',ease(w,.05,.25))
@@ -2544,10 +2542,11 @@ def cloud8(t):
         if k_: tag('구름!',(0,-2.4,4.05),150,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.25+.5*sm(w/3.4),-17.2,.4),(0,0,.0),52,.8)
     else:                                                # 예고 : 먹구름 속 물방울
-        u=t-s0(6)+.3; w8_sky(.7,.42,.85); w8_puffs('d',[((-3,12,6),(5,2,2)),((4,13,5),(5,2,2)),((0,12,8),(6,2,2))],220,w8_cm(1),.8,2.0); rg=random.Random(4); g=ease(u,2.0,2.9)
-        for i in range(46): x,y,z=rg.uniform(-5.2,5.2),rg.uniform(-1,3),rg.uniform(-7,5.5); w8_drop((x+.12*math.sin(t*1.4+i),y,z+.12*math.cos(t*1.7+i)),rg.uniform(.12,.24))
-        for i in range(9): b=i*.698; r=lerp(2.7,.2,g); w8_drop((r*math.cos(b),-.2,.9+r*.8*math.sin(b)),.30)
-        w8_drop((0,-.6,.9),lerp(.62,1.35,g),1); k_=pop(u,2.35)
+        u=t-s0(6)+.3; w8_sky(.7,.42,.85); w8_puffs('d2',[((0,3.2,1.2),(4.3,1.0,2.2)),((-2.6,3.2,.4),(2.6,1.0,1.7)),((2.7,3.2,.5),(2.6,1.0,1.7)),((.3,3.2,3.4),(2.8,1.0,1.6))],1500,w8_cm(1),.24,.66); rg=random.Random(4); g=ease(u,2.0,2.9)
+        for i in range(64):                                # 물방울은 구름 속에 모여 떠다닌다
+            q=i*2.3999; d=math.sqrt((i+1.5)/66); x,z=4.3*d*math.cos(q)*(1 if math.sin(q)<.3 else .72),1.25+d*math.sin(q)*(2.3 if math.sin(q)>0 else .95); w8_drop((x+.20*math.sin(t*1.9+i*1.7),rg.uniform(-.4,.6),z+.20*math.cos(t*2.3+i*2.1)),rg.uniform(.09,.17))
+        for i in range(12): b=i*.5236+.25*t; r=lerp(2.0+.5*(i%2),.2,ease(u,1.9+.05*i,2.5+.05*i)); w8_drop((r*1.15*math.cos(b),-.5,1.0+r*math.sin(b)*(.8 if math.sin(b)>0 else .42)),.20)      # 둘레의 물방울이 모여 커진다
+        w8_drop((0,-.9,1.0),lerp(.50,1.25,g),1); k_=pop(u,2.35)
         if k_: tag('빗방울?',(0,-2.4,3.75),124,'#ffd60a',min(1,k_),max(.05,k_))
         cam((-.35+.7*sm(u/3.8),-17.2,.4),(0,0,.0),52,.8)
 SC['cloud8']=dict(f=cloud8)
