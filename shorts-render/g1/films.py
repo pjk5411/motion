@@ -2571,12 +2571,15 @@ def o7_map(t,k=1.0):
                 if len(Q)<3: continue
                 q=np.array([((x-185)*O7K,(y-30)*O7KY) for x,y in Q]); a=((q[:,0]*np.roll(q[:,1],-1)-np.roll(q[:,0],-1)*q[:,1]).sum())
                 if a<0: q=q[::-1]
+                q0=q
                 if d: e=np.roll(q,-1,0)-np.roll(q,1,0); e/=np.linalg.norm(e,axis=1)[:,None]+1e-9; q=q+np.c_[e[:,1],-e[:,0]]*d
-                b=len(V); n=len(q); V+=[(x,y,h1) for x,y in q]+[(x,y,h0) for x,y in q]; F+=[tuple(b+k for k in f) for f in tessellate_polygon([[Vector((x,y,0)) for x,y in q]])]; F+=[(b+k,b+n+k,b+n+(k+1)%n,b+(k+1)%n) for k in range(n)]
+                b=len(V); n=len(q)
+                if d: V+=[(x,y,h1) for x,y in q]+[(x,y,h1) for x,y in q0]; F+=[(b+k,b+n+k,b+n+(k+1)%n,b+(k+1)%n) for k in range(n)]; continue      # 얕은 바다는 해안선을 따라 얇은 띠로만
+                V+=[(x,y,h1) for x,y in q]+[(x,y,h0) for x,y in q]; F+=[tuple(b+k for k in f) for f in tessellate_polygon([[Vector((x,y,0)) for x,y in q]])]; F+=[(b+k,b+n+k,b+n+(k+1)%n,b+(k+1)%n) for k in range(n)]
             me=bpy.data.meshes.new('ld'); me.from_pydata(V,[],F); me.update(); me.use_fake_user=True; return me
         _s['o7m']=(land(0,-.02,.15),land(.055,-.02,.016))
     for me,mm in zip(_s['o7m'],(T_('o7l','#5d7a35','#b59a5c',.9,.8,.95,0,.9,9,fine=5),M((.10,.62,.66),.4,0,.25))): o=ob('ld',me); o.data.materials.clear(); o.data.materials.append(mm); o.matrix_world=mt
-    area((-6,-10,9),5,1150*k,(1,.96,.88),(0,0,.5)); area((6,-8,3),5,420*k,(.70,.86,1),(0,0,.5)); area((0,6,11),4,380*k,(1,.92,.8),(0,1,1)); S.collection.objects[-1].visible_glossy=False
+    area((-6,-10,9),5,1150*k,(1,.96,.88),(0,0,.5)); area((6,-8,3),5,420*k,(.70,.86,1),(0,0,.5)); area((0,-1,12),5,520*k,(1,.92,.8),(0,1.5,2)); S.collection.objects[-1].visible_glossy=False
 O7C=[[(244,15),(228,13.5),(210,13),(190,13),(170,13),(152,13.5),(136,14),(127,15.5)],[(127,15.5),(123.5,19.5),(122.6,23.5),(124.5,26.5),(128.5,29.2),(132.5,31.6),(136.5,33.0),(139.8,34.0),(143,35.8)],[(143,35.8),(152,38.3),(165,40.3),(180,41.6),(196,42.4),(212,42.8),(226,43.2),(232,43.8)],[(232,43.8),(233.6,40),(236,36),(239.4,32),(243.5,27),(247,22.5),(246.6,18.5),(244,15)]]
 _o7={}
 def o7_way(P,n=600):                                       # 길이를 고르게 나눈 길
@@ -2614,7 +2617,7 @@ def ocean7(t):
             u=(t-T1-.16*i)/1.0
             if 0<u<1: curve([tuple(np.array(o7p(*J,.03))+np.array(((.4+1.1*u)*math.cos(a),(.4+1.1*u)*math.sin(a)*math.sin(O7T),(.4+1.1*u)*math.sin(a)*math.cos(O7T)))) for a in np.linspace(0,6.2832,44)[:-1]],.03*(1-u)+.003,M((.7,.97,1),.4,0,1.6),True)
         k_=pop(t,1.0)
-        if k_: tag('일본',(-3.35,-2.4,2.30),84,'#ffffff',min(1,k_),max(.05,k_))
+        if k_: tag('일본',(-1.15,-2.4,.95),84,'#ffffff',min(1,k_),max(.05,k_))
         W_=o7_way(O7C[2]); g=ease(t,1.75,3.0)
         for i in range(22):
             u=.10+.90*i/21
@@ -2654,7 +2657,7 @@ def ocean7(t):
             u=(t-T0)/.8
             if 0<u<1: c=np.array(o7p(lo,la,.12)); curve([tuple(c+np.array(((.3+.8*u)*math.cos(b),0,(.3+.8*u)*math.sin(b)))) for b in np.linspace(0,6.2832,40)[:-1]],.05*(1-u)+.004,M((1,.35,.15),.4,0,3),True)
         k_=pop(t,a+1.15); al=1-ease(t,a+2.75,a+2.9)
-        if k_ and al>0: tag('육지를 만나면 꺾여!',(0,-2.4,.72),88,'#ffb08a',min(1,k_)*al,max(.05,k_))
+        if k_ and al>0: tag('육지를 만나면 꺾여!',(.45,-2.4,.10),78,'#ffb08a',min(1,k_)*al,max(.05,k_))
         k_=pop(t,a+4.35)
         if k_:
             tag('시계 방향',(.45,-2.4,.62),108,'#ffd60a',min(1,k_),max(.05,k_))
