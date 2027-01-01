@@ -45,3 +45,12 @@
 /* 단추 위에서는 비켜 주기 */
 .pk-ball{transition:opacity .2s ease}
 .pk.thru .pk-ball{pointer-events:none;opacity:.3}
+
+/* 키 작은 휴대폰(아이폰 사파리) : 화살표와 공이 놀 자리를 넓힌다 */
+@media (max-width:760px) and (max-height:740px){
+  .hero-intro{padding-top:30px!important}
+  .pk-stage{bottom:52px}
+  .hero-intro .hero-scroll{bottom:4px}
+}
+/* 맨 아래 글은 타일 아래에서 바로 또렷하게 */
+.end-cta>p,.end-cta>.button{filter:none!important;opacity:1!important;transform:none!important}

@@ -147,12 +147,12 @@
   function measure() {
     VW = innerWidth; VH = innerHeight;
     W = stage.clientWidth; H = stage.clientHeight;
-    R = W < 700 ? 34 : 46;
+    R = W >= 700 ? 46 : VH < 740 ? 28 : 34;
     var foot = intro.querySelector('.hero-foot').getBoundingClientRect(), st = stage.getBoundingClientRect();
     var textBottom = foot.bottom - st.top, s, x0, y0;
     if (W < 900) {                         // 휴대폰 : 글 아래 오른쪽
       var room = H - textBottom;
-      s = clamp((room - 2 * R - 26) / 108, .7, 2.2);
+      s = clamp((room - 2 * R - 14) / 108, .7, W < 700 ? 2.2 : 3.6);
       x0 = W - 74 * s - (2 * R + 18); y0 = H - 108 * s;
     } else {
       s = clamp(H * .56 / 108, 2.2, 4.6);
