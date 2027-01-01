@@ -39,18 +39,25 @@ def nolink(c=(.006,.006,.010)):
     bg.inputs[0].default_value=(*c,1); bg.inputs[1].default_value=1
 def plight(p,e,c,r=.6): L=bpy.data.lights.new('pl','POINT'); L.energy=e; L.color=c; L.shadow_soft_size=r; ob('pl',L,p)
 C6SKY=((0,(1.0,.42,.12)),(.16,(.85,.28,.14)),(.36,(.30,.16,.22)),(.62,(.045,.085,.18)),(1,(.008,.022,.070)))
-def volcano(t,zf):                                     # 화산이 보이는 산꼭대기의 저녁
+def volcano(t,zf,hw=2.9):                                     # 화산이 보이는 산꼭대기의 저녁
     nolink((.10,.09,.14)); K=C6SKY
     quad([(-70,60,-18),(70,60,-18),(70,60,60),(-70,60,60)],emi('c6sky',lambda A,L:(lambda e:(L(ramp(A,L,zfac(A,L,-3,34),K).outputs[0],e.inputs[0]),e.outputs[0])[1])(A('ShaderNodeEmission'))))
-    vm=T_('vol','#170f16','#4a2f33',.5,.85,1,0,.8,9,fine=6); P=[(1.7,8.6),(2.1,8.9),(3.0,7.6),(4.6,5.0),(7.2,1.9),(11.5,-1.0),(19,-3.5)]; o=ob('vo',lathe(P,vm,120),(5.6,44,zf-.5)); me=o.data; c=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); a=np.arctan2(c[:,1],c[:,0]); f=1+.07*np.sin(a*9)+.04*np.sin(a*21+1); c[:,0]*=f; c[:,1]*=f; me.vertices.foreach_set('co',c.ravel()); me.update()
-    halo((5.6,41,zf+8.9),4.2,(1,.22,.03),1.5+.25*math.sin(t*5),'vh')
-    for k,(x0,sw) in enumerate(((4.9,.4),(6.1,-.5))): curve([(x0+sw*math.sin(j*.9)+(x0-5.6)*j*.55,43.2-j*.9-1.2,zf+8.2-j*1.25) for j in range(5)],.13,M((1,.16,.02),.6,0,3.2))
-    for i in range(9): u=(t*.10+i/9)%1; ball((5.6+1.4*math.sin(i*2.1)+5*u*u,42.5,zf+9.0+9*u),.7+2.4*u,emi(('smk',round(1-u,1)),lambda A,L,u=round(1-u,1):gelmix(A,L,(.10,.07,.10),.40*u)))
-    for y,h,c1,c2,ph in((27,3.6,'#1c1420','#3a2832',.2),(17,2.6,'#120e16','#2c2028',2.4)): grid(-42,42,[y,y+3,y+7],220,lambda X,Y,h=h,ph=ph,y=y:zf-1.9+h*(.5+.5*np.sin(X*.24+ph))+.7*np.abs(np.sin(X*.71+ph*3))+.28*np.abs(np.sin(X*2.3+ph))-np.where(Y>y+1,0,5),T_('cr%d'%y,c1,c2,.6,.9,1,0,.6))
-    rk=T_('led','#3a3438','#8f8580',.9,.75,.95,0,.9,9,fine=6); grid(-22,22,np.linspace(-15,12,130),240,lambda X,Y:zf+(.16*np.sin(X*1.1+.5)*np.cos(Y*.8)+.10*np.abs(np.sin(X*2.1+Y*1.4))+.05*np.abs(np.sin(X*5.3-Y*4.1)))*np.minimum(1,(X**2+Y**2)/5+.12)-np.maximum(0,Y-4)*.35,rk)
+    vm=T_('vol','#170f16','#4a2f33',.5,.85,1,0,.8,9,fine=6); P=[(1.7,8.6),(2.1,8.9),(3.0,7.6),(4.6,5.0),(7.2,1.9),(11.5,-1.0),(19,-3.5)]; o=ob('vo',lathe(P,vm,120),(5.6,44,zf-1.6)); me=o.data; c=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); a=np.arctan2(c[:,1],c[:,0]); f=1+.07*np.sin(a*9)+.04*np.sin(a*21+1); c[:,0]*=f; c[:,1]*=f; me.vertices.foreach_set('co',c.ravel()); me.update()
+    halo((5.6,41,zf+7.8),4.2,(1,.22,.03),1.5+.25*math.sin(t*5),'vh')
+    for k,(x0,sw) in enumerate(((4.9,.4),(6.1,-.5))): curve([(x0+sw*math.sin(j*.9)+(x0-5.6)*j*.55,43.2-j*.9-1.2,zf+7.1-j*1.25) for j in range(5)],.13,M((1,.16,.02),.6,0,3.2))
+    for i in range(9): u=(t*.10+i/9)%1; ball((5.6+1.4*math.sin(i*2.1)+5*u*u,42.5,zf+7.9+9*u),.7+2.4*u,emi(('smk',round(1-u,1)),lambda A,L,u=round(1-u,1):gelmix(A,L,(.10,.07,.10),.40*u)))
+    for y,h,c1,c2,ph in((27,3.6,'#1c1420','#3a2832',.2),(17,2.6,'#120e16','#2c2028',2.4)): grid(-42,42,[y,y+3,y+7],220,lambda X,Y,h=h,ph=ph,y=y:zf-4.3+h*(.5+.5*np.sin(X*.24+ph))+.7*np.abs(np.sin(X*.71+ph*3))+.28*np.abs(np.sin(X*2.3+ph))-np.where(Y>y+1,0,5),T_('cr%d'%y,c1,c2,.6,.9,1,0,.6))
+    rk=T_('led','#3a3438','#8f8580',.9,.75,.95,0,.9,9,fine=6)      # 바위가 얹힌 봉우리 끝 : 가장자리가 뚝 떨어진다
+    def gz(X,Y):
+        X=np.asarray(X,float); Y=np.asarray(Y,float); e_=hw+.45*np.sin(Y*1.3+.6)+.22*np.sin(Y*3.7)+np.maximum(0,-Y-2)*.16; d=np.maximum(0,np.abs(X-.1)-e_)+np.maximum(0,Y-1.5-.3*np.sin(X*2.1))*.9
+        return zf+(.16*np.sin(X*1.1+.5)*np.cos(Y*.8)+.10*np.abs(np.sin(X*2.1+Y*1.4))+.05*np.abs(np.sin(X*5.3-Y*4.1)))*np.minimum(1,(X**2+Y**2)/5+.12)-1.9*d**.9-.35*np.abs(np.sin(d*3.1+X))*np.minimum(1,d)
+    grid(-9,9,np.linspace(-15,7,170),300,gz,rk)
+    cl=emi('sea6',lambda A,L:gelmix(A,L,(.80,.47,.40),.20)); rc=random.Random(12)
+    for i in range(46):                                                                # 발아래 깔린 구름
+        x=-15+30*((i*.618)%1)+.5*math.sin(t*.25+i); y=9+5*rc.random(); o=ball((x,y,zf-3.6+.5*rc.random()),1.5+1.1*rc.random(),cl,(1.7,1,.42))
     rg=random.Random(4)
     for i in range(26):
-        x=rg.choice((-1,1))*rg.uniform(2.3,6.2); y=rg.uniform(-4,3.5); s=rg.uniform(.10,.42); o=ob('st',rmesh(i%6),(x,y,zf+s*.45),rk); o.scale=(s,s*.9,s*.75); o.rotation_euler=(rg.random()*6,rg.random()*6,0)
+        x=rg.choice((-1,1))*rg.uniform(2.0,hw+.5); y=rg.uniform(-4,1.2); s=rg.uniform(.10,.36); o=ob('st',rmesh(i%6),(x,y,float(gz(x,y))+s*.40),rk); o.scale=(s,s*.9,s*.75); o.rotation_euler=(rg.random()*6,rg.random()*6,0)
     area((7,18,9),6,2600,(1,.46,.18),(0,0,-1)); area((-6,-10,8),6,820,(.62,.74,1),(0,0,-1)); area((5,-9,3),4,260,(1,.72,.50),(0,0,-1))
 def gelmix(A,L,c,a):
     e=A('ShaderNodeEmission'); e.inputs[0].default_value=(*c,1); m=A('ShaderNodeMixShader'); lw=A('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.5; L(_mapr(A,L,lw.outputs['Facing'],.15,.9,a,0),m.inputs[0]); L(A('ShaderNodeBsdfTransparent').outputs[0],m.inputs[1]); L(e.outputs[0],m.inputs[2]); return m.outputs[0]
@@ -104,6 +111,12 @@ def deepbg(hot=0):                                     # 땅속 배경 : 아래�
     quad([(-40,16,-40),(40,16,-40),(40,16,26),(-40,16,26)],emi(('dbg',h),f))
 def block(zb,h,w,g=0,W=6.3):                           # 암석 덩이 : 쌓인 층 → (열·압력) → 휜 줄무늬
     o=box((W,3.0,4.0),(0,1.2,0),rmat('sed',g,w,1.0),.14); o.location=(0,1.2,zb+h/2); o.scale=(1,1,h/4.0); return o
+def pebs(zb,h,w=0):                                    # 층 속 조각들 : 열과 압력을 받으면 납작하게 눌리며 줄무늬에 녹아든다
+    rg=random.Random(5); k=1-sm((w-.35)/.5)
+    for i in range(26):
+        x=rg.uniform(-2.8,2.8); z=rg.uniform(.08,.92); s_=rg.uniform(.10,.25)
+        if k<.03 or abs(x)<1.15 and -.36<z-.45<.36: continue
+        o=ob('pb',rmesh(i%6),(x,-.30+.24*(1-k),zb+h*z),rmat('gran',0,0,1.4)); v=sm(w/.7); o.rotation_euler=(i*(1-v),i*2*(1-v),i*.5); o.scale=(s_*1.15*(1+.9*v),s_,s_*(1-.72*v))
 def fred(): return M((.95,.055,.035),.4,0,1.1)
 def crust6(t):
     if t<s0(2)-.2:                                    # 산꼭대기 : 공이 화강암 바위가 된다 → 옛날엔 마그마
@@ -133,11 +146,7 @@ def crust6(t):
         if k_: tag('쌓임',(2.2,-2.6,.05),100,'#ffd60a',min(1,k_),max(.05,k_))
         z=sm((t-a+.25)/4); cam((-.5+1.0*z,-17.6+.7*z,.55),(-.15+.3*z,0,.05),52,.5)
     elif t<s0(5)-.25:                                 # 눌리고 굳으면 퇴적암
-        a=s0(4); u=t-a+.25; deepbg(.1); c=ease(t,a+.35,a+1.15); h=lerp(4.7,3.55,c); zb=-2.75; block(zb,h,0); r=.88; rock((0,-.42,zb+h*.40),r,'gran',0,0,0); rg=random.Random(5)
-        for i in range(26):                                                            # 층 속 조각들
-            x=rg.uniform(-2.8,2.8); z=rg.uniform(.08,.92); s_=rg.uniform(.10,.25)
-            if abs(x)<1.15 and abs(z-.40)*h<1.2: continue
-            o=ob('pb',rmesh(i%6),(x,-.30,zb+h*z),rmat('gran',0,0,1.4)); o.scale=(s_*1.15,s_,s_); o.rotation_euler=(i,i*2,i*.5)
+        a=s0(4); u=t-a+.25; deepbg(.1); c=ease(t,a+.35,a+1.15); h=lerp(4.7,3.55,c); zb=-2.75; block(zb,h,0); r=.88; rock((0,-.42,zb+h*.40),r,'gran',0,0,0); pebs(zb,h)
         fl=ease(u,.0,.5); zt=zb+h
         for i,(c1,c2) in enumerate((('#a8713c','#e0b578'),('#7a4c28','#bd8a55'))): gr=max(.02,ease(t,a-.30+.22*i,a+.12+.22*i)); z=zt+.46*i+.23*gr; box((6.3,3.0,.46*gr),(0,1.2,z),T_('nl%d'%i,c1,c2,2.4,.8,.95,0,.7,9,fine=6),.10)
         for i in range(150):                                                          # 쏟아지는 모래와 자갈
@@ -149,7 +158,7 @@ def crust6(t):
         if k_: tag('퇴적암',(0,-2.2,zt+2.25),120,'#ffd60a',min(1,k_),max(.05,k_))
         area((-6,-10,8),5,1100,(.86,.92,1),(0,0,-1)); area((6,-9,4),4,620,(1,.82,.62),(0,0,-1)); area((0,6,9),5,500,(.6,.75,1),(0,0,0)); cam((-.4+.8*sm(u/2.6),-17.2+.5*sm(u/2.6),.75),(0,0,.0),52,.5)
     elif t<s0(6)-.25:                                 # 깊은 땅속 : 녹지 않고 열과 압력 → 변성암
-        a=s0(5); u=t-a+.25; ht=ease(t,a+.3,a+1.6); w=ease(t,a+1.55,a+3.35); deepbg(.2+.8*ht); h=lerp(3.75,3.15,w); zb=-2.10; block(zb,h,w); rock((0,-.42,zb+h*.5),.88,'gran',0,0,0,(lerp(1,1.42,w),1,lerp(1,.66,w))); plight((-2.2,-3.2,-4.4),900*ht,(1,.20,.03),1); plight((2.2,-3.2,-4.4),900*ht,(1,.20,.03),1)
+        a=s0(5); u=t-a+.25; ht=ease(t,a+.3,a+1.6); w=ease(t,a+1.55,a+3.35); deepbg(.2+.8*ht); h=lerp(3.75,3.15,w); zb=-2.10; block(zb,h,w); pebs(zb,h,w); rock((0,-.42,zb+h*.5),.88,'gran',0,0,0,(lerp(1,1.42,w),1,lerp(1,.66,w))); plight((-2.2,-3.2,-4.4),900*ht,(1,.20,.03),1); plight((2.2,-3.2,-4.4),900*ht,(1,.20,.03),1)
         A_=ease(t,a+1.55,a+1.9)
         if A_>.35:
             for x in(-2.0,0,2.0): arrow((x,-.9,zb+h+1.75),(x,-.9,zb+h+1.75-1.55*A_),fred(),.18); arrow((x,-.9,zb-1.55),(x,-.9,zb-1.55+1.40*A_),fred(),.18)
@@ -188,7 +197,7 @@ def crust6(t):
         if k_: jball((q.x,-1.25,q.z),.40*max(.05,k_),(q.x)*2.2,0)
         area((-6,-10,8),6,1300,(.86,.92,1),(0,0,.5)); area((6,-9,4),5,700,(1,.82,.62),(0,0,.5)); cam((-.35+.7*sm(u/4.6),-17.4,.75),(0,0,.25),52,.5)
     else:                                             # 예고 : 바위 옆에 흙과 새싹
-        u=t-s0(8)+.3; zf=-3.0; volcano(t,zf); rock((-1.35,.4,zf+1.35),1.5,'gran',0,mark=0); so=T_('soil','#24150c','#5a3a22',2.6,.9,1,0,1,9,fine=7); X=np.linspace(.2,3.6,60)
+        u=t-s0(8)+.3; zf=-3.0; volcano(t,zf,6.5); rock((-1.35,.4,zf+1.35),1.5,'gran',0,mark=0); so=T_('soil','#24150c','#5a3a22',2.6,.9,1,0,1,9,fine=7); X=np.linspace(.2,3.6,60)
         grid(.1,3.7,np.linspace(-2.6,.8,60),70,lambda X_,Y_:zf-.10+.85*np.exp(-(((X_-1.9)/.95)**2+((Y_+.9)/.90)**2))+.03*np.sin(X_*17)*np.cos(Y_*15),so); g=ease(u,.3,1.5); z0=zf+.70; gm=M('#6fd03c',.45,0,.12); top=(1.9+.10*g,-.95,z0+1.35*g+.02); curve([(1.9,-.9,z0-.1),(1.88,-.92,z0+.7*g),top],.065,gm)
         for s_ in(-1,1):
             if g>.3: o=ball((top[0]+s_*.46*g,-.95,top[2]+.15*g),.52*g,gm,(1,.55,.20)); o.rotation_euler=(.2,-s_*.55,0)
