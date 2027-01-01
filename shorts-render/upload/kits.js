@@ -40,5 +40,6 @@ const KITS = [
   {id:'elec6', name:'전기', done:1, file:'전기6_새시작.mp4', go:'전기6', title:'간판은 멀쩡한데 장식 줄만 전멸?! 💡 직렬과 병렬', ask:'전구를 하나씩 뺐는데 왜 장식 줄만 다 꺼질까?', unit:'중2 과학 · 전기와 자기 · 저항의 직렬연결과 병렬연결', tags:'#직렬연결 #병렬연결 #중학교과학 #팍티클'},
 ];
 const HOOK = '🟠 팍티클을 찾아라! 오늘은 무엇으로 변신했을까?';
-const desc = k => [HOOK, '', k.ask, k.unit, ...(k.warn ? [k.warn] : []), '', '▶ 직접 움직여 보기: jaeverse.com/' + k.go, '나레이션: AI 음성', '', k.tags].join('\n');
-const reply = k => [HOOK, '찾은 사람은 댓글로 알려 줘!', '', k.ask, '▶ 직접 움직여 보기: jaeverse.com/' + k.go].join('\n');
+const PHONE = '📱 휴대폰은 가로로 돌리면 크게 보여요';
+const desc = k => [HOOK, '', k.ask, k.unit, ...(k.warn ? [k.warn] : []), '', '▶ 직접 움직여 보기: jaeverse.com/' + k.go, PHONE, '나레이션: AI 음성', '', k.tags].join('\n');
+const reply = k => [HOOK, '찾은 사람은 댓글로 알려 줘!', '', k.ask, '▶ 직접 움직여 보기: jaeverse.com/' + k.go, PHONE].join('\n');
