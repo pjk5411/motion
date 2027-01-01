@@ -54,3 +54,33 @@
 }
 /* 맨 아래 글은 타일 아래에서 바로 또렷하게 */
 .end-cta>p,.end-cta>.button{filter:none!important;opacity:1!important;transform:none!important}
+
+/* 교과서 비교 머리글 */
+.cmp-head{max-width:640px;margin:0 0 4px}
+.cmp-head h2{font-size:clamp(1.55rem,2.9vw,2.3rem);font-weight:750;line-height:1.3;letter-spacing:-.035em}
+.cmp-head p{margin-top:10px;font-size:1rem;line-height:1.65;color:var(--soft);word-break:keep-all}
+.cmp-head b{color:var(--ink);font-weight:700}
+.side-label{transition:opacity .3s}
+.compare[data-side="a"] .side-b,.compare[data-side="b"] .side-a{opacity:.4}
+.compare[data-side="a"] .side-a{color:var(--ink)}
+.compare[data-side="a"] .side-a i{background:var(--ink)}
+@media (max-width:760px){
+  .compare-bar{flex-direction:row;align-items:center;gap:4px 12px}
+  .compare-bar .side-label{font-size:.82rem;gap:6px}
+  /* 피스톤 : 왼쪽 피스톤, 오른쪽 압력계와 그래프 */
+  .boyle .sec-head{gap:8px;margin-bottom:14px}
+  .boyle .sec-head h2{margin-top:6px}
+  .boyle .sec-sub{font-size:.95rem;line-height:1.5}
+  .lab .lab-text{padding:8px;gap:6px}
+  .lab .concept{flex-direction:row;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:6px 3px;border-radius:12px}
+  .lab .concept .cn{width:20px;height:20px;font-size:.72rem;flex:none}
+  .lab .ctab{font-size:.78rem}
+  .lab .lab-sim{padding:8px}
+  .lab .lab-cap{min-height:1.5em;margin:0 0 6px;font-size:.92rem;line-height:1.5}
+  .sim-panel .apparatus{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:8px;padding:8px;align-items:center}
+  .sim-panel .read-col{grid-template-columns:minmax(0,1fr);align-content:center}
+  .lab .sim-panel .cyl{max-width:220px}
+  .sim-panel .svg-t{font-size:18px}
+  .sim-panel .svg-t[data-t="ap"],.sim-panel .leader{display:none}
+  .sim-panel .cyl-cap{font-size:.78rem}
+}
