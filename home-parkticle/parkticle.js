@@ -16,7 +16,7 @@
   var logo = stage.querySelector('.pk-logo'), wave = stage.querySelector('.pk-wave');
   var root = document.createElement('div');
   root.className = 'pk';
-  root.innerHTML = '<i class="pk-shadow"></i><button class="pk-ball" type="button" aria-label="팍티클. 끌어서 던질 수 있어요. 누르면 통 튀어요"><canvas></canvas></button><p class="pk-say" role="status"></p>';
+  root.innerHTML = '<i class="pk-shadow"></i><button class="pk-ball" type="button" aria-label="팍티클. 끌어서 던질 수 있어요. 누르면 통 튀어요"><canvas></canvas><img class="pk-role" alt="" draggable="false"></button><p class="pk-say" role="status"></p>';
   stage.appendChild(root);
   var ball = root.querySelector('.pk-ball'), cv = root.querySelector('canvas'), sayEl = root.querySelector('.pk-say'), shadow = root.querySelector('.pk-shadow');
 
@@ -81,6 +81,22 @@
     };
   })();
 
+  /* ---------- 변신 : 반 바퀴 휙 돌면 다른 모습 ---------- */
+  var roleEl = root.querySelector('.pk-role'), role = '', want = '', flip = 1, wantT = 0;
+  var ROLES = [['cell', '세포'], ['bottle', '페트병'], ['weight', '추'], ['moon', '달'], ['elec', '전자'], ['ion', '이온'], ['balloon', '풍선'], ['heart', '심장'], ['beaker', '비커'], ['cloud', '비구름'], ['', ''], ['eye', '눈']];
+  function become(k, wait) { if (k !== want) { want = k; wantT = wait || 0; } }
+  function roleStep(dt) {
+    if (want !== role && flip >= 1 && (wantT -= dt) <= 0) { flip = 0; sqV += 5; }
+    if (flip < 1) {
+      var was = flip; flip = Math.min(1, flip + dt / (still ? .01 : .36));
+      if (was < .5 && flip >= .5) {
+        role = want; root.classList.toggle('role', !!role);
+        if (role) roleEl.src = 'parkticle/' + role + '.webp';
+        if (!still && roleEl.animate) { var w = document.createElement('i'); w.className = 'pk-burst'; root.appendChild(w); w.animate([{ transform: 'scale(.6)', opacity: .9 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = function () { w.remove(); }; w.style.width = w.style.height = 2 * r + 'px'; w.style.left = w.style.top = -r + 'px'; }
+      }
+    }
+  }
+
   /* ---------- 회전 ---------- */
   var Q = [1, 0, 0, 0];
   function spin(ax, ay, az) {              // 화면 기준 축(오른쪽, 위, 앞)으로 돌리기
@@ -109,6 +125,18 @@
 
   /* ---------- 무대 크기, 화살표 ---------- */
   var W = 0, H = 0, R = 42, poly = [], path = null, VW = 0, VH = 0;
+  function route(poly, R) {
+    /* 구르는 길 : 몸통 위 → 머리 모서리를 타고 넘기 → 빗면 */
+    var a = poly[0], c = poly[2], t = poly[3];
+    var yS = a[1] - R, dx = Math.sqrt(Math.max(0, R * R - Math.pow(c[1] - yS, 2)));
+    var n = [t[1] - c[1], -(t[0] - c[0])], nl = Math.hypot(n[0], n[1]); n = [n[0] / nl, n[1] / nl];
+    var path = [[a[0] + R * .15, yS], [c[0] - dx, yS]];
+    var a0 = Math.atan2(yS - c[1], -dx), a1 = Math.atan2(n[1], n[0]);
+    for (var i = 1; i <= 14; i++) { var q = a0 + (a1 - a0) * i / 14; path.push([c[0] + R * Math.cos(q), c[1] + R * Math.sin(q)]); }
+    path.push([t[0] + n[0] * R, t[1] + n[1] * R]);
+    var acc = 0; path.forEach(function (p, j) { if (j) acc += Math.hypot(p[0] - path[j - 1][0], p[1] - path[j - 1][1]); p[2] = acc; });
+    return path;
+  }
   function measure() {
     VW = innerWidth; VH = innerHeight;
     W = stage.clientWidth; H = stage.clientHeight;
@@ -127,15 +155,7 @@
     logo.style.left = x0 + 'px'; logo.style.top = y0 + 'px';
     var X = function (p) { return [x0 + (p[0] + 12) * s, y0 + (p[1] + 88) * s]; };
     poly = ARROW.map(X);
-    /* 구르는 길 : 몸통 위 → 머리 모서리를 타고 넘기 → 빗면 */
-    var a = poly[0], c = poly[2], t = poly[3];
-    var yS = a[1] - R, dx = Math.sqrt(Math.max(0, R * R - Math.pow(c[1] - yS, 2)));
-    var n = [t[1] - c[1], -(t[0] - c[0])], nl = Math.hypot(n[0], n[1]); n = [n[0] / nl, n[1] / nl];
-    path = [[a[0] + R * .15, yS], [c[0] - dx, yS]];
-    var a0 = Math.atan2(yS - c[1], -dx), a1 = Math.atan2(n[1], n[0]);
-    for (var i = 1; i <= 14; i++) { var q = a0 + (a1 - a0) * i / 14; path.push([c[0] + R * Math.cos(q), c[1] + R * Math.sin(q)]); }
-    path.push([t[0] + n[0] * R, t[1] + n[1] * R]);
-    var acc = 0; path.forEach(function (p, j) { if (j) acc += Math.hypot(p[0] - path[j - 1][0], p[1] - path[j - 1][1]); p[2] = acc; });
+    path = route(poly, R);
   }
 
   /* ---------- 상태 ---------- */
@@ -245,7 +265,7 @@
   ball.addEventListener('click', function () {
     if (down && down.moved) { down = null; return; }
     down = null;
-    if (mode === 'follow') { nextStop(); return; }
+    if (mode === 'follow') { if (zone === 'show') { var nx = $('#jcNext'); if (nx) nx.click(); } else if (zone === 'end') endReset(); else nextStop(); return; }
     if (mode === 'ride') mode = 'free';
     vy = -900; vx += (Math.random() - .5) * 260; hinted = true; say('통!', 900);
   });
@@ -254,12 +274,78 @@
   var $ = function (s) { return document.querySelector(s); };
   var STOPS = [
     [$('.film'), '영상에서도 나를 찾아봐!'], [$('.hero .compare-track') || $('.hero .compare'), '글로만 보면 어렵지?'],
-    [$('#boyle'), '피스톤 속으로 들어갈게!'], [$('#bridge'), '나 찾았어?'], [$('#showcase'), '원통을 끌어 돌려 봐!'],
+    [$('#boyle'), '피스톤 속으로 들어갈게!'], [$('#bridge'), '나 찾았어?'], [$('#showcase'), '옆으로 휙 돌려 봐!'],
     [$('#worksheets'), '빈칸은 네가 채우는 거야'], [$('#what'), '마음에 드는 걸로 골라!'], [$('#grades'), '몇 학년이야?'], [$('#about'), '여기까지 왔네! 멋지다']
   ].filter(function (s) { return s[0]; });
   function stopNow() { var a = -1; STOPS.forEach(function (s, i) { if (s[0].getBoundingClientRect().top <= VH * .55) a = i; }); return a; }
   function nextStop() { var s = STOPS[Math.min(STOPS.length - 1, stopNow() + 1)]; s[0].scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); }
   function seat() { var k = VW < 700; return { x: k ? 34 : 54, y: VH - (k ? 40 : 58), r: k ? 23 : 32 }; }
+
+  /* ---------- 돌려 보는 12장면 : 맨 앞 장면 위에 앉아서 그 수업의 주인공으로 변신 ---------- */
+  var zone = 'rail', cardIdx = -1;
+  function perch() {
+    var box = $('#jcStage'), c = $('.jc-card.is-front'); if (!box || !c) return null;
+    var b = box.getBoundingClientRect(), m = b.top + b.height / 2; if (m < VH * .12 || m > VH * .9) return null;
+    var k = VW < 700, rr = k ? 31 : 42, h = c.offsetHeight, w = c.offsetWidth, i = [].indexOf.call(c.parentNode.children, c);
+    var d = c.getBoundingClientRect();
+    return { x: Math.min(b.left + b.width / 2 + w * .5 - rr * .5, VW - rr - 10), y: d.top - rr * .96, r: rr, i: i };
+  }
+  /* ---------- 맨 아래 : 화살표를 타고 내려와 타일을 친다 ---------- */
+  var endBox = null, E = null;
+  (function () {
+    var cta = $('.end-cta'); if (!cta) return;
+    endBox = document.createElement('div'); endBox.className = 'pk-end'; endBox.setAttribute('aria-hidden', 'true');
+    endBox.innerHTML = '<svg class="pk-logo" viewBox="-12 -88 74 108"><path class="a" d="M' + ARROW.join('L') + 'Z"/><path class="p" stroke-width="1.6" d="' + P + '"/></svg><div class="pk-tiles">' +
+      'JAEVERSE'.split('').map(function (c, i) { return '<div class="pk-tile"><i></i><b' + (i > 2 ? ' class="v"' : '') + '>' + c + '</b></div>'; }).join('') + '</div>';
+    cta.insertBefore(endBox, cta.firstChild);
+    if (still) endBox.classList.add('done');
+  })();
+  function endGeo() {
+    var W = endBox.clientWidth, H = endBox.clientHeight, t = endBox.querySelector('.pk-tiles'), rr = W < 600 ? 27 : 40;
+    var floor = t.offsetTop + t.offsetHeight * .1 + 4, s = clamp((floor - 2 * rr - 16) / 108, 1, W < 600 ? 2.1 : 3.1), g = endBox.querySelector('.pk-logo');
+    var x0 = Math.max(rr + 6, W * .24 - 37 * s), y0 = floor - 108 * s + 6;
+    g.style.width = 74 * s + 'px'; g.style.height = 108 * s + 'px'; g.style.left = x0 + 'px'; g.style.top = y0 + 'px';
+    var pl = ARROW.map(function (p) { return [x0 + (p[0] + 12) * s, y0 + (p[1] + 88) * s]; });
+    return { W: W, H: H, r: rr, floor: floor - rr, path: route(pl, rr), poly: pl };
+  }
+  function endReset() { if (!E || !E.hit) return; endBox.classList.remove('done'); E = null; say(''); }
+  function flipTiles(px) {
+    var ts = endBox.querySelectorAll('.pk-tile'), b = endBox.getBoundingClientRect();
+    [].forEach.call(ts, function (t) { var q = t.getBoundingClientRect(); t.style.transitionDelay = (Math.abs(q.left + q.width / 2 - b.left - px) / b.width * .9).toFixed(2) + 's'; });
+    endBox.classList.add('done');
+  }
+  function endStep(dt) {                   // 돌려주는 값 : 이 장면을 맡았는가
+    if (!endBox || still) return false;
+    var b = endBox.getBoundingClientRect(), m = b.top + b.height / 2;
+    if (m < VH * .05 || m > VH * .8) { if (E) { if (!E.hit) { E = null; } else if (b.top > VH * 1.1) { endBox.classList.remove('done'); E = null; } } return !!(E && E.hit && b.top < VH); }
+    if (!E) { var g = endGeo(); E = g; g.ph = 'go'; g.t = 0; g.fx = x - b.left; g.fy = y - b.top; g.fr = r; g.ride = 0; g.v = 0; say(''); }
+    if (E.ph === 'go') {
+      E.t = Math.min(1, E.t + dt / .8); var u = E.t * E.t * (3 - 2 * E.t), a = E.path[0];
+      E.x = E.fx + (a[0] - E.fx) * u; E.y = E.fy + (a[1] - E.fy) * u - Math.sin(Math.PI * u) * 46; r = E.fr + (E.r - E.fr) * u; spin(0, 0, -dt * 5);
+      if (E.t >= 1) { E.ph = 'ride'; E.v = 60; }
+    } else if (E.ph === 'ride') {
+      var k = 0, p = E.path; while (k < p.length - 2 && p[k + 1][2] <= E.ride) k++;
+      var q = p[k], n = p[k + 1], L = n[2] - q[2] || 1, c = (n[1] - q[1]) / L;
+      E.v = clamp(E.v + (c * 800 + (E.v < 170 ? 420 : 0)) * dt, 34, 420); E.ride += E.v * dt; spin(0, 0, -E.v * dt / r); upright(0);
+      var f = clamp((E.ride - q[2]) / L, 0, 1); E.x = q[0] + (n[0] - q[0]) * f; E.y = q[1] + (n[1] - q[1]) * f;
+      if (E.ride >= p[p.length - 1][2]) { E.ph = 'fall'; E.vx = Math.min(150, E.v); E.vy = E.v * .35; }
+    } else {
+      E.vy += 2000 * dt; E.x += E.vx * dt; E.y += E.vy * dt; spin(0, 0, -E.vx * dt / r);
+      for (var w = 0; w < E.poly.length; w++) {      // 떨어지면서도 화살표를 파고들지 않기
+        var A = E.poly[w], B = E.poly[(w + 1) % E.poly.length], ex = B[0] - A[0], ey = B[1] - A[1], tt = clamp(((E.x - A[0]) * ex + (E.y - A[1]) * ey) / (ex * ex + ey * ey), 0, 1);
+        var ux = E.x - A[0] - ex * tt, uy = E.y - A[1] - ey * tt, ud = Math.hypot(ux, uy);
+        if (ud < E.r && ud > .001) { ux /= ud; uy /= ud; E.x += ux * (E.r - ud); E.y += uy * (E.r - ud); var vn = E.vx * ux + E.vy * uy; if (vn < 0) { E.vx -= vn * ux; E.vy -= vn * uy; } }
+      }
+      if (E.y > E.floor) {
+        E.y = E.floor; sqV -= clamp(E.vy / 900, 0, 1) * 8;
+        if (!E.hit) { E.hit = true; flipTiles(E.x); setTimeout(function () { if (E && E.hit) say('이제 수업하러 가 볼까?', 5000); }, 1700); }
+        E.vy = E.vy > 120 ? -E.vy * .58 : 0; if (!E.vy) { E.vx *= Math.exp(-dt * 2.2); if (Math.abs(E.vx) < 12) upright(1 - Math.exp(-dt * 4)); }
+      }
+      if (E.x > E.W - E.r - 6) { E.x = E.W - E.r - 6; E.vx *= -.6; }
+    }
+    x = b.left + E.x; y = b.top + E.y; r = E.ph === 'go' ? r : E.r;
+    return true;
+  }
 
   function setMode(m) {
     if (m === mode) return;
@@ -270,7 +356,7 @@
       var s = stage.getBoundingClientRect(); x += s.left; y += s.top; hold = null;
       root.classList.add('follow'); document.body.appendChild(root);
     }
-    say(''); mode = m;
+    say(''); mode = m; zone = 'rail'; become('');
   }
   function simSpot() {
     cyl = cyl || (window.__pkCyl && window.__pkCyl());
@@ -297,7 +383,21 @@
       if (fly.t >= 1) { if (fly.to) root.classList.add('in'); fly = null; }
       return;
     }
-    if (mode === 'inside') { x = spot.x; y = spot.y; return; }
+    if (mode === 'inside') { x = spot.x; y = spot.y; become(''); return; }
+    var pc = perch(), z = pc ? 'show' : 'rail';
+    if (!pc && endStep(dt)) { zone = 'end'; become(''); tipStop = STOPS.length; return; }
+    if (z !== zone) { zone = z; cardIdx = -1; if (z === 'rail') become(''); }
+    if (pc) {
+      y -= dy; var kk = 1 - Math.exp(-dt * 9);
+      x += (pc.x - x) * kk; y += (pc.y - y) * kk; r += (pc.r - r) * kk;
+      if (!role && flip >= 1) spin(0, 0, -dt * 1.2);
+      if (pc.i !== cardIdx) {
+        var first = cardIdx < 0; cardIdx = pc.i; become(ROLES[pc.i][0], .22); tipStop = 4;
+        var nm = ROLES[pc.i][1];
+        setTimeout(function () { if (zone === 'show' && cardIdx === pc.i) say(first ? '옆으로 휙 돌려 봐!' : nm ? '변신! ' + nm : '이번엔 그냥 나!', 2200); }, first ? 700 : 420);
+      }
+      return;
+    }
     off += (clamp(sv * .05, -VH * .3, VH * .3) - off) * Math.min(1, dt * 7);   // 빨리 내리면 앞서 구르기
     x += (s.x - x) * Math.min(1, dt * 9); y = y + (s.y - Math.abs(off) - y) * Math.min(1, dt * 10); r += (s.r - r) * Math.min(1, dt * 9);
     spin(clamp(dy / s.r, -1.2, 1.2), 0, 0);
@@ -320,13 +420,15 @@
 
   function paint() {
     var fixed = root.classList.contains('follow'), rr = fixed ? r : R, k = rr * 1.05 / 60;
+    var turn = flip < 1 ? Math.max(.04, Math.abs(Math.cos(Math.PI * flip))) : 1;
     root.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-    ball.style.transform = 'translateY(' + (-sq * rr).toFixed(1) + 'px) scale(' + (k * (1 - sq * .7)).toFixed(4) + ',' + (k * (1 + sq)).toFixed(4) + ')';
+    ball.style.transform = 'translateY(' + (-sq * rr).toFixed(1) + 'px) scale(' + (k * (1 - sq * .7) * turn).toFixed(4) + ',' + (k * (1 + sq)).toFixed(4) + ')';
     var h = fixed ? 0 : H - R - y, a = fixed ? 0 : clamp(1 - h / 260, 0, 1);
     shadow.style.opacity = a.toFixed(2); shadow.style.width = (rr * 1.9).toFixed(0) + 'px'; shadow.style.left = (-rr * .95).toFixed(0) + 'px'; shadow.style.top = (rr + h - 6).toFixed(1) + 'px';
     if (said) {
       var w = sayEl.offsetWidth, sh = sayEl.offsetHeight, vw = VW, px, py;
-      if (fixed) { px = rr + 10; py = -sh / 2; } else { px = clamp(-w / 2, 12 - x, vw - 12 - w - x); py = -rr - sh - 12; }
+      if (fixed && zone === 'end') { px = clamp(-w / 2, 12 - x, vw - 12 - w - x); py = -rr - sh - 12; }
+      else if (fixed) { px = x + rr + 18 + w > vw ? -rr - 10 - w : rr + 10; py = -sh / 2; } else { px = clamp(-w / 2, 12 - x, vw - 12 - w - x); py = -rr - sh - 12; }
       sayEl.style.left = px.toFixed(0) + 'px'; sayEl.style.top = py.toFixed(0) + 'px';
     }
     if (!root.classList.contains('in')) { norm(); draw(mat()); }
@@ -341,16 +443,16 @@
     else if (!home && (mode === 'free' || mode === 'ride')) { r = R; lastY = scrollY; setMode('follow'); }
     sqV += (-sq * 320 - sqV * 13) * dt; sq = clamp(sq + sqV * dt, -.3, .22);
     if (mode === 'free' || mode === 'ride') { lastY = scrollY; heroStep(dt); } else followStep(dt);
-    label(); paint();
+    roleStep(dt); label(); paint();
     requestAnimationFrame(tick);
   }
   function start() {
     measure(); x = path[0][0]; y = path[0][1]; r = R;
     if (still) { mode = 'free'; x = W * .5; y = H - R; }
-    window.__pk = { get s() { return { mode: mode, x: x, y: y, vx: vx, vy: vy, R: R, r: r, W: W, H: H, said: said, poly: poly, throws: throws }; } };
+    window.__pk = { get s() { return { mode: mode, x: x, y: y, vx: vx, vy: vy, R: R, r: r, W: W, H: H, said: said, zone: zone, role: role, end: E && { ph: E.ph, x: E.x, y: E.y, hit: !!E.hit, r: E.r, poly: E.poly }, poly: poly, throws: throws }; } };
     requestAnimationFrame(function (t) { last = t; tick(t); });
   }
   var lastW = innerWidth;
-  addEventListener('resize', function () { var w = innerWidth; if (w === lastW && Math.abs(innerHeight - VH) < 130) { VH = innerHeight; return; } lastW = w; measure(); if (mode === 'free') { x = clamp(x, R, W - R); y = clamp(y, R, H - R); } });
+  addEventListener('resize', function () { var w = innerWidth; if (w === lastW && Math.abs(innerHeight - VH) < 130) { VH = innerHeight; return; } lastW = w; measure(); E = null; if (mode === 'free') { x = clamp(x, R, W - R); y = clamp(y, R, H - R); } });
   (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function (k) { setTimeout(k, 1200); })]) : Promise.resolve()).then(start);
 })();
