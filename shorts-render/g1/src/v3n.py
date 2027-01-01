@@ -108,11 +108,11 @@ def motion3(t):
                 if n>i+.12 or i==3 and n>=3:
                     ob('gh',sph(r,clear((.62,.70,.80),.5,.10,(.6,.75,1))),(X,.3,Z(i)))
                 k_=min(1,max(0,(n-i)*4)) if i<3 else pop(w,.25+.92*3)
-                if i: arrow((X+.70,-.3,Z(i)),(X+.70+.85*i*min(1,k_),-.3,Z(i)),BL,.12)
-                if k_>.05: tag(('0','9.8 m/s','19.6 m/s','29.4 m/s')[i],(X+1.35 if i==0 else X+.70+.85*i+1.42+.05*i,-1.2,Z(i)),78,'#9fd3ff' if i else '#ffffff',min(1,k_),1); tag('%d초'%i,(-4.32,-1.2,Z(i)),66,'#ffffff',min(1,k_),1)
+                if i and k_>.3: L_=.65*i; z_=Z(i)+(.55 if i==3 else .32); arrow((X+.92,-.3,z_),(X+.92,-.3,z_-L_*max(.2,min(1,k_))),BL,.10)
+                if k_>.05: tag(('0 m/s','9.8 m/s','19.6 m/s','29.4 m/s')[i],(X+(2.45 if i==0 else 2.95),-1.2,Z(i)),78,'#9fd3ff' if i else '#ffffff',min(1,k_),1); tag('%d초'%i,(-4.32,-1.2,Z(i)),66,'#ffffff',min(1,k_),1)
         v3_iron((X,-.2,Z(n)),r,1,0)
         k_=pop(t,a+1.55)
-        if k_: tag('1초마다 +9.8 m/s',(1.35,-2.0,2.02),92,'#ffd60a',min(1,k_),max(.05,k_))
+        if k_: tag('1초마다 +9.8 m/s',(1.05,-2.0,-1.35),92,'#ffd60a',min(1,k_),max(.05,k_))
         cam((.25*math.sin(t*.5),-17.2,.4),(0,0,.0),52,.7)
     elif t<s0(6)-.3:                                     # 무거워도 가벼워도 동시에
         a=s0(5); w=t-a+.3; v3_hall(t,zf,0,0); r0=a+1.15; X=(-2.55,0,2.55); top=2.55; f=lambda h:max(h,top-8.2*max(0,t-r0)**2); v3_iron((X[0],-.2,f(zf+.66)),.66,1,0); T_('v3wd','#7a4a20','#c08a4a',3,.4,.7,0,.25,8,None,(1,1,5)); ball((X[1],-.2,f(zf+.66)),.66,_m[('T','v3wd')]); v3_feather((X[2],-.2,f(zf+.40)),.95,(0,.08,0))

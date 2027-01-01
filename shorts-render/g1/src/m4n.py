@@ -5,7 +5,9 @@ def pball(p,r,kind,al=1,glow=0):                       # 양성자 · 중성자 
     if sg: o=text(sg,r*1.55,(p[0],p[1]-r*.93,p[2]+(r*.03 if sg=='+' else 0)),M('#ffffff',.5,0,1.5),r*.05)
 def elec(p,r,u=1,spin=0,back=0):                       # PARKTICLE 의 역할 : 전자 (u : 0 주황 공 → 1 파란 전자)
     u=round(u*20)/20; c=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.030,.30,.85))); e=bpy.data.objects.new('el',None); S.collection.objects.link(e); e.location=p; e.rotation_euler=(0,spin,0)
-    ob('eb',sph(r,mat('eb%.2f'%u,c,.22,0,c,.30+.08*u)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.030,M((1,.50,.16),.4,0,4.2),True,q); engrave(e,r*1.05,onball(r)); return e
+    ob('eb',sph(r,mat('eb%.2f'%u,c,.22,0,c,.30+.08*u)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.030,M((1,.50,.16),.4,0,4.2),True,q)
+    if u<.55: engrave(e,r*1.05,onball(r)); return e
+    f,f0=onball(r*1.01,.16),onball(r,.16); engrave(e,r*1.08,lambda a,b:f0(a-.22*r,b+.10*r)); curve([f(.44*r+j*.050*r,-.36*r) for j in range(-4,5)],r*.072,M((1,1,1),.4,0,2.2),parent=e) ; return e          # 전자 기호 (−) 를 p 옆에
 def epos(i,t,R,c=(0,0,0)):                             # 정해진 고리를 돌지 않는다 : 원자핵 둘레를 이리저리
     a=3.1*t+i*2.1+.9*math.sin(t*1.7+i*1.3); b=1.05*math.sin(t*2.3+i*2.4); r=R*(.72+.24*math.sin(t*2.9+i*2.6)); return (c[0]+r*math.cos(a)*math.cos(b),c[1]+r*.8*math.sin(a)*math.cos(b),c[2]+r*math.sin(b))
 def trail(f,t,r,n=9,dt=.016,col=(.10,.45,1)):
@@ -64,10 +66,10 @@ def elem4(t):
             if t<t2: jball((p0[0],p0[1],p0[2]+h),R,0,0)
             else:
                 def f(s): v=ease(s,t2+.1,t2+1.0); w=max(0,s-t2); o=(3.4*math.sin(2.2*w+3.9),3.2+3*math.sin(1.7*w),2.3+1.6*math.sin(3.1*w+.4)); return tuple(lerp(a,b,v) for a,b in zip(p0,o))
-                trail(f,t,R*.8); elec(f(t),lerp(R,.60,u),u)
+                trail(f,t,R*.8); elec(f(t),lerp(R,.54,u),u)
         for i in(1,2):                                                                 # 다른 전자들
             v=ease(t,s0(1)+.1+.15*i,s0(1)+.5+.15*i)
-            if v>.02: g=lambda s,i=i:(3.6*math.cos(2.4*s+i*2.2),6+3*math.sin(1.9*s+i),3.0+1.7*math.sin(3.0*s+i*1.9)); trail(g,t,.42*v); pball(g(t),.46*v,'e')
+            if v>.02: g=lambda s,i=i:(3.6*math.cos(2.4*s+i*2.2),6+3*math.sin(1.9*s+i),3.0+1.7*math.sin(3.0*s+i*1.9)); trail(g,t,.42*v); pball(g(t),.54*v,'e')
         k_=pop(t,2.25)
         if k_: tag('원자핵',(1.0,-2.4,-.55),104,'#ff9d8f',min(1,k_),max(.05,k_))
         k_=pop(t,s0(1)+.35)
@@ -81,17 +83,17 @@ def elem4(t):
         nuc4(c,s,3,4,t,ease(t,a+3.0,a+3.4)*(.6+.4*math.sin(t*7))); halo((0,2.5,.35),3.6*z+.6,(1,.30,.16),.35,'nh')
         for i in(0,1,2):
             R=lerp(1.2,6.8,z); f=lambda s,i=i:epos(i,s*.8,R,c)
-            if i==0: trail(f,t,.30); elec(f(t),lerp(.10,.42,z),1)
-            else: trail(f,t,.26); pball(f(t),lerp(.08,.36,z),'e')
+            if i==0: trail(f,t,.30); elec(f(t),lerp(.10,.40,z),1)
+            else: trail(f,t,.26); pball(f(t),lerp(.10,.40,z),'e')
         k_=pop(t,a+2.35); al=1-ease(t,a+3.75,a+3.9)
         if k_ and al>0: tag('(+)전하',(0,-2.4,3.75),104,'#ff9d8f',min(1,k_)*al,max(.05,k_))
         k_=pop(t,a+4.10)
         if k_: tag('원자핵',(0,-2.4,3.75),124,'#ffd60a',min(1,k_),max(.05,k_))
         cam((.35*math.sin(t*.5),-17.2,.55),(0,0,.0),52,.5)
     elif t<s0(4)-.25:                                 # 둘레의 전자, 나머지는 빈 공간
-        a=s0(3); w=t-a+.3; atombg(t); z=ease(t,a-.3,a+.9); c=(0,0,.55); R=lerp(6.8,3.0,z); nuc4(c,lerp(1.95,.42,z),3,4,t); halo((0,2.5,.55),3.9,(.10,.35,1),.34*z,'ec')
-        for i in(1,2): f=lambda s,i=i:epos(i,s,R,c); trail(f,t,.27); pball(f(t),.34,'e')
-        f=lambda s:epos(0,s,R,c); trail(f,t,.36); p=f(t); elec(p,.46,1)
+        a=s0(3); w=t-a+.3; atombg(t); z=ease(t,a-.3,a+.9); c=(0,0,.55); R=lerp(6.8,3.0,z); nuc4(c,lerp(1.95,.42,z),3,4,t); halo((0,2.5,.55),3.9,(.10,.35,1),.12*z*(1-ease(t,a+2.5,a+3.3)),'ec')
+        for i in(1,2): f=lambda s,i=i:epos(i,s,R,c); trail(f,t,.27); pball(f(t),.40,'e')
+        f=lambda s:epos(0,s,R,c); trail(f,t,.30); p=f(t); elec(p,.40,1)
         k_=pop(t,a+1.0); al=1-ease(t,a+3.0,a+3.15)
         if k_ and al>0: tag('전자 (-)',(0,-3.4,4.15),112,'#9fd3ff',min(1,k_)*al,max(.05,k_))
         k_=pop(t,a+3.35)
@@ -103,8 +105,8 @@ def elem4(t):
             v=max(.02,pop(w,.02+.12*(x>0))); c=(x,0,1.05); cn=int(max(0,min(n,(t-T0)/.17))); g=1 if t<b else .55+.45*math.sin((t-b)*7); nuc4(c,1.02*min(1,v),n,nn,t,g,cn); halo((x,2.5,1.05),2.35,(.10,.35,1),.30,'e2')
             for i in range(n):
                 f=lambda s,i=i:epos(i+(x>0)*1.7,s*.85,2.0,c); trail(f,t,.20)
-                if x<0 and i==0: elec(f(t),.34,1)
-                else: pball(f(t),.26,'e')
+                if x<0 and i==0: elec(f(t),.31,1)
+                else: pball(f(t),.31,'e')
             if cn: tag('양성자 %d개'%cn,(x,-2.2,-1.45),78,'#ff9d8f',1)
             k_=pop(t,T0+(.85 if n==3 else .70))
             if k_: tag(nm,(x,-2.2,3.75),100,'#ffffff',min(1,k_),max(.05,k_))
@@ -113,9 +115,10 @@ def elem4(t):
         cam((-.35+.7*sm(w/5.6),-17.2,.6),(0,0,.0),52,.5)
     elif t<s0(7)-.3:                                  # 전자 하나가 떠나도 여전히 리튬
         a=s0(6); w=t-a+.3; atombg(t); c=(0,0,.55); nuc4(c,1.40,3,4,t,.85*ease(t,a+1.3,a+1.6)); halo((0,2.5,.55),2.9,(.10,.35,1),.30,'e3')
-        for i in(1,2): f=lambda s,i=i:epos(i,s,2.8,c); trail(f,t,.27); pball(f(t),.36,'e')
-        def f(s): v=ease(s,a+.35,a+1.35); q=epos(0,s,2.8,c); e_=(3.5+.12*math.sin(s*3),-1.2,3.75+.12*math.cos(s*2.3)); return tuple(lerp(x,y,v) for x,y in zip(q,e_))
-        trail(f,t,.38); elec(f(t),.54,1); k_=pop(t,a+1.25)
+        def ep_(i,s): q=epos(i,s,2.8,c); return (q[0],q[1],q[2] if q[2]>c[2] else c[2]-(c[2]-q[2])*.46)    # 아래 글자 자리는 비켜 돈다
+        for i in(1,2): f=lambda s,i=i:ep_(i,s); trail(f,t,.27); pball(f(t),.42,'e')
+        def f(s): v=ease(s,a+.35,a+1.35); q=ep_(0,s); e_=(3.5+.12*math.sin(s*3),-1.2,3.75+.12*math.cos(s*2.3)); return tuple(lerp(x,y,v) for x,y in zip(q,e_))
+        trail(f,t,.30); elec(f(t),.42,1); k_=pop(t,a+1.25)
         if k_: tag('전자 2개',(-1.9,-2.4,3.75),88,'#9fd3ff',min(1,k_),max(.05,k_))
         else: tag('전자 3개',(-1.9,-2.4,3.75),88,'#9fd3ff',ease(w,.1,.3))
         k_=pop(t,a+1.45)
