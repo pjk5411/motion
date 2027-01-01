@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>쇼츠 올리기 묶음</title>
+<meta name="claude:search" content="유튜브 쇼츠를 올릴 때 쓰는 복사용 페이지예요. 편마다 올릴 날짜, 파일 이름, 대표 사진, 제목, 설명, 댓글이 한 묶음으로 있고 복사 버튼을 눌러 붙여 넣어요. 남색 바탕에 세로 영상 그림이 나란히 보이는 업로드 체크리스트예요.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#081127;--up:#101d3c;--ink:#f3f6fc;--dim:#aebbd4;--sky:#38bdf8;--ball:#ff6b1a}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+header,main,footer{max-width:1120px;margin:auto;padding:28px max(4vw,16px)}header{padding-bottom:8px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 8px;font-weight:900}h2{font-size:28px;line-height:1.2;margin:0;font-weight:900}header p{margin:0;color:var(--dim);max-width:44em}
+nav{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 0 10px}
+nav a{flex:0 0 118px;scroll-snap-align:start;color:var(--ink);text-decoration:none;font-weight:700;line-height:1.35}nav small{display:block;color:var(--sky);font-weight:500;font-size:13px}nav img{width:100%;aspect-ratio:9/13;object-fit:cover;object-position:50% 25%;border-radius:10px;display:block;margin-bottom:8px}
+section{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding:34px 0;border-top:1px solid #24345c}
+section>div:first-child img{width:100%;border-radius:12px;display:block}.when{color:var(--sky);font-weight:700;margin:0 0 2px}.file{color:var(--dim);margin:6px 0 0}.file b{color:var(--ink);overflow-wrap:anywhere}
+.f{background:var(--up);border-radius:12px;padding:12px 16px 16px;margin-top:14px}.f header{all:unset;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.f h3{margin:0;font-size:16px;color:var(--dim);font-weight:500}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;user-select:text}
+button{font-family:inherit;font-size:16px;font-weight:700;line-height:1;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:var(--sky);color:#04121f;cursor:pointer;flex:none}button.ok{background:var(--ball);color:#1b0a00}button:focus-visible,a:focus-visible{outline:3px solid var(--ball);outline-offset:3px}.save{width:100%;margin-top:12px}.wait{color:#ffc29e;margin:12px 0 0}
+.how{padding-left:1.3em;margin:10px 0 0}.wide{display:block}
+@media(max-width:700px){section{grid-template-columns:minmax(0,1fr);gap:14px}section>div:first-child{max-width:210px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header><h1>쇼츠 올리기 묶음</h1><p>날짜대로 하나씩 올리면 돼요. 복사 버튼을 누르고 유튜브 스튜디오에 붙여 넣으세요. 공개 시간은 모두 오후 6시예요.</p><nav id="nav" aria-label="편 고르기"></nav></header>
+<main id="main"></main>
+<footer><h2>올리는 순서</h2><ol class="how"><li>파일을 올리고 제목과 설명을 붙여 넣어요.</li><li>대표 사진을 넣는 자리가 보이면 저장한 사진을 넣어요.</li><li>시청자층은 “아니요, 아동용이 아닙니다”로 골라요.</li><li>공개 상태에서 예약을 펼치고 날짜와 오후 6:00을 골라요. 마지막 버튼이 “예약”인지 꼭 봐요. “게시”면 바로 공개돼요.</li><li>공개된 뒤에 댓글을 달아요. 고정은 유튜브 인증이 된 다음에 해도 괜찮아요.</li></ol></footer>
+<script src="kits.js"></script>
+<script>{
+const $=s=>document.querySelector(s), texts=[];
+const box=(t,x)=>{const i=texts.push(x)-1;const e=x.replace(/&/g,'&amp;').replace(/</g,'&lt;');return `<div class="f"><header><h3>${t}</h3><button data-c="${i}" aria-label="${t} 복사">복사</button></header><pre id="t${i}">${e}</pre></div>`};
+$('#nav').innerHTML=KITS.map(k=>`<a href="#${k.id}"><img src="img/${k.id}.jpg" alt="">${k.name}<small>${k.done?'공개됨':k.day.replace('요일','')}</small></a>`).join('')+'<a href="#intro" style="align-self:center">소개영상<small>설명 바꾸기</small></a>';
+$('#main').innerHTML=KITS.map(k=>`<section id="${k.id}"><div><img src="img/${k.id}.jpg" alt="${k.name} 편 대표 사진"><button class="save" data-s="${k.id}">사진 저장</button></div><div><p class="when">${k.done?'이미 공개됨 · 설명을 새것으로 바꾸기':k.day+' 오후 6시'}</p><h2>${k.name}</h2>${k.done?'':`<p class="file">파일 <b>${k.file}</b></p>`}${k.wait?`<p class="wait">${k.wait}</p>`:''}${box('제목',k.title)}${box('설명',desc(k))}${box('댓글',reply(k))}</div></section>`).join('')+`<section id="intro" class="wide"><p class="when">이미 공개됨 · 설명을 새것으로 바꾸기</p><h2>소개영상</h2>${box('설명',INTRO)}</section>`;
+const flash=(b,t)=>{const o=b.dataset.o||(b.dataset.o=b.textContent);b.textContent=t;b.classList.add('ok');setTimeout(()=>{b.textContent=o;b.classList.remove('ok')},1800)};
+const pick=i=>{const r=document.createRange();r.selectNodeContents($('#t'+i));const s=getSelection();s.removeAllRanges();s.addRange(r)};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c){try{await navigator.clipboard.writeText(texts[b.dataset.c]);flash(b,'복사됨')}catch{pick(b.dataset.c);flash(b,'골라 뒀어요. Ctrl+C')}}
+ if(b.dataset.s){try{const d=await window.claude?.use?.('downloads');if(!d)throw 0;const k=KITS.find(k=>k.id===b.dataset.s);const r=await fetch(`img/${k.id}.jpg`);await d.save({filename:`대표사진-${k.name}.jpg`,data:await r.blob()});flash(b,'저장했어요')}catch{flash(b,'사진을 길게 눌러 저장')}}});
+}</script></body></html>
