@@ -2725,8 +2725,9 @@ def g9_gene(p,r,g,t=0,j=0,al=1):                           # 유전자 : 노랑 
     if not j:
         if g: c=(.06,.52,.05)
         ball(p,r,mat('gy' if g else 'gY',c,.22,0,c,.38 if g else .55)); text('y' if g else 'Y',r*1.35,(p[0],p[1]-r*.98,p[2]+(.10*r if g else 0)),M('#ffffff',.5,0,1.3),r*.05); return
-    u=round(j*20)/20; q_=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.06,.52,.05))); e=bpy.data.objects.new('jg',None); S.collection.objects.link(e); e.location=p; ob('jb',sph(r,mat('gj%.2f'%u,q_,.22,0,q_,.38)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*.034,M((1,.62,.25),.4,0,4.6),True,q); f0=onball(r,.16); w_=sm(max(0,min(1,(u-.3)/.7))); engrave(e,r*1.05,lambda a,b:f0(a*lerp(1,.84,w_)-.26*r*w_,b*lerp(1,.84,w_)+r*lerp(.30,.16,w_)))
-    if w_>.05: text('y',r*1.0*w_,(p[0]+.44*r,p[1]-r*.90,p[2]-.20*r),M('#ffffff',.5,0,1.5),r*.05)
+    u=round(j*20)/20; q_=tuple(round(lerp(a,b,u),3) for a,b in zip((.95,.155,.012),(.06,.52,.05))); e=bpy.data.objects.new('jg',None); S.collection.objects.link(e); e.location=p; ob('jb',sph(r,mat('gj%.2f'%u,q_,.22,0,q_,.38)),parent=e); q=ob('jr',None,parent=e); q.rotation_euler=(math.pi/2+.35,.25,0); curve([(r*1.004*math.cos(a),r*1.004*math.sin(a),0) for a in np.linspace(0,6.2832,73)[:-1]],r*lerp(.034,.075,u),M((1,round(lerp(.62,.16,u),2),round(lerp(.25,.01,u),2)),.4,0,round(lerp(4.6,1.1,u),1)),True,q); f0=onball(r); pk=1-sm(max(0,min(1,(u-.20)/.40))); yk=sm(max(0,min(1,(u-.40)/.45)))
+    if pk>.06: engrave(e,r*1.05,lambda a,b:f0(a*pk,b*pk))
+    if yk>.06: text('y',r*1.35*yk,(p[0],p[1]-r*.98,p[2]+.10*r*yk),M('#ffffff',.5,0,1.3),r*.05)
 def g9_chr(x,z,h,g,t,s=1.0,y=0,j=1):                       # 염색체 한 가닥과 그 위의 유전자
     c=M((.20,.07,.62) if g else (.50,.09,.55),.35,0,.12); w=.05*math.sin(t*2+x); P=[(x+w*math.sin(u*3),y,z-h/2+h*u) for u in np.linspace(0,1,14)]; curve(P,.20*s,c); ball(P[0],.20*s,c); ball(P[-1],.20*s,c); g9_gene((x,y-.12*s,z+h*.16),.44*s,g,t,j if g else 0)
 def g9_pod(x,z,t,G,op=1.0,r=.50):                          # 벌어진 꼬투리와 씨
@@ -2751,7 +2752,7 @@ def gene9(t):
         p0=(-3.55,-1.0,zf+R_); q=opening(t,(-2.35,-6,2.05),.0128,p0,T1,R_)
         if q: jball(q[0],q[1],q[2],0)
         else:
-            h=abs(math.sin((t-T1)*6))*.30*math.exp(-3*(t-T1)); u=ease(t,a1,a1+.4); v=ease(t,a1+.1,a1+.95); g9_gene((lerp(p0[0],PL[0],v),lerp(p0[1],-.35,v),lerp(p0[2]+h,PL[2]-b,v)+1.0*math.sin(v*math.pi)),lerp(R_,.50,v),1,t,max(.001,u))
+            h=abs(math.sin((t-T1)*6))*.30*math.exp(-3*(t-T1)); u=ease(t,a1,a1+.9); v=ease(t,a1+.1,a1+.95); g9_gene((lerp(p0[0],PL[0],v),lerp(p0[1],-.35,v),lerp(p0[2]+h,PL[2]-b,v)+1.0*math.sin(v*math.pi)),lerp(R_,.50,v),1,t,max(.001,u))
         k_=pop(t,.95)
         if k_: tag('부모',(0,-2.4,2.75),84,'#ffffff',min(1,k_),max(.05,k_))
         k_=pop(t,1.55)
