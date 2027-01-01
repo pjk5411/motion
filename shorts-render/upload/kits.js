@@ -54,4 +54,4 @@ const KITS = [
 const HOOK = '🟠 팍티클을 찾아라! 오늘은 무엇으로 변신했을까?';
 const PHONE = '📱 휴대폰은 가로로 돌리면 크게 보여요';
 const desc = k => [HOOK, '', k.ask, k.unit, ...(k.warn ? [k.warn] : []), '', '▶ 직접 움직여 보기: jaeverse.com/' + k.go, PHONE, '나레이션: AI 음성', '', k.tags].join('\n');
-const reply = k => [HOOK, '찾은 사람은 댓글로 알려 줘!', '', k.ask, '▶ 직접 움직여 보기: jaeverse.com/' + k.go, PHONE].join('\n');
+const reply = k => [HOOK, '찾은 사람은 댓글로 알려 줘!', '', k.ask, '▶ 직접 움직여 보기: jaeverse.com/' + k.go, PHONE, '', '🔔 중1~3 과학, 직접 만지며 배우고 싶으면 구독!'].join('\n');
