@@ -4599,7 +4599,7 @@ def anim2(t):
         for nm,T,T_e,x,z,c,s_ in(('녹말 용액',s0(5)+.1,TW-.1,-1.5,zf+.0,'#ffffff',66),('녹말 용액',s0(5)+.1,TW-.1,1.5,zf+.0,'#ffffff',66),('+ 물',TW,99,-1.5,zf+.0,'#9fdcff',96),('+ 침',TW+.3,99,1.5,zf+.0,A2Y,96),('당 없음',TR+1.0,99,-2.0,zf+5.2,'#9fc4ff',96),('당 생김!',TR+1.0,99,2.0,zf+5.2,'#ffb060',108)):
             k_=pop(t,T)
             if k_ and t<T_e: tag(nm,(x,-2.6,z),s_,c,min(1,k_)*(1-ease(t,T_e-.12,T_e)),max(.05,k_))
-        for nm,T,T_e in(('양도 온도도 똑같이',s0(5)+.45,TR-.4),('당 검출 용액을 넣으면',TR-.35,99)):
+        for nm,T,T_e in(('양도 온도도 똑같이',s0(5)+.45,TR-.4),('당 검출 반응을 하면',TR-.35,99)):
             k_=pop(t,T)
             if k_ and t<T_e: tag(nm,(0,-2.6,4.35),88,'#ffffff',min(1,k_)*(1-ease(t,T_e-.12,T_e)),max(.05,k_))
         cam((-.25+.5*sm(u/5),-17.0,1.5),(0,0,.05),56)
@@ -4973,7 +4973,7 @@ def ending(t):                                     # 세워 둔 p⃗ 화살표�
     pvec(loc,s,dp=8); jball(P,r,sp,0); PVB.append((P,r*1.03)); L=bpy.data.lights.new('jl','POINT'); L.energy=70; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(P[0],P[1]-1.0,P[2]+.9))
     puff((c[0],c[1],.7),.55,(t-HIT)/.35); area((-4,-5,9),4,420,(.6,.72,1),(0,1,1)); area((3,6,9),3,260,(1,.6,.35),(0,1,2))
     k=sm((t-1.9)/1.5); el=math.radians(27+17*k); D=13.6+1.7*k-.35*sm(t/1.6)*(1-k); sh=.10*math.exp(-9*(t-HIT))*math.sin(60*(t-HIT)) if t>HIT else 0; g=(0,1.3-.5*k,2.35-1.15*k); cam((g[0],g[1]-D*math.cos(el),g[2]+D*math.sin(el)+sh),(g[0],g[1],g[2]+sh),50)
-OPEN=EP in('force6','gas3','heat3','life2','elec6','solar7','state5','light5','prop3','anim6','plant1','star4','crust6','elem4','motion3','react6','cloud8','ocean7','gene9','reflex8','force7','gas5','heat7','life6','solar8','state2','elec2','light7','prop1','anim2','plant3','prop1')
+OPEN=EP in('force6','gas3','heat3','life2','elec6','solar7','state5','light5','prop3','anim6','plant1','star4','crust6','elem4','motion3','react6','cloud8','ocean7','gene9','reflex8','force7','gas5','heat7','life6','solar8','state2','elec2','light7','prop1','anim2','plant3','prop1','anim2')
 def fit2(a,w,h):                                    # 부드러운 확대
     H,W_=a.shape[:2]; yi=np.clip((np.arange(h)+.5)*H/h-.5,0,H-1); xi=np.clip((np.arange(w)+.5)*W_/w-.5,0,W_-1); y0=yi.astype(int); x0=xi.astype(int); y1=np.minimum(y0+1,H-1); x1=np.minimum(x0+1,W_-1); fy=(yi-y0)[:,None,None]; fx=(xi-x0)[None,:,None]
     return ((a[y0][:,x0]*(1-fx)+a[y0][:,x1]*fx)*(1-fy)+(a[y1][:,x0]*(1-fx)+a[y1][:,x1]*fx)*fy).astype(np.float32)
