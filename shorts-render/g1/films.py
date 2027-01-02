@@ -4574,7 +4574,7 @@ def anim2(t):
             elif k<11: v=sm(k-j); a_,b_=c0(j),c0(j+1); ex=(lerp(a_[0],b_[0],v)-.0,lerp(a_[1],b_[1],v))
             else: a=ease(t,TC+11*dt,TC+11*dt+1.3); q=c0(11); ex=(q[0]+a*.0,lerp(q[1],-3.0,a)) if False else (lerp(q[0],8,a),q[1])
             a2_enz((ex[0],-1.15,ex[1]),.78,.5+.5*math.cos(2*math.pi*max(0,k)) if k<11 else .6,t)
-            if t<TC+.9: tag('아밀레이스',(max(-3.1,ex[0]+.9),-2.6,ex[1]+1.55),84,'#8ff0cf',ease(t,TE+.25,TE+.5)*(1-ease(t,TC+.7,TC+.9)))
+            if t<TC+.45: tag('아밀레이스',(max(-3.1,ex[0]+.9),-2.6,ex[1]+1.55),84,'#8ff0cf',ease(t,TE+.25,TE+.5)*(1-ease(t,TC+.25,TC+.43)))
         for nm,T,T_e,c,s_ in(('녹말',s0(2)+.55,CQ('단맛은 *거'),'#ffffff',150),('단맛 거의 없음',CQ('단맛은 *거')+.05,TE,'#ffffff',104),('엿당',TC+.45,CQ('엿당은'),A2Y,150),('엿당 = 단맛!',CQ('엿당은')+.05,s0(4),A2Y,120),('소화',CQ('*소화*')+.05,99,A2Y,160)):
             k_=pop(t,T)
             if k_ and t<T_e: tag(nm,(0,-2.4,4.35),s_,c,min(1,k_)*(1-ease(t,T_e-.12,T_e)),max(.05,k_))
