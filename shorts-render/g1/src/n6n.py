@@ -52,7 +52,7 @@ def elem6(t):
                 if z>zs-.1: ball((x,-1.6+rg.uniform(-.5,.5),z),rg.uniform(.05,.13)*(1-.3*b),M((1,.78,.22),.4,0,2.6) if i%3==0 and b<.9 else M((.62,.92,1),.15,0,.6))
             for i in range(14): a=rg.uniform(0,6.28); r=rg.uniform(.2,1.2); g=min(1,b*2.2); ball((xl+r*math.cos(a)*(.5+g),.2+rg.uniform(-.4,.4),zs+.5+1.5*g+.55*b+r*abs(math.sin(a))),(.28+.42*g)*max(0,1-b/2.4),M('#cfc8da',.95,0,.06))
         k_=pop(t,TB,.22)
-        if k_ and b<1.15: tag('펑!',(0,-3.6,zf+5.7),250,N6Y,min(1,k_)*(1-ease(b,.95,1.15)),max(.05,k_)*(1+.10*math.exp(-b*6)))
+        if k_ and b<.72: tag('펑!',(0,-3.6,zf+5.7),250,N6Y,min(1,k_)*(1-ease(b,.56,.72)),max(.05,k_)*(1+.10*math.exp(-b*6)))
         if TD+.3<t<TB: tag('나트륨',(0,-2.6,zs+1.35),104,'#ffffff',ease(t,TD+.3,TD+.45)*(1-ease(t,TB-.1,TB)))
         k_=pop(t,s0(1)+.35)
         if k_: tag('금속인데?',(0,-3.6,zf+5.7),140,'#ffffff',min(1,k_),max(.05,k_))

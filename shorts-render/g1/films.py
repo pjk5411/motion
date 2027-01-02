@@ -5094,7 +5094,7 @@ def elem6(t):
                 if z>zs-.1: ball((x,-1.6+rg.uniform(-.5,.5),z),rg.uniform(.05,.13)*(1-.3*b),M((1,.78,.22),.4,0,2.6) if i%3==0 and b<.9 else M((.62,.92,1),.15,0,.6))
             for i in range(14): a=rg.uniform(0,6.28); r=rg.uniform(.2,1.2); g=min(1,b*2.2); ball((xl+r*math.cos(a)*(.5+g),.2+rg.uniform(-.4,.4),zs+.5+1.5*g+.55*b+r*abs(math.sin(a))),(.28+.42*g)*max(0,1-b/2.4),M('#cfc8da',.95,0,.06))
         k_=pop(t,TB,.22)
-        if k_ and b<1.15: tag('펑!',(0,-3.6,zf+5.7),250,N6Y,min(1,k_)*(1-ease(b,.95,1.15)),max(.05,k_)*(1+.10*math.exp(-b*6)))
+        if k_ and b<.72: tag('펑!',(0,-3.6,zf+5.7),250,N6Y,min(1,k_)*(1-ease(b,.56,.72)),max(.05,k_)*(1+.10*math.exp(-b*6)))
         if TD+.3<t<TB: tag('나트륨',(0,-2.6,zs+1.35),104,'#ffffff',ease(t,TD+.3,TD+.45)*(1-ease(t,TB-.1,TB)))
         k_=pop(t,s0(1)+.35)
         if k_: tag('금속인데?',(0,-3.6,zf+5.7),140,'#ffffff',min(1,k_),max(.05,k_))
@@ -5727,7 +5727,7 @@ def ending(t):                                     # 세워 둔 p⃗ 화살표�
     pvec(loc,s,dp=8); jball(P,r,sp,0); PVB.append((P,r*1.03)); L=bpy.data.lights.new('jl','POINT'); L.energy=70; L.color=(1,.35,.08); L.shadow_soft_size=.4; ob('jl',L,(P[0],P[1]-1.0,P[2]+.9))
     puff((c[0],c[1],.7),.55,(t-HIT)/.35); area((-4,-5,9),4,420,(.6,.72,1),(0,1,1)); area((3,6,9),3,260,(1,.6,.35),(0,1,2))
     k=sm((t-1.9)/1.5); el=math.radians(27+17*k); D=13.6+1.7*k-.35*sm(t/1.6)*(1-k); sh=.10*math.exp(-9*(t-HIT))*math.sin(60*(t-HIT)) if t>HIT else 0; g=(0,1.3-.5*k,2.35-1.15*k); cam((g[0],g[1]-D*math.cos(el),g[2]+D*math.sin(el)+sh),(g[0],g[1],g[2]+sh),50)
-OPEN=EP in('force6','gas3','heat3','life2','elec6','solar7','state5','light5','prop3','anim6','plant1','star4','crust6','elem4','motion3','react6','cloud8','ocean7','gene9','reflex8','force7','gas5','heat7','life6','solar8','state2','elec2','light7','prop1','anim2','plant3','prop1','anim2','star5','crust9','elem6','work4','react5','air7')
+OPEN=EP in('force6','gas3','heat3','life2','elec6','solar7','state5','light5','prop3','anim6','plant1','star4','crust6','elem4','motion3','react6','cloud8','ocean7','gene9','reflex8','force7','gas5','heat7','life6','solar8','state2','elec2','light7','prop1','anim2','plant3','prop1','anim2','star5','crust9','elem6','work4','react5','air7','elem6')
 def fit2(a,w,h):                                    # 부드러운 확대
     H,W_=a.shape[:2]; yi=np.clip((np.arange(h)+.5)*H/h-.5,0,H-1); xi=np.clip((np.arange(w)+.5)*W_/w-.5,0,W_-1); y0=yi.astype(int); x0=xi.astype(int); y1=np.minimum(y0+1,H-1); x1=np.minimum(x0+1,W_-1); fy=(yi-y0)[:,None,None]; fx=(xi-x0)[None,:,None]
     return ((a[y0][:,x0]*(1-fx)+a[y0][:,x1]*fx)*(1-fy)+(a[y1][:,x0]*(1-fx)+a[y1][:,x1]*fx)*fy).astype(np.float32)
