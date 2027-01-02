@@ -5,10 +5,13 @@ H=os.path.dirname(os.path.abspath(__file__)); G=H+'/../'; k,W=sys.argv[1:3]; W=o
 M2=H+'/music2.py'                                          # 1~20편과 똑같은 효과음. 비슷하게 새로 만들지 않는다
 if not os.path.exists(M2): sys.exit('원래 효과음 파일 g1/src/music2.py 가 없어요. 1~20편을 만든 방에서 가져오세요.')
 d=json.load(open(G+k+'/time.json')); s=[x[0] for x in d['S']]; E=d['end']; c={a:b for a,b,_ in d['C']}; C=lambda p:next(b for a,b in c.items() if a.startswith(p))
-CUT=dict(force7=lambda:[s[2]-.2,s[3]-.3,s[4]-.3,C('*관람차*')-.1,s[5]-.3,s[6]-.3])[k]()
+CUT=dict(force7=lambda:[s[2]-.2,s[3]-.3,s[4]-.3,C('*관람차*')-.1,s[5]-.3,s[6]-.3],gas5=lambda:[s[2]-.2,s[3]-.2,s[4]-.25,s[5]-.25,s[6]-.3])[k]()
 EVT=dict(force7=lambda:[[.42,'click',.25],[.62,'pop',.35],[.82,'pop',.4],[1.45,'pop',.2],[2.42,'pop',.25],[s[1]-.06,'click',.5],[s[1]-.02,'pop',.65],[s[1]+1.03,'ding',.18],
   [s[2]+.15,'pop',.25],[s[2]+.55,'pop',.5],[C('거기에'),'pop',.25],[C('*비스듬히* 가는')+.2,'ding',.18],[s[3]+.15,'whoosh',.10],[C('점점 *빨라')-.05,'pop',.3],[C('반대')-.1,'whoosh',.10],[C('점점 *느려')-.05,'pop',.3],
-  [s[4]+.5,'pop',.25],[C('속력은'),'pop',.3],[C('운동 *방향만*'),'ding',.18],[s[5],'whoosh',.14],[C('속력과'),'ding',.18],[C('*힘*이'),'ding',.15]])[k]()
+  [s[4]+.5,'pop',.25],[C('속력은'),'pop',.3],[C('운동 *방향만*'),'ding',.18],[s[5],'whoosh',.14],[C('속력과'),'ding',.18],[C('*힘*이'),'ding',.15]],
+ gas5=lambda:[[.42,'click',.25],[.62,'pop',.3],[.90,'pop',.45],[1.02,'pop',.3],[C('*뜨거운 물*')+.10,'whoosh',.10],[C('*뜨거운 물*')+1.12,'pop',.45],[C('*뜨거운 물*')+1.12,'whoosh',.16],
+  [C('인형 속 공기')+.9,'pop',.3]]+[[C('일부가')+.15+.42*i,'pop',.16] for i in range(6)]+[[s[3]+.1,'pop',.45],[C('공기의 부피가/*줄')+.55,'pop',.3],[C('*물이*')-.1,'pop',.3],[C('꺼내서')+.75,'whoosh',.10],[C('공기의 부피가/다시')+.10,'pop',.4],[C('물을 *밀어'),'ding',.18],
+  [s[5]+.2,'pop',.25],[C('더 *빨라')+.15,'pop',.35],[C('기체는')+.1,'ding',.18]]+[[C('다음 시간')+.75+.55*i,'click',.3] for i in range(3)]+[[C('부피는 *얼마')+.1,'ding',.15]])[k]()
 V=[[max(0,x-.12),'whoosh',.14] for x in CUT]+EVT+[[E+.14,'click',.30],[E+.76,'click',.22],[E+1.30,'click',.10],[E+2.25,'whoosh',.10],[E+2.80,'pop',.60],[E+3.26,'pop',.22]]+[[E+2.92+.06*i,'click',.22] for i in range(6)]
 D=W+'/'+k; json.dump(sorted(V),open(D+'/ev.json','w')); m=open(H+'/music4.py').read(); open(D+'/m.py','w').write(m.replace("'../short6/music2.py'",repr(M2)))
 subprocess.run([sys.executable,D+'/m.py','4',str(E),D+'/ev.json',D+'/bg.wav','0'],check=True)
