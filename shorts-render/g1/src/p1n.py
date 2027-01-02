@@ -76,13 +76,13 @@ def prop1(t):
         j=3.05*ease(t,T[0]-.3,T[0])+3.05*ease(t,T[1]-.45,T[1]-.05)+0; jx=lerp(-4.5,-4.5,0)+ease(u,.2,.9)*0; k_=pop(t,T[2]+.1); hx=1.53+.0; jball((1.53,-2.05,zt+.30+.25*max(0,math.sin((t-T[2]-.3)*9))*math.exp(-2*max(0,t-T[2]-.3))*(t>T[2]+.3)),.30,0,0)
         cam((-.25+.5*sm(u/10),-17.2,1.6),(0,0,-.15),56)
     elif t<s0(5)-.25:                                     # 물보다 작으면 뜨고 크면 가라앉는다
-        u=t-s0(4)+.2; d1_room(); TA=CP('*작으면*'  ) if any(c.startswith('*작으면*') for c,a,b in TM['C']) else s0(4)+.55; TB=CP('물보다 *크'); d1_tank(t,-4.45,4.45,z0,zs); s_=1.55
-        f=t-TA; zw=zs+3.0 if f<0 else (zs+3.0-.5*16*f*f if f<.56 else zs+.0-.62*math.exp(-2.6*(f-.56))*math.sin(6.5*(f-.56))+.03*math.sin(t*2)); zw=max(zw,zs-.7); d1_cube((-2.1,-.6,zw),s_,'wood',.06*math.sin(t*2.1)); g=t-TB; zb=z0+.08+s_/2; zi=zs+3.0 if g<0 else (zs+3.0-.5*16*g*g if g<.5 else max(zb,zs+1.0-3.1*(g-.5))); d1_cube((2.1,-.6,zi),s_,'iron'); R_=.34; jz=zs+4.2 if g<.1 else (zs+3.4-.5*16*(g-.1)**2 if g<.65 else max(z0+.08+R_,zs+.9-3.3*(g-.65))); jball((.55,-1.3,min(jz,zs+3.4)),R_,0,0)
+        u=t-s0(4)+.2; d1_room(); TA=CP('*작으면*'  ) if any(c.startswith('*작으면*') for c,a,b in TM['C']) else s0(4)+.55; TB=CP('물보다 *크')-.25; d1_tank(t,-4.45,4.45,z0,zs); s_=1.55
+        f=t-TA; zw=zs+3.0 if f<0 else (zs+3.0-.5*16*f*f if f<.56 else zs+.0-.62*math.exp(-2.6*(f-.56))*math.sin(6.5*(f-.56))+.03*math.sin(t*2)); zw=max(zw,zs-.7); d1_cube((-2.1,-.6,zw),s_,'wood',.06*math.sin(t*2.1)); g=t-TB; zb=z0+.08+s_/2; zi=zs+3.0 if g<0 else (zs+3.0-.5*16*g*g if g<.5 else max(zb,zs+1.0-5.0*(g-.5))); d1_cube((2.1,-.6,zi),s_,'iron'); R_=.34; jz=zs+4.2 if g<.1 else (zs+3.4-.5*16*(g-.1)**2 if g<.65 else max(z0+.08+R_,zs+.9-5.2*(g-.65))); jball((.55,-1.3,min(jz,zs+3.4)),R_,0,0)
         for x,T_0 in((-2.1,TA+.5),(2.1,TB+.4)):
             w=(t-T_0)/.6
             if 0<w<1: [ball((x+math.cos(a)*(.7+.9*w),-.6+math.sin(a)*.5,zs+2.6*w*(1-w)),.08*(1-w)+.01,M((.7,.95,1),.1,0,.6)) for a in np.linspace(0,6.28,13)[:-1]]
         tag('물 1 g/cm³',(-.1,-2.5,z0+1.7) if t<TA-.1 else (-2.55,-2.5,z0+.75),76,'#bff2ff',ease(u,.1,.35))
-        for nm,T,x,z,c,sz in(('나무 0.5',TA+.75,-2.1,zs+1.75,'#ffd9a0',88),('쇠 7.9',TB+1.15,2.1,z0+2.35,'#ffffff',88),('작으면 뜬다',TA+.95,-2.15,3.75,P1Y,96),('크면 가라앉는다',TB+1.0,2.2,2.65,P1Y,80)):
+        for nm,T,x,z,c,sz in(('나무 0.5',TA+.75,-2.1,zs+1.75,'#ffd9a0',88),('쇠 7.9',TB+.95,2.1,z0+2.35,'#ffffff',88),('작으면 뜬다',TA+.95,-2.15,3.75,P1Y,96),('크면 가라앉는다',TB+.75,2.2,2.65,P1Y,80)):
             k_=pop(t,T)
             if k_: tag(nm,(x,-2.5,z),sz,c,min(1,k_),max(.05,k_))
         cam((-.25+.5*sm(u/5),-17.0,2.2),(0,0,-.25),56)
