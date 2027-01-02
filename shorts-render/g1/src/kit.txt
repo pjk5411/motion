@@ -154,7 +154,7 @@ def tagfile(s,size,col):
     if not os.path.exists(f):
         os.makedirs(d,exist_ok=True); from PIL import Image,ImageDraw,ImageFont,ImageFilter
         F=ImageFont.truetype(FONT,size); w=int(F.getlength(s))+60; h=int(size*1.25)+44; c=tuple(int(col[i:i+2],16) for i in(1,3,5)); k=max(4,round(size*.085)); im=Image.new('RGBA',(w,h)); d_=ImageDraw.Draw(im); y=h/2
-        d_.text((w/2,y+3),s,font=F,anchor='mm',fill=(0,0,0,200),stroke_width=k+2,stroke_fill=(0,0,0,200)); im=im.filter(ImageFilter.GaussianBlur(5)); d_=ImageDraw.Draw(im); d_.text((w/2,y),s,font=F,anchor='mm',fill=(0,0,0,255),stroke_width=k,stroke_fill=(0,0,0,255)); d_.text((w/2,y),s,font=F,anchor='mm',fill=c+(255,)); im.save(f+'.t.png'); os.replace(f+'.t.png',f)
+        d_.text((w/2,y+3),s,font=F,anchor='mm',fill=(0,0,0,200),stroke_width=k+2,stroke_fill=(0,0,0,200)); im=im.filter(ImageFilter.GaussianBlur(5)); d_=ImageDraw.Draw(im); d_.text((w/2,y),s,font=F,anchor='mm',fill=(0,0,0,255),stroke_width=k,stroke_fill=(0,0,0,255)); d_.text((w/2,y),s,font=F,anchor='mm',fill=c+(255,)); im.save(f+'.%d.png'%os.getpid()); os.replace(f+'.%d.png'%os.getpid(),f)
     return f
 def marks(a):
     from bpy_extras.object_utils import world_to_camera_view as wc

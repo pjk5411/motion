@@ -1,0 +1,18 @@
+# 자막·제목 그림과 시간표를 편 폴더에 만든다. 사용 : python txt.py <편> <작업 폴더> (say.py 다음)
+import sys,os,json,re
+from PIL import Image,ImageDraw,ImageFont,ImageFilter
+H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); from scripts import EP
+G=H+'/../'; XB=G+'font/WantedSans-ExtraBold.ttf'; k,W=sys.argv[1:3]
+NOTE=dict(force7=('마찰을 빼고 단순하게 나타냄',2,6))        # (고지, 시작 대목, 끝 대목)
+P=lambda l:[(x,(255,214,10) if i%2 else (255,255,255)) for i,x in enumerate(l.split('*')) if x]
+src=open(H+'/mk.py').read(); exec(src[src.index('def ov('):src.index('NOTE=')])
+def fixed(ls):                                               # 줄을 넘는 *..* 도 노랑으로
+    o=[];on=False
+    for l in ls: o.append(('*' if on else '')+l); on^=l.count('*')%2==1; o[-1]+='*' if on else ''
+    return o
+d=json.load(open(W+'/'+k+'/time.json')); D=G+k+'/text/'; os.makedirs(D,exist_ok=True); T=[]; S=d['S']
+def add(n,ls,sz,a,b,**kw): ov(D+n+'.png',fixed(ls),sz,**kw); T.append((n,round(a,2),round(b,2)))
+add('title',EP[k]['title'],108,0,S[2][0]-.35,top=235)
+for i,(c,a,b) in enumerate(d['C']): add('c%02d'%i,c.split('/'),80,a,b,bottom=1560)
+n,a,b=NOTE[k]; add('note',[n],48,S[a][0],S[b][0]-.4,top=1306); T+=[('logo1',0,round(S[2][0]-.35,2)),('logo2',round(S[2][0]-.35,2),d['end'])]
+json.dump(dict(S=S,CAP=T,end=d['end'],C=d['C']),open(G+k+'/time.json','w'),ensure_ascii=False); print(k,round(d['end']+5.2,2),'초',round((d['end']+5.2)*24),'장')

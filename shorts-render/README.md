@@ -31,3 +31,15 @@
     ... films.py -- elec6 820 943 1 1080 32 <새 폴더>    (엔딩 124장)
     어제 폴더의 f_0161.png ~ f_0819.png 를 새 폴더에 복사
     ... join.py -- <새 폴더> <g1/elec6/sound.mp3 전체 경로> <새 이름.mp4> 944 24
+
+## 새 편 만들기 (force7 부터)
+작업 폴더 W 는 저장소 밖에 둔다. 파이썬 3.13 가상 환경에 `bpy==5.3.0 pillow numpy scipy supertonic` 을 깐다.
+
+    python g1/src/say.py  force7 W           (대본 scripts.py → 목소리와 자막 시각. 부를 때마다 조금씩 달라지므로 확정 뒤에는 다시 부르지 않는다)
+    python g1/src/txt.py  force7 W           (자막·제목 그림, time.json)
+    python g1/src/sfx.py  force7 W           (음악, 효과음, sound.mp3)
+    python g1/src/put.py  force7 f7n.py      (장면 코드를 films.py 에 끼움. 첫 편집 때는 _cuts() 에 장면 바뀌는 때도 적는다)
+
+| 편 | 내용 | 장수 | 마지막 | 상태 |
+|---|---|---|---|---|
+| force7 | 힘과 운동 (100편 중 1번) | 869 | 868 | 미리보기 확인 중 |
