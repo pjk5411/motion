@@ -4469,7 +4469,7 @@ def prop1(t):
     elif t<s0(5)-.25:                                     # 물보다 작으면 뜨고 크면 가라앉는다
         u=t-s0(4)+.2; d1_room(); TA=CP('*작으면*'  ) if any(c.startswith('*작으면*') for c,a,b in TM['C']) else s0(4)+.55; TB=CP('물보다 *크')-.25; d1_tank(t,-4.45,4.45,z0,zs); s_=1.55
         f=t-TA; zw=zs+3.0 if f<0 else (zs+3.0-.5*16*f*f if f<.56 else zs+.0-.62*math.exp(-2.6*(f-.56))*math.sin(6.5*(f-.56))+.03*math.sin(t*2)); zw=max(zw,zs-.7); d1_cube((-2.1,-.6,zw),s_,'wood',.06*math.sin(t*2.1)); g=t-TB; zb=z0+.08+s_/2; zi=zs+3.0 if g<0 else (zs+3.0-.5*16*g*g if g<.5 else max(zb,zs+1.0-5.0*(g-.5))); d1_cube((2.1,-.6,zi),s_,'iron'); R_=.34; jz=zs+4.2 if g<.1 else (zs+3.4-.5*16*(g-.1)**2 if g<.65 else max(z0+.08+R_,zs+.9-5.2*(g-.65))); jball((.55,-1.3,min(jz,zs+3.4)),R_,0,0)
-        for x,T_0 in((-2.1,TA+.5),(2.1,TB+.4)):
+        for x,T_0 in((-2.1,TA+.5),(2.1,TB+.52)):
             w=(t-T_0)/.6
             if 0<w<1: [ball((x+math.cos(a)*(.7+.9*w),-.6+math.sin(a)*.5,zs+2.6*w*(1-w)),.08*(1-w)+.01,M((.7,.95,1),.1,0,.6)) for a in np.linspace(0,6.28,13)[:-1]]
         tag('물 1 g/cm³',(-.1,-2.5,z0+1.7) if t<TA-.1 else (-2.55,-2.5,z0+.75),76,'#bff2ff',ease(u,.1,.35))
