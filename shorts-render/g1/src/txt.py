@@ -3,7 +3,7 @@ import sys,os,json,re
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); from scripts import EP
 G=H+'/../'; XB=G+'font/WantedSans-ExtraBold.ttf'; k,W=sys.argv[1:3]
-NOTE=dict(light7=('물결과 흔들림은 크게 나타냄',2,6),elec2=('전자의 수와 이동은 크게 나타냄',2,6),gas5=('입자는 크게, 수는 적게 나타냄',2,6),heat7=('늘어남과 흔들림은 크게 과장함',0,6),life6=('크기는 실제와 다르게 나타냄',2,6),solar8=('크기와 거리는 실제 비율이 아님',2,6),state2=('입자는 크게, 시간은 빠르게 나타냄',2,6),force7=('마찰을 빼고 단순하게 나타냄',2,6))        # (고지, 시작 대목, 끝 대목)
+NOTE=dict(prop1=('물체의 크기는 실제와 다르게 나타냄',2,6),light7=('물결과 흔들림은 크게 나타냄',2,6),elec2=('전자의 수와 이동은 크게 나타냄',2,6),gas5=('입자는 크게, 수는 적게 나타냄',2,6),heat7=('늘어남과 흔들림은 크게 과장함',0,6),life6=('크기는 실제와 다르게 나타냄',2,6),solar8=('크기와 거리는 실제 비율이 아님',2,6),state2=('입자는 크게, 시간은 빠르게 나타냄',2,6),force7=('마찰을 빼고 단순하게 나타냄',2,6))        # (고지, 시작 대목, 끝 대목)
 P=lambda l:[(x,(255,214,10) if i%2 else (255,255,255)) for i,x in enumerate(l.split('*')) if x]
 src=open(H+'/mk.py').read(); exec(src[src.index('def ov('):src.index('NOTE=')])
 def fixed(ls):                                               # 줄을 넘는 *..* 도 노랑으로
